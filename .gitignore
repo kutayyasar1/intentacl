@@ -1,0 +1,32 @@
+# Java / Maven
+target/
+*.class
+*.log
+hs_err_pid*
+
+# Node / React
+node_modules/
+dist/
+build/
+.vite/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# IDE
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# Gizli bilgiler (SRS NFR-SEC-04): API anahtarları asla depoya girmemeli
+.env
+.env.*
+!.env.example
+application-local.yml
+application-secrets.yml
