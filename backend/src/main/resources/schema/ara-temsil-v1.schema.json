@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://intentacl.local/schema/ara-temsil-v1.schema.json",
+  "title": "IntentACL ara temsil zarfı (LLM çıktısı), sürüm 1",
+  "description": "LLM'in bir niyet için döndürdüğü yanıt. Kaynak, hedef ve hedef_port alanlarında IP adresi yerine ağ envanterindeki adlar kullanılır (SDD TK-06). Öncelik değerleri yalnızca göreli sıra için anlamlıdır.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "durum"
+  ],
+  "properties": {
+    "durum": {
+      "description": "tamam: kurallar üretildi. belirsiz: niyet anlaşılamadı, kullanıcıya soru soruluyor (SRS FR-11).",
+      "enum": [
+        "tamam",
+        "belirsiz"
+      ]
+    },
+    "soru": {
+      "description": "durum belirsiz ise kullanıcıya sorulacak netleştirme sorusu.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "\\S"
+    },
+    "kurallar": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "$ref": "#/$defs/kural"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "durum": {
+            "const": "tamam"
+          }
+        },
+        "required": [
+          "durum"
+        ]
+      },
+      "then": {
+        "required": [
+          "kurallar"
+        ],
+        "properties": {
+          "kurallar": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "durum": {
+            "const": "belirsiz"
+          }
+        },
+        "required": [
+          "durum"
+        ]
+      },
+      "then": {
+        "required": [
+          "soru"
+        ],
+        "properties": {
+          "kurallar": {
+            "maxItems": 0
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "adres": {
+      "description": "Envanterdeki bir host veya alt ağın adı, 'any' ya da IPv4 adresi/CIDR.",
+      "type": "string",
+      "pattern": "^(any|[a-z][a-z0-9_]{1,39}|[0-9]{1,3}(\\.[0-9]{1,3}){3}(/[0-9]{1,2})?)$"
+    },
+    "kural": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "oncelik",
+        "eylem",
+        "kaynak",
+        "hedef",
+        "protokol",
+        "hedef_port",
+        "gerekce"
+      ],
+      "properties": {
+        "oncelik": {
+          "description": "Büyük değer önce değerlendirilir. 1 varsayılan politikaya, 65534–65535 Ryu'ya ayrılmıştır.",
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 65533
+        },
+        "eylem": {
+          "enum": [
+            "izin",
+            "ret"
+          ]
+        },
+        "kaynak": {
+          "$ref": "#/$defs/adres"
+        },
+        "hedef": {
+          "$ref": "#/$defs/adres"
+        },
+        "protokol": {
+          "enum": [
+            "tcp",
+            "udp",
+            "icmp",
+            "any"
+          ]
+        },
+        "hedef_port": {
+          "description": "Envanterdeki bir hizmetin adı, tek port, aralık veya 'any'. Yalnızca tcp ve udp için 'any' dışında bir değer alabilir.",
+          "type": "string",
+          "pattern": "^(any|[0-9]{1,5}(-[0-9]{1,5})?|[a-z][a-z0-9_]{1,39})$"
+        },
+        "gerekce": {
+          "description": "Kuralın niyetle ilişkisini açıklayan kısa metin (SRS FR-12).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "\\S"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "protokol": {
+                "enum": [
+                  "icmp",
+                  "any"
+                ]
+              }
+            },
+            "required": [
+              "protokol"
+            ]
+          },
+          "then": {
+            "properties": {
+              "hedef_port": {
+                "const": "any"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

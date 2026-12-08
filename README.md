@@ -23,6 +23,9 @@ Doğal dilde ifade edilen erişim niyetlerini ACL kurallarına çeviren, kuralla
 |---|---|
 | Ortak kural modeli (`com.intentacl.rule`) | Tamamlandı, testli |
 | YB-09 Çakışma Denetleyicisi (`com.intentacl.conflict`) | Tamamlandı, testli |
+| YB-08 Şema ve Anlam Doğrulayıcı (`com.intentacl.validation`) | Tamamlandı, testli; şema: `backend/src/main/resources/schema/ara-temsil-v1.schema.json` (SDD Ek A) |
+| YB-05 Ağ envanteri ve ad çözümleme (`com.intentacl.context`) | Tamamlandı, testli; LLM bağlamı henüz yok |
+| Çeviri test kümesi (`datasets/`) | 100 vakanın beklenen cevapları hazır; niyet cümleleri üretilecek |
 | Ryu + Mininet ortamı | Elle doğrulandı (bkz. `docs/ryu-deneme-notlari.md`) |
 | Diğer birimler | Paketler oluşturuldu, gerçekleştirilmedi |
 

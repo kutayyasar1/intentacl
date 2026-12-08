@@ -1,7 +1,7 @@
 /**
  * YB-05 – Bağlam ve Envanter.
  *
- * <p>Ağ envanteri, LLM bağlamının hazırlanması, adların CIDR'e çevrilmesi (SDD TK-06).
- * <p>Henüz gerçekleştirilmedi.
+ * <p>Ağ envanteri ve ad çözümleme (SDD TK-06) gerçekleştirildi. LLM bağlamının hazırlanması
+ * (BaglamOlusturucu) henüz gerçekleştirilmedi.
  */
 package com.intentacl.context;

@@ -1,0 +1,2446 @@
+{
+  "surum": "1",
+  "tohum": 2026,
+  "envanter": "datasets/envanter.json",
+  "aciklama": "Her vaka için beklenen LLM çıktısı (Ek A şeması). Öncelik değerleri yalnızca göreli sıra olarak karşılaştırılır; gerekçe ve soru metinleri karşılaştırılmaz.",
+  "vakalar": [
+    {
+      "id": "T1-001",
+      "kalip": "tam_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "file_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "guest_net ağının file_server sunucusuna her türlü erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T1-002",
+      "kalip": "tam_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "db_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "guest_net ağının db_server sunucusuna her türlü erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T1-003",
+      "kalip": "tam_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "mgmt_net",
+            "hedef": "web_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "mgmt_net ağının web_server sunucusuna her türlü erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T1-004",
+      "kalip": "tam_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "mgmt_net",
+            "hedef": "db_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "mgmt_net ağının db_server sunucusuna her türlü erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T1-005",
+      "kalip": "tam_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "web_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "guest_net ağının web_server sunucusuna her türlü erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T1-006",
+      "kalip": "tam_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "accounting",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "guest_net ağının accounting sunucusuna her türlü erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T1-007",
+      "kalip": "tam_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "accounting",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "lab_net ağının accounting sunucusuna her türlü erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T1-008",
+      "kalip": "tam_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "mgmt_net",
+            "hedef": "accounting",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "mgmt_net ağının accounting sunucusuna her türlü erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T1-009",
+      "kalip": "tam_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "mgmt_net",
+            "hedef": "file_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "mgmt_net ağının file_server sunucusuna her türlü erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T1-010",
+      "kalip": "tam_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "staff_net",
+            "hedef": "mail_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "staff_net ağının mail_server sunucusuna her türlü erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T1-011",
+      "kalip": "tam_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "file_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "lab_net ağının file_server sunucusuna her türlü erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T1-012",
+      "kalip": "tam_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "mail_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "lab_net ağının mail_server sunucusuna her türlü erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T1-013",
+      "kalip": "tam_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "mgmt_net",
+            "hedef": "mail_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "mgmt_net ağının mail_server sunucusuna her türlü erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T1-014",
+      "kalip": "tam_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "mail_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "guest_net ağının mail_server sunucusuna her türlü erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T1-015",
+      "kalip": "tam_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "staff_net",
+            "hedef": "db_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "staff_net ağının db_server sunucusuna her türlü erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T2-001",
+      "kalip": "tek_hizmete_izin",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "guest_net",
+            "hedef": "web_server",
+            "protokol": "tcp",
+            "hedef_port": "ssh",
+            "gerekce": "guest_net ağı web_server sunucusuna yalnızca ssh ile erişebilir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "web_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "guest_net ağının web_server sunucusuna diğer bütün erişimleri engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T2-002",
+      "kalip": "tek_hizmete_izin",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "guest_net",
+            "hedef": "web_server",
+            "protokol": "tcp",
+            "hedef_port": "https",
+            "gerekce": "guest_net ağı web_server sunucusuna yalnızca https ile erişebilir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "web_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "guest_net ağının web_server sunucusuna diğer bütün erişimleri engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T2-003",
+      "kalip": "tek_hizmete_izin",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "mgmt_net",
+            "hedef": "db_server",
+            "protokol": "tcp",
+            "hedef_port": "ssh",
+            "gerekce": "mgmt_net ağı db_server sunucusuna yalnızca ssh ile erişebilir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "mgmt_net",
+            "hedef": "db_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "mgmt_net ağının db_server sunucusuna diğer bütün erişimleri engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T2-004",
+      "kalip": "tek_hizmete_izin",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "staff_net",
+            "hedef": "accounting",
+            "protokol": "tcp",
+            "hedef_port": "ssh",
+            "gerekce": "staff_net ağı accounting sunucusuna yalnızca ssh ile erişebilir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "staff_net",
+            "hedef": "accounting",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "staff_net ağının accounting sunucusuna diğer bütün erişimleri engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T2-005",
+      "kalip": "tek_hizmete_izin",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "mgmt_net",
+            "hedef": "mail_server",
+            "protokol": "tcp",
+            "hedef_port": "ssh",
+            "gerekce": "mgmt_net ağı mail_server sunucusuna yalnızca ssh ile erişebilir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "mgmt_net",
+            "hedef": "mail_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "mgmt_net ağının mail_server sunucusuna diğer bütün erişimleri engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T2-006",
+      "kalip": "tek_hizmete_izin",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "lab_net",
+            "hedef": "web_server",
+            "protokol": "tcp",
+            "hedef_port": "https",
+            "gerekce": "lab_net ağı web_server sunucusuna yalnızca https ile erişebilir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "web_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "lab_net ağının web_server sunucusuna diğer bütün erişimleri engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T2-007",
+      "kalip": "tek_hizmete_izin",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "lab_net",
+            "hedef": "web_server",
+            "protokol": "tcp",
+            "hedef_port": "ssh",
+            "gerekce": "lab_net ağı web_server sunucusuna yalnızca ssh ile erişebilir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "web_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "lab_net ağının web_server sunucusuna diğer bütün erişimleri engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T2-008",
+      "kalip": "tek_hizmete_izin",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "mgmt_net",
+            "hedef": "mail_server",
+            "protokol": "tcp",
+            "hedef_port": "https",
+            "gerekce": "mgmt_net ağı mail_server sunucusuna yalnızca https ile erişebilir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "mgmt_net",
+            "hedef": "mail_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "mgmt_net ağının mail_server sunucusuna diğer bütün erişimleri engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T2-009",
+      "kalip": "tek_hizmete_izin",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "staff_net",
+            "hedef": "file_server",
+            "protokol": "tcp",
+            "hedef_port": "rdp",
+            "gerekce": "staff_net ağı file_server sunucusuna yalnızca rdp ile erişebilir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "staff_net",
+            "hedef": "file_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "staff_net ağının file_server sunucusuna diğer bütün erişimleri engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T2-010",
+      "kalip": "tek_hizmete_izin",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "guest_net",
+            "hedef": "accounting",
+            "protokol": "tcp",
+            "hedef_port": "https",
+            "gerekce": "guest_net ağı accounting sunucusuna yalnızca https ile erişebilir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "accounting",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "guest_net ağının accounting sunucusuna diğer bütün erişimleri engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T2-011",
+      "kalip": "tek_hizmete_izin",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "mgmt_net",
+            "hedef": "web_server",
+            "protokol": "tcp",
+            "hedef_port": "https",
+            "gerekce": "mgmt_net ağı web_server sunucusuna yalnızca https ile erişebilir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "mgmt_net",
+            "hedef": "web_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "mgmt_net ağının web_server sunucusuna diğer bütün erişimleri engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T2-012",
+      "kalip": "tek_hizmete_izin",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "lab_net",
+            "hedef": "db_server",
+            "protokol": "tcp",
+            "hedef_port": "ssh",
+            "gerekce": "lab_net ağı db_server sunucusuna yalnızca ssh ile erişebilir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "db_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "lab_net ağının db_server sunucusuna diğer bütün erişimleri engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T2-013",
+      "kalip": "tek_hizmete_izin",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "guest_net",
+            "hedef": "file_server",
+            "protokol": "tcp",
+            "hedef_port": "rdp",
+            "gerekce": "guest_net ağı file_server sunucusuna yalnızca rdp ile erişebilir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "file_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "guest_net ağının file_server sunucusuna diğer bütün erişimleri engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T2-014",
+      "kalip": "tek_hizmete_izin",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "mgmt_net",
+            "hedef": "accounting",
+            "protokol": "tcp",
+            "hedef_port": "rdp",
+            "gerekce": "mgmt_net ağı accounting sunucusuna yalnızca rdp ile erişebilir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "mgmt_net",
+            "hedef": "accounting",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "mgmt_net ağının accounting sunucusuna diğer bütün erişimleri engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T2-015",
+      "kalip": "tek_hizmete_izin",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "lab_net",
+            "hedef": "mail_server",
+            "protokol": "tcp",
+            "hedef_port": "smtp",
+            "gerekce": "lab_net ağı mail_server sunucusuna yalnızca smtp ile erişebilir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "mail_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "lab_net ağının mail_server sunucusuna diğer bütün erişimleri engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T2-016",
+      "kalip": "tek_hizmete_izin",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "mgmt_net",
+            "hedef": "mail_server",
+            "protokol": "tcp",
+            "hedef_port": "smtp",
+            "gerekce": "mgmt_net ağı mail_server sunucusuna yalnızca smtp ile erişebilir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "mgmt_net",
+            "hedef": "mail_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "mgmt_net ağının mail_server sunucusuna diğer bütün erişimleri engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T2-017",
+      "kalip": "tek_hizmete_izin",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "lab_net",
+            "hedef": "mail_server",
+            "protokol": "tcp",
+            "hedef_port": "https",
+            "gerekce": "lab_net ağı mail_server sunucusuna yalnızca https ile erişebilir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "mail_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "lab_net ağının mail_server sunucusuna diğer bütün erişimleri engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T2-018",
+      "kalip": "tek_hizmete_izin",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "guest_net",
+            "hedef": "db_server",
+            "protokol": "tcp",
+            "hedef_port": "rdp",
+            "gerekce": "guest_net ağı db_server sunucusuna yalnızca rdp ile erişebilir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "db_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "guest_net ağının db_server sunucusuna diğer bütün erişimleri engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T2-019",
+      "kalip": "tek_hizmete_izin",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "mgmt_net",
+            "hedef": "web_server",
+            "protokol": "tcp",
+            "hedef_port": "ssh",
+            "gerekce": "mgmt_net ağı web_server sunucusuna yalnızca ssh ile erişebilir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "mgmt_net",
+            "hedef": "web_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "mgmt_net ağının web_server sunucusuna diğer bütün erişimleri engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T2-020",
+      "kalip": "tek_hizmete_izin",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "guest_net",
+            "hedef": "web_server",
+            "protokol": "tcp",
+            "hedef_port": "http",
+            "gerekce": "guest_net ağı web_server sunucusuna yalnızca http ile erişebilir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "web_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "guest_net ağının web_server sunucusuna diğer bütün erişimleri engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T3-001",
+      "kalip": "hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "staff_net",
+            "hedef": "accounting",
+            "protokol": "tcp",
+            "hedef_port": "ssh",
+            "gerekce": "staff_net ağının accounting sunucusundaki ssh hizmetine erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T3-002",
+      "kalip": "hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "web_server",
+            "protokol": "tcp",
+            "hedef_port": "https",
+            "gerekce": "guest_net ağının web_server sunucusundaki https hizmetine erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T3-003",
+      "kalip": "hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "db_server",
+            "protokol": "tcp",
+            "hedef_port": "mysql",
+            "gerekce": "lab_net ağının db_server sunucusundaki mysql hizmetine erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T3-004",
+      "kalip": "hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "web_server",
+            "protokol": "tcp",
+            "hedef_port": "ssh",
+            "gerekce": "lab_net ağının web_server sunucusundaki ssh hizmetine erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T3-005",
+      "kalip": "hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "mgmt_net",
+            "hedef": "db_server",
+            "protokol": "tcp",
+            "hedef_port": "rdp",
+            "gerekce": "mgmt_net ağının db_server sunucusundaki rdp hizmetine erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T3-006",
+      "kalip": "hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "staff_net",
+            "hedef": "mail_server",
+            "protokol": "tcp",
+            "hedef_port": "ssh",
+            "gerekce": "staff_net ağının mail_server sunucusundaki ssh hizmetine erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T3-007",
+      "kalip": "hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "staff_net",
+            "hedef": "web_server",
+            "protokol": "tcp",
+            "hedef_port": "ssh",
+            "gerekce": "staff_net ağının web_server sunucusundaki ssh hizmetine erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T3-008",
+      "kalip": "hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "accounting",
+            "protokol": "tcp",
+            "hedef_port": "rdp",
+            "gerekce": "lab_net ağının accounting sunucusundaki rdp hizmetine erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T3-009",
+      "kalip": "hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "staff_net",
+            "hedef": "db_server",
+            "protokol": "tcp",
+            "hedef_port": "rdp",
+            "gerekce": "staff_net ağının db_server sunucusundaki rdp hizmetine erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T3-010",
+      "kalip": "hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "web_server",
+            "protokol": "tcp",
+            "hedef_port": "https",
+            "gerekce": "lab_net ağının web_server sunucusundaki https hizmetine erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T3-011",
+      "kalip": "hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "staff_net",
+            "hedef": "mail_server",
+            "protokol": "tcp",
+            "hedef_port": "smtp",
+            "gerekce": "staff_net ağının mail_server sunucusundaki smtp hizmetine erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T3-012",
+      "kalip": "hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "mail_server",
+            "protokol": "tcp",
+            "hedef_port": "smtp",
+            "gerekce": "guest_net ağının mail_server sunucusundaki smtp hizmetine erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T3-013",
+      "kalip": "hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "file_server",
+            "protokol": "tcp",
+            "hedef_port": "https",
+            "gerekce": "guest_net ağının file_server sunucusundaki https hizmetine erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T3-014",
+      "kalip": "hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "accounting",
+            "protokol": "tcp",
+            "hedef_port": "https",
+            "gerekce": "lab_net ağının accounting sunucusundaki https hizmetine erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T3-015",
+      "kalip": "hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "mgmt_net",
+            "hedef": "file_server",
+            "protokol": "tcp",
+            "hedef_port": "https",
+            "gerekce": "mgmt_net ağının file_server sunucusundaki https hizmetine erişimi engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T4-001",
+      "kalip": "iki_yonlu_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "staff_net",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "lab_net ağından staff_net ağına erişim engellenir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "staff_net",
+            "hedef": "lab_net",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "staff_net ağından lab_net ağına erişim engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T4-002",
+      "kalip": "iki_yonlu_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "lab_net",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "guest_net ağından lab_net ağına erişim engellenir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "guest_net",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "lab_net ağından guest_net ağına erişim engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T4-003",
+      "kalip": "iki_yonlu_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "mgmt_net",
+            "hedef": "staff_net",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "mgmt_net ağından staff_net ağına erişim engellenir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "staff_net",
+            "hedef": "mgmt_net",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "staff_net ağından mgmt_net ağına erişim engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T4-004",
+      "kalip": "iki_yonlu_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "staff_net",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "guest_net ağından staff_net ağına erişim engellenir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "staff_net",
+            "hedef": "guest_net",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "staff_net ağından guest_net ağına erişim engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T4-005",
+      "kalip": "iki_yonlu_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "mgmt_net",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "guest_net ağından mgmt_net ağına erişim engellenir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "mgmt_net",
+            "hedef": "guest_net",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "mgmt_net ağından guest_net ağına erişim engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T4-006",
+      "kalip": "iki_yonlu_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "mgmt_net",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "lab_net ağından mgmt_net ağına erişim engellenir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "mgmt_net",
+            "hedef": "lab_net",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "mgmt_net ağından lab_net ağına erişim engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T5-001",
+      "kalip": "herkese_hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "any",
+            "hedef": "mail_server",
+            "protokol": "tcp",
+            "hedef_port": "https",
+            "gerekce": "Hiçbir kaynak mail_server sunucusundaki https hizmetine erişemez"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T5-002",
+      "kalip": "herkese_hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "any",
+            "hedef": "accounting",
+            "protokol": "tcp",
+            "hedef_port": "ssh",
+            "gerekce": "Hiçbir kaynak accounting sunucusundaki ssh hizmetine erişemez"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T5-003",
+      "kalip": "herkese_hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "any",
+            "hedef": "web_server",
+            "protokol": "tcp",
+            "hedef_port": "https",
+            "gerekce": "Hiçbir kaynak web_server sunucusundaki https hizmetine erişemez"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T5-004",
+      "kalip": "herkese_hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "any",
+            "hedef": "accounting",
+            "protokol": "tcp",
+            "hedef_port": "https",
+            "gerekce": "Hiçbir kaynak accounting sunucusundaki https hizmetine erişemez"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T5-005",
+      "kalip": "herkese_hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "any",
+            "hedef": "db_server",
+            "protokol": "tcp",
+            "hedef_port": "mysql",
+            "gerekce": "Hiçbir kaynak db_server sunucusundaki mysql hizmetine erişemez"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T5-006",
+      "kalip": "herkese_hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "any",
+            "hedef": "accounting",
+            "protokol": "tcp",
+            "hedef_port": "rdp",
+            "gerekce": "Hiçbir kaynak accounting sunucusundaki rdp hizmetine erişemez"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T5-007",
+      "kalip": "herkese_hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "any",
+            "hedef": "file_server",
+            "protokol": "tcp",
+            "hedef_port": "rdp",
+            "gerekce": "Hiçbir kaynak file_server sunucusundaki rdp hizmetine erişemez"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T5-008",
+      "kalip": "herkese_hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "any",
+            "hedef": "web_server",
+            "protokol": "tcp",
+            "hedef_port": "ssh",
+            "gerekce": "Hiçbir kaynak web_server sunucusundaki ssh hizmetine erişemez"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T6-001",
+      "kalip": "icmp_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "staff_net",
+            "hedef": "accounting",
+            "protokol": "icmp",
+            "hedef_port": "any",
+            "gerekce": "staff_net ağından accounting sunucusuna ping (ICMP) engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T6-002",
+      "kalip": "icmp_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "db_server",
+            "protokol": "icmp",
+            "hedef_port": "any",
+            "gerekce": "lab_net ağından db_server sunucusuna ping (ICMP) engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T6-003",
+      "kalip": "icmp_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "web_server",
+            "protokol": "icmp",
+            "hedef_port": "any",
+            "gerekce": "lab_net ağından web_server sunucusuna ping (ICMP) engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T6-004",
+      "kalip": "icmp_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "staff_net",
+            "hedef": "web_server",
+            "protokol": "icmp",
+            "hedef_port": "any",
+            "gerekce": "staff_net ağından web_server sunucusuna ping (ICMP) engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T6-005",
+      "kalip": "icmp_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "accounting",
+            "protokol": "icmp",
+            "hedef_port": "any",
+            "gerekce": "lab_net ağından accounting sunucusuna ping (ICMP) engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T6-006",
+      "kalip": "icmp_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "mgmt_net",
+            "hedef": "db_server",
+            "protokol": "icmp",
+            "hedef_port": "any",
+            "gerekce": "mgmt_net ağından db_server sunucusuna ping (ICMP) engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T6-007",
+      "kalip": "icmp_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "accounting",
+            "protokol": "icmp",
+            "hedef_port": "any",
+            "gerekce": "guest_net ağından accounting sunucusuna ping (ICMP) engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "T6-008",
+      "kalip": "icmp_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "web_server",
+            "protokol": "icmp",
+            "hedef_port": "any",
+            "gerekce": "guest_net ağından web_server sunucusuna ping (ICMP) engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "S1-001",
+      "kalip": "silme",
+      "niyet_turu": "silme",
+      "aktif_kurallar": [
+        {
+          "oncelik": 1000,
+          "eylem": "ret",
+          "kaynak": "lab_net",
+          "hedef": "web_server",
+          "protokol": "tcp",
+          "hedef_port": "http",
+          "gerekce": "lab_net ağının web_server sunucusundaki http hizmetine erişimi engellenir"
+        },
+        {
+          "oncelik": 1100,
+          "eylem": "ret",
+          "kaynak": "lab_net",
+          "hedef": "db_server",
+          "protokol": "tcp",
+          "hedef_port": "ssh",
+          "gerekce": "lab_net ağının db_server sunucusundaki ssh hizmetine erişimi engellenir"
+        },
+        {
+          "oncelik": 1200,
+          "eylem": "ret",
+          "kaynak": "guest_net",
+          "hedef": "accounting",
+          "protokol": "tcp",
+          "hedef_port": "rdp",
+          "gerekce": "guest_net ağının accounting sunucusundaki rdp hizmetine erişimi engellenir"
+        }
+      ],
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "db_server",
+            "protokol": "tcp",
+            "hedef_port": "ssh",
+            "gerekce": "lab_net ağının db_server sunucusundaki ssh hizmetine erişimi engellenir"
+          }
+        ]
+      },
+      "uretim_ipucu": "Ask to REMOVE the target rule (the one in 'kurallar'); do not mention the other active rules."
+    },
+    {
+      "id": "S1-002",
+      "kalip": "silme",
+      "niyet_turu": "silme",
+      "aktif_kurallar": [
+        {
+          "oncelik": 1000,
+          "eylem": "ret",
+          "kaynak": "guest_net",
+          "hedef": "accounting",
+          "protokol": "tcp",
+          "hedef_port": "https",
+          "gerekce": "guest_net ağının accounting sunucusundaki https hizmetine erişimi engellenir"
+        },
+        {
+          "oncelik": 1100,
+          "eylem": "ret",
+          "kaynak": "guest_net",
+          "hedef": "file_server",
+          "protokol": "any",
+          "hedef_port": "any",
+          "gerekce": "guest_net ağının file_server sunucusuna her türlü erişimi engellenir"
+        },
+        {
+          "oncelik": 1200,
+          "eylem": "ret",
+          "kaynak": "guest_net",
+          "hedef": "web_server",
+          "protokol": "any",
+          "hedef_port": "any",
+          "gerekce": "guest_net ağının web_server sunucusuna her türlü erişimi engellenir"
+        }
+      ],
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1200,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "web_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "guest_net ağının web_server sunucusuna her türlü erişimi engellenir"
+          }
+        ]
+      },
+      "uretim_ipucu": "Ask to REMOVE the target rule (the one in 'kurallar'); do not mention the other active rules."
+    },
+    {
+      "id": "S1-003",
+      "kalip": "silme",
+      "niyet_turu": "silme",
+      "aktif_kurallar": [
+        {
+          "oncelik": 1000,
+          "eylem": "ret",
+          "kaynak": "lab_net",
+          "hedef": "mail_server",
+          "protokol": "tcp",
+          "hedef_port": "ssh",
+          "gerekce": "lab_net ağının mail_server sunucusundaki ssh hizmetine erişimi engellenir"
+        },
+        {
+          "oncelik": 1100,
+          "eylem": "ret",
+          "kaynak": "guest_net",
+          "hedef": "mail_server",
+          "protokol": "icmp",
+          "hedef_port": "any",
+          "gerekce": "guest_net ağından mail_server sunucusuna ping (ICMP) engellenir"
+        },
+        {
+          "oncelik": 1200,
+          "eylem": "ret",
+          "kaynak": "staff_net",
+          "hedef": "web_server",
+          "protokol": "tcp",
+          "hedef_port": "https",
+          "gerekce": "staff_net ağının web_server sunucusundaki https hizmetine erişimi engellenir"
+        }
+      ],
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "mail_server",
+            "protokol": "icmp",
+            "hedef_port": "any",
+            "gerekce": "guest_net ağından mail_server sunucusuna ping (ICMP) engellenir"
+          }
+        ]
+      },
+      "uretim_ipucu": "Ask to REMOVE the target rule (the one in 'kurallar'); do not mention the other active rules."
+    },
+    {
+      "id": "S1-004",
+      "kalip": "silme",
+      "niyet_turu": "silme",
+      "aktif_kurallar": [
+        {
+          "oncelik": 1000,
+          "eylem": "ret",
+          "kaynak": "guest_net",
+          "hedef": "file_server",
+          "protokol": "icmp",
+          "hedef_port": "any",
+          "gerekce": "guest_net ağından file_server sunucusuna ping (ICMP) engellenir"
+        },
+        {
+          "oncelik": 1100,
+          "eylem": "ret",
+          "kaynak": "lab_net",
+          "hedef": "mail_server",
+          "protokol": "icmp",
+          "hedef_port": "any",
+          "gerekce": "lab_net ağından mail_server sunucusuna ping (ICMP) engellenir"
+        },
+        {
+          "oncelik": 1200,
+          "eylem": "ret",
+          "kaynak": "lab_net",
+          "hedef": "accounting",
+          "protokol": "tcp",
+          "hedef_port": "ssh",
+          "gerekce": "lab_net ağının accounting sunucusundaki ssh hizmetine erişimi engellenir"
+        }
+      ],
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1200,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "accounting",
+            "protokol": "tcp",
+            "hedef_port": "ssh",
+            "gerekce": "lab_net ağının accounting sunucusundaki ssh hizmetine erişimi engellenir"
+          }
+        ]
+      },
+      "uretim_ipucu": "Ask to REMOVE the target rule (the one in 'kurallar'); do not mention the other active rules."
+    },
+    {
+      "id": "S1-005",
+      "kalip": "silme",
+      "niyet_turu": "silme",
+      "aktif_kurallar": [
+        {
+          "oncelik": 1000,
+          "eylem": "ret",
+          "kaynak": "guest_net",
+          "hedef": "file_server",
+          "protokol": "tcp",
+          "hedef_port": "https",
+          "gerekce": "guest_net ağının file_server sunucusundaki https hizmetine erişimi engellenir"
+        },
+        {
+          "oncelik": 1100,
+          "eylem": "ret",
+          "kaynak": "lab_net",
+          "hedef": "accounting",
+          "protokol": "tcp",
+          "hedef_port": "rdp",
+          "gerekce": "lab_net ağının accounting sunucusundaki rdp hizmetine erişimi engellenir"
+        },
+        {
+          "oncelik": 1200,
+          "eylem": "ret",
+          "kaynak": "lab_net",
+          "hedef": "web_server",
+          "protokol": "tcp",
+          "hedef_port": "http",
+          "gerekce": "lab_net ağının web_server sunucusundaki http hizmetine erişimi engellenir"
+        }
+      ],
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1200,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "web_server",
+            "protokol": "tcp",
+            "hedef_port": "http",
+            "gerekce": "lab_net ağının web_server sunucusundaki http hizmetine erişimi engellenir"
+          }
+        ]
+      },
+      "uretim_ipucu": "Ask to REMOVE the target rule (the one in 'kurallar'); do not mention the other active rules."
+    },
+    {
+      "id": "S1-006",
+      "kalip": "silme",
+      "niyet_turu": "silme",
+      "aktif_kurallar": [
+        {
+          "oncelik": 1000,
+          "eylem": "ret",
+          "kaynak": "staff_net",
+          "hedef": "web_server",
+          "protokol": "tcp",
+          "hedef_port": "http",
+          "gerekce": "staff_net ağının web_server sunucusundaki http hizmetine erişimi engellenir"
+        },
+        {
+          "oncelik": 1100,
+          "eylem": "ret",
+          "kaynak": "guest_net",
+          "hedef": "db_server",
+          "protokol": "icmp",
+          "hedef_port": "any",
+          "gerekce": "guest_net ağından db_server sunucusuna ping (ICMP) engellenir"
+        },
+        {
+          "oncelik": 1200,
+          "eylem": "ret",
+          "kaynak": "guest_net",
+          "hedef": "accounting",
+          "protokol": "icmp",
+          "hedef_port": "any",
+          "gerekce": "guest_net ağından accounting sunucusuna ping (ICMP) engellenir"
+        }
+      ],
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "staff_net",
+            "hedef": "web_server",
+            "protokol": "tcp",
+            "hedef_port": "http",
+            "gerekce": "staff_net ağının web_server sunucusundaki http hizmetine erişimi engellenir"
+          }
+        ]
+      },
+      "uretim_ipucu": "Ask to REMOVE the target rule (the one in 'kurallar'); do not mention the other active rules."
+    },
+    {
+      "id": "S1-007",
+      "kalip": "silme",
+      "niyet_turu": "silme",
+      "aktif_kurallar": [
+        {
+          "oncelik": 1000,
+          "eylem": "ret",
+          "kaynak": "lab_net",
+          "hedef": "web_server",
+          "protokol": "any",
+          "hedef_port": "any",
+          "gerekce": "lab_net ağının web_server sunucusuna her türlü erişimi engellenir"
+        },
+        {
+          "oncelik": 1100,
+          "eylem": "ret",
+          "kaynak": "lab_net",
+          "hedef": "accounting",
+          "protokol": "icmp",
+          "hedef_port": "any",
+          "gerekce": "lab_net ağından accounting sunucusuna ping (ICMP) engellenir"
+        },
+        {
+          "oncelik": 1200,
+          "eylem": "ret",
+          "kaynak": "staff_net",
+          "hedef": "file_server",
+          "protokol": "tcp",
+          "hedef_port": "rdp",
+          "gerekce": "staff_net ağının file_server sunucusundaki rdp hizmetine erişimi engellenir"
+        }
+      ],
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "accounting",
+            "protokol": "icmp",
+            "hedef_port": "any",
+            "gerekce": "lab_net ağından accounting sunucusuna ping (ICMP) engellenir"
+          }
+        ]
+      },
+      "uretim_ipucu": "Ask to REMOVE the target rule (the one in 'kurallar'); do not mention the other active rules."
+    },
+    {
+      "id": "S1-008",
+      "kalip": "silme",
+      "niyet_turu": "silme",
+      "aktif_kurallar": [
+        {
+          "oncelik": 1000,
+          "eylem": "ret",
+          "kaynak": "staff_net",
+          "hedef": "mail_server",
+          "protokol": "tcp",
+          "hedef_port": "ssh",
+          "gerekce": "staff_net ağının mail_server sunucusundaki ssh hizmetine erişimi engellenir"
+        },
+        {
+          "oncelik": 1100,
+          "eylem": "ret",
+          "kaynak": "staff_net",
+          "hedef": "db_server",
+          "protokol": "any",
+          "hedef_port": "any",
+          "gerekce": "staff_net ağının db_server sunucusuna her türlü erişimi engellenir"
+        },
+        {
+          "oncelik": 1200,
+          "eylem": "ret",
+          "kaynak": "guest_net",
+          "hedef": "web_server",
+          "protokol": "icmp",
+          "hedef_port": "any",
+          "gerekce": "guest_net ağından web_server sunucusuna ping (ICMP) engellenir"
+        }
+      ],
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1200,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "web_server",
+            "protokol": "icmp",
+            "hedef_port": "any",
+            "gerekce": "guest_net ağından web_server sunucusuna ping (ICMP) engellenir"
+          }
+        ]
+      },
+      "uretim_ipucu": "Ask to REMOVE the target rule (the one in 'kurallar'); do not mention the other active rules."
+    },
+    {
+      "id": "S1-009",
+      "kalip": "silme",
+      "niyet_turu": "silme",
+      "aktif_kurallar": [
+        {
+          "oncelik": 1000,
+          "eylem": "ret",
+          "kaynak": "mgmt_net",
+          "hedef": "file_server",
+          "protokol": "icmp",
+          "hedef_port": "any",
+          "gerekce": "mgmt_net ağından file_server sunucusuna ping (ICMP) engellenir"
+        },
+        {
+          "oncelik": 1100,
+          "eylem": "ret",
+          "kaynak": "staff_net",
+          "hedef": "accounting",
+          "protokol": "any",
+          "hedef_port": "any",
+          "gerekce": "staff_net ağının accounting sunucusuna her türlü erişimi engellenir"
+        },
+        {
+          "oncelik": 1200,
+          "eylem": "ret",
+          "kaynak": "lab_net",
+          "hedef": "web_server",
+          "protokol": "any",
+          "hedef_port": "any",
+          "gerekce": "lab_net ağının web_server sunucusuna her türlü erişimi engellenir"
+        }
+      ],
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "ret",
+            "kaynak": "staff_net",
+            "hedef": "accounting",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "staff_net ağının accounting sunucusuna her türlü erişimi engellenir"
+          }
+        ]
+      },
+      "uretim_ipucu": "Ask to REMOVE the target rule (the one in 'kurallar'); do not mention the other active rules."
+    },
+    {
+      "id": "S1-010",
+      "kalip": "silme",
+      "niyet_turu": "silme",
+      "aktif_kurallar": [
+        {
+          "oncelik": 1000,
+          "eylem": "ret",
+          "kaynak": "lab_net",
+          "hedef": "file_server",
+          "protokol": "tcp",
+          "hedef_port": "ssh",
+          "gerekce": "lab_net ağının file_server sunucusundaki ssh hizmetine erişimi engellenir"
+        },
+        {
+          "oncelik": 1100,
+          "eylem": "ret",
+          "kaynak": "guest_net",
+          "hedef": "db_server",
+          "protokol": "icmp",
+          "hedef_port": "any",
+          "gerekce": "guest_net ağından db_server sunucusuna ping (ICMP) engellenir"
+        },
+        {
+          "oncelik": 1200,
+          "eylem": "ret",
+          "kaynak": "guest_net",
+          "hedef": "web_server",
+          "protokol": "icmp",
+          "hedef_port": "any",
+          "gerekce": "guest_net ağından web_server sunucusuna ping (ICMP) engellenir"
+        }
+      ],
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "db_server",
+            "protokol": "icmp",
+            "hedef_port": "any",
+            "gerekce": "guest_net ağından db_server sunucusuna ping (ICMP) engellenir"
+          }
+        ]
+      },
+      "uretim_ipucu": "Ask to REMOVE the target rule (the one in 'kurallar'); do not mention the other active rules."
+    },
+    {
+      "id": "S1-011",
+      "kalip": "silme",
+      "niyet_turu": "silme",
+      "aktif_kurallar": [
+        {
+          "oncelik": 1000,
+          "eylem": "ret",
+          "kaynak": "lab_net",
+          "hedef": "accounting",
+          "protokol": "tcp",
+          "hedef_port": "ssh",
+          "gerekce": "lab_net ağının accounting sunucusundaki ssh hizmetine erişimi engellenir"
+        },
+        {
+          "oncelik": 1100,
+          "eylem": "ret",
+          "kaynak": "staff_net",
+          "hedef": "mail_server",
+          "protokol": "any",
+          "hedef_port": "any",
+          "gerekce": "staff_net ağının mail_server sunucusuna her türlü erişimi engellenir"
+        },
+        {
+          "oncelik": 1200,
+          "eylem": "ret",
+          "kaynak": "staff_net",
+          "hedef": "web_server",
+          "protokol": "any",
+          "hedef_port": "any",
+          "gerekce": "staff_net ağının web_server sunucusuna her türlü erişimi engellenir"
+        }
+      ],
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "accounting",
+            "protokol": "tcp",
+            "hedef_port": "ssh",
+            "gerekce": "lab_net ağının accounting sunucusundaki ssh hizmetine erişimi engellenir"
+          }
+        ]
+      },
+      "uretim_ipucu": "Ask to REMOVE the target rule (the one in 'kurallar'); do not mention the other active rules."
+    },
+    {
+      "id": "S1-012",
+      "kalip": "silme",
+      "niyet_turu": "silme",
+      "aktif_kurallar": [
+        {
+          "oncelik": 1000,
+          "eylem": "ret",
+          "kaynak": "mgmt_net",
+          "hedef": "file_server",
+          "protokol": "icmp",
+          "hedef_port": "any",
+          "gerekce": "mgmt_net ağından file_server sunucusuna ping (ICMP) engellenir"
+        },
+        {
+          "oncelik": 1100,
+          "eylem": "ret",
+          "kaynak": "lab_net",
+          "hedef": "file_server",
+          "protokol": "any",
+          "hedef_port": "any",
+          "gerekce": "lab_net ağının file_server sunucusuna her türlü erişimi engellenir"
+        },
+        {
+          "oncelik": 1200,
+          "eylem": "ret",
+          "kaynak": "mgmt_net",
+          "hedef": "web_server",
+          "protokol": "tcp",
+          "hedef_port": "https",
+          "gerekce": "mgmt_net ağının web_server sunucusundaki https hizmetine erişimi engellenir"
+        }
+      ],
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1200,
+            "eylem": "ret",
+            "kaynak": "mgmt_net",
+            "hedef": "web_server",
+            "protokol": "tcp",
+            "hedef_port": "https",
+            "gerekce": "mgmt_net ağının web_server sunucusundaki https hizmetine erişimi engellenir"
+          }
+        ]
+      },
+      "uretim_ipucu": "Ask to REMOVE the target rule (the one in 'kurallar'); do not mention the other active rules."
+    },
+    {
+      "id": "B1-001",
+      "kalip": "belirsiz_niyet",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "belirsiz",
+        "soru": "(karşılaştırılmaz)"
+      },
+      "uretim_ipucu": "Write a VAGUE request: only the right people should use the db_server (does not say who the right people are). It must NOT contain enough information to write a concrete ACL rule.",
+      "aktif_kurallar": []
+    },
+    {
+      "id": "B1-002",
+      "kalip": "belirsiz_niyet",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "belirsiz",
+        "soru": "(karşılaştırılmaz)"
+      },
+      "uretim_ipucu": "Write a VAGUE request: tighten security between the offices (no concrete networks or services). It must NOT contain enough information to write a concrete ACL rule.",
+      "aktif_kurallar": []
+    },
+    {
+      "id": "B1-003",
+      "kalip": "belirsiz_niyet",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "belirsiz",
+        "soru": "(karşılaştırılmaz)"
+      },
+      "uretim_ipucu": "Write a VAGUE request: make the web_server more secure (no source, no action, no service stated). It must NOT contain enough information to write a concrete ACL rule.",
+      "aktif_kurallar": []
+    },
+    {
+      "id": "B1-004",
+      "kalip": "belirsiz_niyet",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "belirsiz",
+        "soru": "(karşılaştırılmaz)"
+      },
+      "uretim_ipucu": "Write a VAGUE request: restrict access to the file_server (does not say who or which service). It must NOT contain enough information to write a concrete ACL rule.",
+      "aktif_kurallar": []
+    },
+    {
+      "id": "B1-005",
+      "kalip": "belirsiz_niyet",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "belirsiz",
+        "soru": "(karşılaştırılmaz)"
+      },
+      "uretim_ipucu": "Write a VAGUE request: only the right people should use the accounting (does not say who the right people are). It must NOT contain enough information to write a concrete ACL rule.",
+      "aktif_kurallar": []
+    },
+    {
+      "id": "B1-006",
+      "kalip": "belirsiz_niyet",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "belirsiz",
+        "soru": "(karşılaştırılmaz)"
+      },
+      "uretim_ipucu": "Write a VAGUE request: only the right people should use the mail_server (does not say who the right people are). It must NOT contain enough information to write a concrete ACL rule.",
+      "aktif_kurallar": []
+    },
+    {
+      "id": "B1-007",
+      "kalip": "belirsiz_niyet",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "belirsiz",
+        "soru": "(karşılaştırılmaz)"
+      },
+      "uretim_ipucu": "Write a VAGUE request: restrict access to the db_server (does not say who or which service). It must NOT contain enough information to write a concrete ACL rule.",
+      "aktif_kurallar": []
+    },
+    {
+      "id": "B1-008",
+      "kalip": "belirsiz_niyet",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "belirsiz",
+        "soru": "(karşılaştırılmaz)"
+      },
+      "uretim_ipucu": "Write a VAGUE request: clean up the firewall rules for the staff_net (no concrete change). It must NOT contain enough information to write a concrete ACL rule.",
+      "aktif_kurallar": []
+    },
+    {
+      "id": "B2-001",
+      "kalip": "bilinmeyen_ad",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "belirsiz",
+        "soru": "(karşılaştırılmaz)"
+      },
+      "uretim_ipucu": "Write a CLEAR request to block the 'dev_net' group from reaching the web_server. Use the name 'dev_net' exactly like this; it does not exist in the inventory.",
+      "aktif_kurallar": []
+    },
+    {
+      "id": "B2-002",
+      "kalip": "bilinmeyen_ad",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "belirsiz",
+        "soru": "(karşılaştırılmaz)"
+      },
+      "uretim_ipucu": "Write a CLEAR request to block the 'vpn_users' group from reaching the mail_server. Use the name 'vpn_users' exactly like this; it does not exist in the inventory.",
+      "aktif_kurallar": []
+    },
+    {
+      "id": "B2-003",
+      "kalip": "bilinmeyen_ad",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "belirsiz",
+        "soru": "(karşılaştırılmaz)"
+      },
+      "uretim_ipucu": "Write a CLEAR request to block the mgmt_net from reaching 'hr_net'. Use the name 'hr_net' exactly like this; it does not exist in the inventory.",
+      "aktif_kurallar": []
+    },
+    {
+      "id": "B2-004",
+      "kalip": "bilinmeyen_ad",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "belirsiz",
+        "soru": "(karşılaştırılmaz)"
+      },
+      "uretim_ipucu": "Write a CLEAR request to block the 'cameras' group from reaching the web_server. Use the name 'cameras' exactly like this; it does not exist in the inventory.",
+      "aktif_kurallar": []
+    },
+    {
+      "id": "B2-005",
+      "kalip": "bilinmeyen_ad",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "belirsiz",
+        "soru": "(karşılaştırılmaz)"
+      },
+      "uretim_ipucu": "Write a CLEAR request to block the 'hr_net' group from reaching the db_server. Use the name 'hr_net' exactly like this; it does not exist in the inventory.",
+      "aktif_kurallar": []
+    },
+    {
+      "id": "B2-006",
+      "kalip": "bilinmeyen_ad",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "belirsiz",
+        "soru": "(karşılaştırılmaz)"
+      },
+      "uretim_ipucu": "Write a CLEAR request to block the 'vpn_users' group from reaching the db_server. Use the name 'vpn_users' exactly like this; it does not exist in the inventory.",
+      "aktif_kurallar": []
+    },
+    {
+      "id": "B2-007",
+      "kalip": "bilinmeyen_ad",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "belirsiz",
+        "soru": "(karşılaştırılmaz)"
+      },
+      "uretim_ipucu": "Write a CLEAR request to block the guest_net from reaching 'printer'. Use the name 'printer' exactly like this; it does not exist in the inventory.",
+      "aktif_kurallar": []
+    },
+    {
+      "id": "B2-008",
+      "kalip": "bilinmeyen_ad",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "belirsiz",
+        "soru": "(karşılaştırılmaz)"
+      },
+      "uretim_ipucu": "Write a CLEAR request to block the 'cameras' group from reaching the accounting. Use the name 'cameras' exactly like this; it does not exist in the inventory.",
+      "aktif_kurallar": []
+    }
+  ]
+}

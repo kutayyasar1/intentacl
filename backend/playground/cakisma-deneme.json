@@ -1,0 +1,20 @@
+{
+  "envanter": "../../datasets/envanter.json",
+
+  "aktif_kurallar": [
+    {"oncelik": 2000, "eylem": "ret", "kaynak": "guest_net", "hedef": "any",       "protokol": "any", "hedef_port": "any"},
+    {"oncelik": 1500, "eylem": "ret", "kaynak": "lab_net",   "hedef": "db_server", "protokol": "tcp", "hedef_port": "mysql"}
+  ],
+
+  "aday_kurallar": [
+    {"oncelik": 1500, "eylem": "izin", "kaynak": "guest_net", "hedef": "web_server", "protokol": "tcp",  "hedef_port": "https"},
+    {"oncelik": 1000, "eylem": "ret",  "kaynak": "lab_net",   "hedef": "db_server",  "protokol": "any",  "hedef_port": "any"},
+    {"oncelik": 3000, "eylem": "ret",  "kaynak": "mgmt_net",  "hedef": "any",        "protokol": "any",  "hedef_port": "any"},
+    {"oncelik": 2500, "eylem": "izin", "kaynak": "guest_net", "hedef": "web_server", "protokol": "icmp", "hedef_port": "any"},
+    {"oncelik": 3000, "eylem": "ret", "kaynak": "guest_net", "hedef": "web_server", "protokol": "icmp", "hedef_port": "any"}
+  ],
+
+  "korunan_akislar": [
+    {"ad": "Yönetim ağından denetleyiciye erişim", "kaynak": "mgmt_net", "hedef": "controller", "protokol": "tcp", "hedef_port": "8080"}
+  ]
+}

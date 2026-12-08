@@ -1,7 +1,7 @@
 /**
  * YB-08 – Şema ve Anlam Doğrulayıcı.
  *
- * <p>JSON şeması, değer ve tutarlılık denetimleri (SRS FR-15 – FR-18).
- * <p>Henüz gerçekleştirilmedi.
+ * <p>LLM çıktısını şemaya, değerlere ve tutarlılığa göre denetler; adları envanterden adreslere
+ * çevirir. Şema: {@code resources/schema/ara-temsil-v1.schema.json} (SDD Ek A).
  */
 package com.intentacl.validation;

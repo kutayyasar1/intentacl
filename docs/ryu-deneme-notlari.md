@@ -156,7 +156,8 @@ curl -X POST -d '{"priority":"1000","nw_src":"10.0.3.0/24","nw_dst":"10.0.1.10/3
 4. Sapma denetimi (FR-35) kuralları rule_id'ye göre değil, içeriğe göre eşleştirmeli; çünkü Ryu yeniden başlayınca ID'ler değişiyor.
 5. `denetleyici_kurali` tablosunda kimlik `switch_id` + `rule_id` olarak saklanmalı; her anahtarın sayacı ayrı.
 6. `DELETE` ile `"rule_id": "all"` hiçbir zaman gönderilmemeli. Bu, öncelik 1'deki varsayılan izin kuralını da siler ve ağdaki tüm trafiği keser.
-7. Ret kurallarına takılan paketler (kayıt açıkken) denetleyiciye gidip kaydediliyor. Bu kayıtlar uygulama sonrası doğrulamada (FR-37–FR-39) kullanılabilir.
+7. `tp_dst` yalnızca **tek bir port** kabul ediyor (kodda tamsayıya çevriliyor); aralık desteklenmiyor. "8000-8080" gibi bir aralık bağdaştırıcıda port başına bir kurala bölünmeli. Doğrulayıcı en fazla 256 portluk aralığa izin veriyor ve bölünme için uyarı veriyor.
+8. Ret kurallarına takılan paketler (kayıt açıkken) denetleyiciye gidip kaydediliyor. Bu kayıtlar uygulama sonrası doğrulamada (FR-37–FR-39) kullanılabilir.
 
 ## 7. Test sonuçları
 
@@ -184,6 +185,8 @@ curl -X POST -d '{"priority":"1000","nw_src":"10.0.3.0/24","nw_dst":"10.0.1.10/3
 | SDD | 5.5 (YB-09) | Öncelik 1'deki varsayılan izin kuralı çakışma denetiminden hariç tutulmalı ya da varsayılan politika olarak ayrı ele alınmalı. Aksi halde her ret kuralı onunla genelleme ilişkisi üretir. |
 | SDD | 5.8 (veri modeli) | `denetleyici_kurali` tablosuna `switch_id` alanı eklenmeli. |
 | SDD | 5.5 | Örnekteki aralık hatalı: 10.0.3.0/24 → **[167772928, 167773183]** olmalı (yazılan değer 10.0.7.0/24'e ait). Gereksizlik iyileştirmesi ve "any" protokolünün tanımı eklenmeli (bkz. README, "Çakışma denetleyicisi: SDD 5.5'e göre farklar"). |
+| SDD | Ek A | Şema eklendi: `backend/src/main/resources/schema/ara-temsil-v1.schema.json`. LLM yanıtı bir zarftır: `durum` (tamam/belirsiz), `soru`, `kurallar`. Kaynak, hedef ve hedef_port alanlarında envanter adları kullanılır (TK-06). |
+| SDD | 5.4 | "Denetleyici yeteneklerine uygunluk" denetimi: Ryu tek port desteklediği için port aralığı en fazla 256 port; aralıklar bağdaştırıcıda bölünür. |
 | SRS | Çizelge 2.9 | Doğrudan çelişki tanımı: "aynı öncelikte, eşleşme alanları **kesişen** ve eylemleri farklı iki kural" (SDD algoritmasıyla uyumlu hale getirilmeli). |
 | SRS | SW-06, 2.4 | "ORM katmanı (ör. PostgreSQL)" ifadesi düzeltilmeli. Veritabanı SDD ile uyumlu olarak PostgreSQL olmalı. |
 | SRS | 1.1.6 | İşletim ortamına Ubuntu 22.04 ve Python 3.9 (Ryu) eklenmeli. |

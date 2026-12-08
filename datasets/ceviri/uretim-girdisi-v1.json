@@ -1,0 +1,1411 @@
+{
+  "surum": "1",
+  "ad_aciklamalari": {
+    "guest_net": "guest Wi-Fi network used by visitors",
+    "staff_net": "employee office network",
+    "lab_net": "student computer lab network",
+    "mgmt_net": "IT management network used by network administrators",
+    "server_net": "server network (DMZ)",
+    "web_server": "public company website server",
+    "file_server": "internal file sharing server",
+    "mail_server": "company e-mail server",
+    "accounting": "accounting department server",
+    "db_server": "main database server",
+    "controller": "SDN controller",
+    "http": "unencrypted web (HTTP)",
+    "https": "secure web (HTTPS)",
+    "ssh": "remote shell (SSH)",
+    "rdp": "remote desktop (RDP)",
+    "smtp": "e-mail delivery (SMTP)",
+    "mysql": "MySQL database",
+    "dns": "name resolution (DNS)"
+  },
+  "partiler": [
+    {
+      "parti": 1,
+      "vakalar": [
+        {
+          "id": "T1-001",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "guest_net",
+              "hedef": "file_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T1-002",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "guest_net",
+              "hedef": "db_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T1-003",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "mgmt_net",
+              "hedef": "web_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T1-004",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "mgmt_net",
+              "hedef": "db_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T1-005",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "guest_net",
+              "hedef": "web_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T1-006",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "guest_net",
+              "hedef": "accounting",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T1-007",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "lab_net",
+              "hedef": "accounting",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T1-008",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "mgmt_net",
+              "hedef": "accounting",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T1-009",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "mgmt_net",
+              "hedef": "file_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T1-010",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "staff_net",
+              "hedef": "mail_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T1-011",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "lab_net",
+              "hedef": "file_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T1-012",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "lab_net",
+              "hedef": "mail_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T1-013",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "mgmt_net",
+              "hedef": "mail_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T1-014",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "guest_net",
+              "hedef": "mail_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T1-015",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "staff_net",
+              "hedef": "db_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T2-001",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "izin",
+              "kaynak": "guest_net",
+              "hedef": "web_server",
+              "protokol": "tcp",
+              "hedef_port": "ssh"
+            },
+            {
+              "eylem": "ret",
+              "kaynak": "guest_net",
+              "hedef": "web_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T2-002",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "izin",
+              "kaynak": "guest_net",
+              "hedef": "web_server",
+              "protokol": "tcp",
+              "hedef_port": "https"
+            },
+            {
+              "eylem": "ret",
+              "kaynak": "guest_net",
+              "hedef": "web_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T2-003",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "izin",
+              "kaynak": "mgmt_net",
+              "hedef": "db_server",
+              "protokol": "tcp",
+              "hedef_port": "ssh"
+            },
+            {
+              "eylem": "ret",
+              "kaynak": "mgmt_net",
+              "hedef": "db_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T2-004",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "izin",
+              "kaynak": "staff_net",
+              "hedef": "accounting",
+              "protokol": "tcp",
+              "hedef_port": "ssh"
+            },
+            {
+              "eylem": "ret",
+              "kaynak": "staff_net",
+              "hedef": "accounting",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T2-005",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "izin",
+              "kaynak": "mgmt_net",
+              "hedef": "mail_server",
+              "protokol": "tcp",
+              "hedef_port": "ssh"
+            },
+            {
+              "eylem": "ret",
+              "kaynak": "mgmt_net",
+              "hedef": "mail_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T2-006",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "izin",
+              "kaynak": "lab_net",
+              "hedef": "web_server",
+              "protokol": "tcp",
+              "hedef_port": "https"
+            },
+            {
+              "eylem": "ret",
+              "kaynak": "lab_net",
+              "hedef": "web_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T2-007",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "izin",
+              "kaynak": "lab_net",
+              "hedef": "web_server",
+              "protokol": "tcp",
+              "hedef_port": "ssh"
+            },
+            {
+              "eylem": "ret",
+              "kaynak": "lab_net",
+              "hedef": "web_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T2-008",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "izin",
+              "kaynak": "mgmt_net",
+              "hedef": "mail_server",
+              "protokol": "tcp",
+              "hedef_port": "https"
+            },
+            {
+              "eylem": "ret",
+              "kaynak": "mgmt_net",
+              "hedef": "mail_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T2-009",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "izin",
+              "kaynak": "staff_net",
+              "hedef": "file_server",
+              "protokol": "tcp",
+              "hedef_port": "rdp"
+            },
+            {
+              "eylem": "ret",
+              "kaynak": "staff_net",
+              "hedef": "file_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T2-010",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "izin",
+              "kaynak": "guest_net",
+              "hedef": "accounting",
+              "protokol": "tcp",
+              "hedef_port": "https"
+            },
+            {
+              "eylem": "ret",
+              "kaynak": "guest_net",
+              "hedef": "accounting",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "parti": 2,
+      "vakalar": [
+        {
+          "id": "T2-011",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "izin",
+              "kaynak": "mgmt_net",
+              "hedef": "web_server",
+              "protokol": "tcp",
+              "hedef_port": "https"
+            },
+            {
+              "eylem": "ret",
+              "kaynak": "mgmt_net",
+              "hedef": "web_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T2-012",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "izin",
+              "kaynak": "lab_net",
+              "hedef": "db_server",
+              "protokol": "tcp",
+              "hedef_port": "ssh"
+            },
+            {
+              "eylem": "ret",
+              "kaynak": "lab_net",
+              "hedef": "db_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T2-013",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "izin",
+              "kaynak": "guest_net",
+              "hedef": "file_server",
+              "protokol": "tcp",
+              "hedef_port": "rdp"
+            },
+            {
+              "eylem": "ret",
+              "kaynak": "guest_net",
+              "hedef": "file_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T2-014",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "izin",
+              "kaynak": "mgmt_net",
+              "hedef": "accounting",
+              "protokol": "tcp",
+              "hedef_port": "rdp"
+            },
+            {
+              "eylem": "ret",
+              "kaynak": "mgmt_net",
+              "hedef": "accounting",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T2-015",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "izin",
+              "kaynak": "lab_net",
+              "hedef": "mail_server",
+              "protokol": "tcp",
+              "hedef_port": "smtp"
+            },
+            {
+              "eylem": "ret",
+              "kaynak": "lab_net",
+              "hedef": "mail_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T2-016",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "izin",
+              "kaynak": "mgmt_net",
+              "hedef": "mail_server",
+              "protokol": "tcp",
+              "hedef_port": "smtp"
+            },
+            {
+              "eylem": "ret",
+              "kaynak": "mgmt_net",
+              "hedef": "mail_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T2-017",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "izin",
+              "kaynak": "lab_net",
+              "hedef": "mail_server",
+              "protokol": "tcp",
+              "hedef_port": "https"
+            },
+            {
+              "eylem": "ret",
+              "kaynak": "lab_net",
+              "hedef": "mail_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T2-018",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "izin",
+              "kaynak": "guest_net",
+              "hedef": "db_server",
+              "protokol": "tcp",
+              "hedef_port": "rdp"
+            },
+            {
+              "eylem": "ret",
+              "kaynak": "guest_net",
+              "hedef": "db_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T2-019",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "izin",
+              "kaynak": "mgmt_net",
+              "hedef": "web_server",
+              "protokol": "tcp",
+              "hedef_port": "ssh"
+            },
+            {
+              "eylem": "ret",
+              "kaynak": "mgmt_net",
+              "hedef": "web_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T2-020",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "izin",
+              "kaynak": "guest_net",
+              "hedef": "web_server",
+              "protokol": "tcp",
+              "hedef_port": "http"
+            },
+            {
+              "eylem": "ret",
+              "kaynak": "guest_net",
+              "hedef": "web_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T3-001",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "staff_net",
+              "hedef": "accounting",
+              "protokol": "tcp",
+              "hedef_port": "ssh"
+            }
+          ]
+        },
+        {
+          "id": "T3-002",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "guest_net",
+              "hedef": "web_server",
+              "protokol": "tcp",
+              "hedef_port": "https"
+            }
+          ]
+        },
+        {
+          "id": "T3-003",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "lab_net",
+              "hedef": "db_server",
+              "protokol": "tcp",
+              "hedef_port": "mysql"
+            }
+          ]
+        },
+        {
+          "id": "T3-004",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "lab_net",
+              "hedef": "web_server",
+              "protokol": "tcp",
+              "hedef_port": "ssh"
+            }
+          ]
+        },
+        {
+          "id": "T3-005",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "mgmt_net",
+              "hedef": "db_server",
+              "protokol": "tcp",
+              "hedef_port": "rdp"
+            }
+          ]
+        },
+        {
+          "id": "T3-006",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "staff_net",
+              "hedef": "mail_server",
+              "protokol": "tcp",
+              "hedef_port": "ssh"
+            }
+          ]
+        },
+        {
+          "id": "T3-007",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "staff_net",
+              "hedef": "web_server",
+              "protokol": "tcp",
+              "hedef_port": "ssh"
+            }
+          ]
+        },
+        {
+          "id": "T3-008",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "lab_net",
+              "hedef": "accounting",
+              "protokol": "tcp",
+              "hedef_port": "rdp"
+            }
+          ]
+        },
+        {
+          "id": "T3-009",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "staff_net",
+              "hedef": "db_server",
+              "protokol": "tcp",
+              "hedef_port": "rdp"
+            }
+          ]
+        },
+        {
+          "id": "T3-010",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "lab_net",
+              "hedef": "web_server",
+              "protokol": "tcp",
+              "hedef_port": "https"
+            }
+          ]
+        },
+        {
+          "id": "T3-011",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "staff_net",
+              "hedef": "mail_server",
+              "protokol": "tcp",
+              "hedef_port": "smtp"
+            }
+          ]
+        },
+        {
+          "id": "T3-012",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "guest_net",
+              "hedef": "mail_server",
+              "protokol": "tcp",
+              "hedef_port": "smtp"
+            }
+          ]
+        },
+        {
+          "id": "T3-013",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "guest_net",
+              "hedef": "file_server",
+              "protokol": "tcp",
+              "hedef_port": "https"
+            }
+          ]
+        },
+        {
+          "id": "T3-014",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "lab_net",
+              "hedef": "accounting",
+              "protokol": "tcp",
+              "hedef_port": "https"
+            }
+          ]
+        },
+        {
+          "id": "T3-015",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "mgmt_net",
+              "hedef": "file_server",
+              "protokol": "tcp",
+              "hedef_port": "https"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "parti": 3,
+      "vakalar": [
+        {
+          "id": "T4-001",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "lab_net",
+              "hedef": "staff_net",
+              "protokol": "any",
+              "hedef_port": "any"
+            },
+            {
+              "eylem": "ret",
+              "kaynak": "staff_net",
+              "hedef": "lab_net",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T4-002",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "guest_net",
+              "hedef": "lab_net",
+              "protokol": "any",
+              "hedef_port": "any"
+            },
+            {
+              "eylem": "ret",
+              "kaynak": "lab_net",
+              "hedef": "guest_net",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T4-003",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "mgmt_net",
+              "hedef": "staff_net",
+              "protokol": "any",
+              "hedef_port": "any"
+            },
+            {
+              "eylem": "ret",
+              "kaynak": "staff_net",
+              "hedef": "mgmt_net",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T4-004",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "guest_net",
+              "hedef": "staff_net",
+              "protokol": "any",
+              "hedef_port": "any"
+            },
+            {
+              "eylem": "ret",
+              "kaynak": "staff_net",
+              "hedef": "guest_net",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T4-005",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "guest_net",
+              "hedef": "mgmt_net",
+              "protokol": "any",
+              "hedef_port": "any"
+            },
+            {
+              "eylem": "ret",
+              "kaynak": "mgmt_net",
+              "hedef": "guest_net",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T4-006",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "lab_net",
+              "hedef": "mgmt_net",
+              "protokol": "any",
+              "hedef_port": "any"
+            },
+            {
+              "eylem": "ret",
+              "kaynak": "mgmt_net",
+              "hedef": "lab_net",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T5-001",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "any",
+              "hedef": "mail_server",
+              "protokol": "tcp",
+              "hedef_port": "https"
+            }
+          ]
+        },
+        {
+          "id": "T5-002",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "any",
+              "hedef": "accounting",
+              "protokol": "tcp",
+              "hedef_port": "ssh"
+            }
+          ]
+        },
+        {
+          "id": "T5-003",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "any",
+              "hedef": "web_server",
+              "protokol": "tcp",
+              "hedef_port": "https"
+            }
+          ]
+        },
+        {
+          "id": "T5-004",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "any",
+              "hedef": "accounting",
+              "protokol": "tcp",
+              "hedef_port": "https"
+            }
+          ]
+        },
+        {
+          "id": "T5-005",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "any",
+              "hedef": "db_server",
+              "protokol": "tcp",
+              "hedef_port": "mysql"
+            }
+          ]
+        },
+        {
+          "id": "T5-006",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "any",
+              "hedef": "accounting",
+              "protokol": "tcp",
+              "hedef_port": "rdp"
+            }
+          ]
+        },
+        {
+          "id": "T5-007",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "any",
+              "hedef": "file_server",
+              "protokol": "tcp",
+              "hedef_port": "rdp"
+            }
+          ]
+        },
+        {
+          "id": "T5-008",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "any",
+              "hedef": "web_server",
+              "protokol": "tcp",
+              "hedef_port": "ssh"
+            }
+          ]
+        },
+        {
+          "id": "T6-001",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "staff_net",
+              "hedef": "accounting",
+              "protokol": "icmp",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T6-002",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "lab_net",
+              "hedef": "db_server",
+              "protokol": "icmp",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T6-003",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "lab_net",
+              "hedef": "web_server",
+              "protokol": "icmp",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T6-004",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "staff_net",
+              "hedef": "web_server",
+              "protokol": "icmp",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T6-005",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "lab_net",
+              "hedef": "accounting",
+              "protokol": "icmp",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T6-006",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "mgmt_net",
+              "hedef": "db_server",
+              "protokol": "icmp",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T6-007",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "guest_net",
+              "hedef": "accounting",
+              "protokol": "icmp",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "T6-008",
+          "niyet_turu": "ekleme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "guest_net",
+              "hedef": "web_server",
+              "protokol": "icmp",
+              "hedef_port": "any"
+            }
+          ]
+        },
+        {
+          "id": "S1-001",
+          "niyet_turu": "silme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "lab_net",
+              "hedef": "db_server",
+              "protokol": "tcp",
+              "hedef_port": "ssh"
+            }
+          ],
+          "ipucu": "Ask to REMOVE the target rule (the one in 'kurallar'); do not mention the other active rules."
+        },
+        {
+          "id": "S1-002",
+          "niyet_turu": "silme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "guest_net",
+              "hedef": "web_server",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ],
+          "ipucu": "Ask to REMOVE the target rule (the one in 'kurallar'); do not mention the other active rules."
+        },
+        {
+          "id": "S1-003",
+          "niyet_turu": "silme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "guest_net",
+              "hedef": "mail_server",
+              "protokol": "icmp",
+              "hedef_port": "any"
+            }
+          ],
+          "ipucu": "Ask to REMOVE the target rule (the one in 'kurallar'); do not mention the other active rules."
+        }
+      ]
+    },
+    {
+      "parti": 4,
+      "vakalar": [
+        {
+          "id": "S1-004",
+          "niyet_turu": "silme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "lab_net",
+              "hedef": "accounting",
+              "protokol": "tcp",
+              "hedef_port": "ssh"
+            }
+          ],
+          "ipucu": "Ask to REMOVE the target rule (the one in 'kurallar'); do not mention the other active rules."
+        },
+        {
+          "id": "S1-005",
+          "niyet_turu": "silme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "lab_net",
+              "hedef": "web_server",
+              "protokol": "tcp",
+              "hedef_port": "http"
+            }
+          ],
+          "ipucu": "Ask to REMOVE the target rule (the one in 'kurallar'); do not mention the other active rules."
+        },
+        {
+          "id": "S1-006",
+          "niyet_turu": "silme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "staff_net",
+              "hedef": "web_server",
+              "protokol": "tcp",
+              "hedef_port": "http"
+            }
+          ],
+          "ipucu": "Ask to REMOVE the target rule (the one in 'kurallar'); do not mention the other active rules."
+        },
+        {
+          "id": "S1-007",
+          "niyet_turu": "silme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "lab_net",
+              "hedef": "accounting",
+              "protokol": "icmp",
+              "hedef_port": "any"
+            }
+          ],
+          "ipucu": "Ask to REMOVE the target rule (the one in 'kurallar'); do not mention the other active rules."
+        },
+        {
+          "id": "S1-008",
+          "niyet_turu": "silme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "guest_net",
+              "hedef": "web_server",
+              "protokol": "icmp",
+              "hedef_port": "any"
+            }
+          ],
+          "ipucu": "Ask to REMOVE the target rule (the one in 'kurallar'); do not mention the other active rules."
+        },
+        {
+          "id": "S1-009",
+          "niyet_turu": "silme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "staff_net",
+              "hedef": "accounting",
+              "protokol": "any",
+              "hedef_port": "any"
+            }
+          ],
+          "ipucu": "Ask to REMOVE the target rule (the one in 'kurallar'); do not mention the other active rules."
+        },
+        {
+          "id": "S1-010",
+          "niyet_turu": "silme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "guest_net",
+              "hedef": "db_server",
+              "protokol": "icmp",
+              "hedef_port": "any"
+            }
+          ],
+          "ipucu": "Ask to REMOVE the target rule (the one in 'kurallar'); do not mention the other active rules."
+        },
+        {
+          "id": "S1-011",
+          "niyet_turu": "silme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "lab_net",
+              "hedef": "accounting",
+              "protokol": "tcp",
+              "hedef_port": "ssh"
+            }
+          ],
+          "ipucu": "Ask to REMOVE the target rule (the one in 'kurallar'); do not mention the other active rules."
+        },
+        {
+          "id": "S1-012",
+          "niyet_turu": "silme",
+          "kurallar": [
+            {
+              "eylem": "ret",
+              "kaynak": "mgmt_net",
+              "hedef": "web_server",
+              "protokol": "tcp",
+              "hedef_port": "https"
+            }
+          ],
+          "ipucu": "Ask to REMOVE the target rule (the one in 'kurallar'); do not mention the other active rules."
+        },
+        {
+          "id": "B1-001",
+          "niyet_turu": "ekleme",
+          "ipucu": "Write a VAGUE request: only the right people should use the db_server (does not say who the right people are). It must NOT contain enough information to write a concrete ACL rule."
+        },
+        {
+          "id": "B1-002",
+          "niyet_turu": "ekleme",
+          "ipucu": "Write a VAGUE request: tighten security between the offices (no concrete networks or services). It must NOT contain enough information to write a concrete ACL rule."
+        },
+        {
+          "id": "B1-003",
+          "niyet_turu": "ekleme",
+          "ipucu": "Write a VAGUE request: make the web_server more secure (no source, no action, no service stated). It must NOT contain enough information to write a concrete ACL rule."
+        },
+        {
+          "id": "B1-004",
+          "niyet_turu": "ekleme",
+          "ipucu": "Write a VAGUE request: restrict access to the file_server (does not say who or which service). It must NOT contain enough information to write a concrete ACL rule."
+        },
+        {
+          "id": "B1-005",
+          "niyet_turu": "ekleme",
+          "ipucu": "Write a VAGUE request: only the right people should use the accounting (does not say who the right people are). It must NOT contain enough information to write a concrete ACL rule."
+        },
+        {
+          "id": "B1-006",
+          "niyet_turu": "ekleme",
+          "ipucu": "Write a VAGUE request: only the right people should use the mail_server (does not say who the right people are). It must NOT contain enough information to write a concrete ACL rule."
+        },
+        {
+          "id": "B1-007",
+          "niyet_turu": "ekleme",
+          "ipucu": "Write a VAGUE request: restrict access to the db_server (does not say who or which service). It must NOT contain enough information to write a concrete ACL rule."
+        },
+        {
+          "id": "B1-008",
+          "niyet_turu": "ekleme",
+          "ipucu": "Write a VAGUE request: clean up the firewall rules for the staff_net (no concrete change). It must NOT contain enough information to write a concrete ACL rule."
+        },
+        {
+          "id": "B2-001",
+          "niyet_turu": "ekleme",
+          "ipucu": "Write a CLEAR request to block the 'dev_net' group from reaching the web_server. Use the name 'dev_net' exactly like this; it does not exist in the inventory."
+        },
+        {
+          "id": "B2-002",
+          "niyet_turu": "ekleme",
+          "ipucu": "Write a CLEAR request to block the 'vpn_users' group from reaching the mail_server. Use the name 'vpn_users' exactly like this; it does not exist in the inventory."
+        },
+        {
+          "id": "B2-003",
+          "niyet_turu": "ekleme",
+          "ipucu": "Write a CLEAR request to block the mgmt_net from reaching 'hr_net'. Use the name 'hr_net' exactly like this; it does not exist in the inventory."
+        },
+        {
+          "id": "B2-004",
+          "niyet_turu": "ekleme",
+          "ipucu": "Write a CLEAR request to block the 'cameras' group from reaching the web_server. Use the name 'cameras' exactly like this; it does not exist in the inventory."
+        },
+        {
+          "id": "B2-005",
+          "niyet_turu": "ekleme",
+          "ipucu": "Write a CLEAR request to block the 'hr_net' group from reaching the db_server. Use the name 'hr_net' exactly like this; it does not exist in the inventory."
+        },
+        {
+          "id": "B2-006",
+          "niyet_turu": "ekleme",
+          "ipucu": "Write a CLEAR request to block the 'vpn_users' group from reaching the db_server. Use the name 'vpn_users' exactly like this; it does not exist in the inventory."
+        },
+        {
+          "id": "B2-007",
+          "niyet_turu": "ekleme",
+          "ipucu": "Write a CLEAR request to block the guest_net from reaching 'printer'. Use the name 'printer' exactly like this; it does not exist in the inventory."
+        },
+        {
+          "id": "B2-008",
+          "niyet_turu": "ekleme",
+          "ipucu": "Write a CLEAR request to block the 'cameras' group from reaching the accounting. Use the name 'cameras' exactly like this; it does not exist in the inventory."
+        }
+      ]
+    }
+  ]
+}
