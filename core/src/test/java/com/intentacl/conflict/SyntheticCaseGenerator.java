@@ -18,28 +18,28 @@ import java.util.Random;
  * düşük öncelik ile ters eylem verilir). Etiketler çakışma denetleyicisinin kendisiyle
  * üretilmez; böylece test, denetleyiciden bağımsız bir doğruluk kaynağına dayanır.
  */
-final class SyntheticCaseGenerator {
+public final class SyntheticCaseGenerator {
 
     /**
      * @param name     vaka adı
      * @param expected beklenen çakışma türü; {@code null} ise hiç çakışma beklenmez
      */
-    record Case(String name, ConflictType expected, List<AclRule> active, AclRule candidate,
+    public record Case(String name, ConflictType expected, List<AclRule> active, AclRule candidate,
                 List<ProtectedFlow> protectedFlows) {
 
-        ConflictContext context() {
+        public ConflictContext context() {
             return new ConflictContext(active, List.of(candidate), protectedFlows);
         }
     }
 
     private final Random random;
 
-    SyntheticCaseGenerator(long seed) {
+    public SyntheticCaseGenerator(long seed) {
         this.random = new Random(seed);
     }
 
     /** Her çakışma türünden ve iki çakışmasız gruptan {@code perType} vaka üretir. */
-    List<Case> generate(int perType) {
+    public List<Case> generate(int perType) {
         List<Case> cases = new ArrayList<>();
         for (int i = 0; i < perType; i++) {
             cases.add(shadowing(i));

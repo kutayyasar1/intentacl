@@ -1,0 +1,98 @@
+{
+  "bicim_surumu": 1,
+  "aciklama": "SRS'teki örnekler: Çizelge 3.1 (ağda '10.0.3.0/24 kaynağından gelen tüm trafiği reddet (öncelik 2000)' kuralı aktifken) ve Bölüm 3.1 niyeti.",
+  "vakalar": [
+    {
+      "ad": "cizelge-3.1-satir-1-golgeleme",
+      "aciklama": "Aday izin kuralı, daha yüksek öncelikli ret kuralının tamamen içinde: hiç uygulanmaz.",
+      "aktif_kurallar": [
+        {"id": "a1", "oncelik": 2000, "eylem": "ret", "kaynak": "10.0.3.0/24", "hedef": "any", "protokol": "any", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 1500, "eylem": "izin", "kaynak": "10.0.3.15/32", "hedef": "10.0.1.10/32", "protokol": "tcp", "hedef_port": "443"}
+      ],
+      "beklenen": [
+        {"tur": "SHADOWING", "ciddiyet": "BLOCKING", "aday": "c1", "diger": "a1"}
+      ]
+    },
+    {
+      "ad": "cizelge-3.1-satir-2-gereksizlik",
+      "aciklama": "Aday ret kuralı, aynı eylemli ve daha yüksek öncelikli kuralın içinde.",
+      "aktif_kurallar": [
+        {"id": "a1", "oncelik": 2000, "eylem": "ret", "kaynak": "10.0.3.0/24", "hedef": "any", "protokol": "any", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 1500, "eylem": "ret", "kaynak": "10.0.3.0/25", "hedef": "any", "protokol": "any", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c1", "diger": "a1"}
+      ]
+    },
+    {
+      "ad": "cizelge-3.1-satir-3-genelleme",
+      "aciklama": "Aynı aday daha yüksek öncelikle: geniş ret kuralına bilinçli bir istisna.",
+      "aktif_kurallar": [
+        {"id": "a1", "oncelik": 2000, "eylem": "ret", "kaynak": "10.0.3.0/24", "hedef": "any", "protokol": "any", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 2500, "eylem": "izin", "kaynak": "10.0.3.15/32", "hedef": "10.0.1.10/32", "protokol": "tcp", "hedef_port": "443"}
+      ],
+      "beklenen": [
+        {"tur": "GENERALIZATION", "ciddiyet": "INFO", "aday": "c1", "diger": "a1"}
+      ]
+    },
+    {
+      "ad": "cizelge-3.1-satir-4-korelasyon",
+      "aciklama": "Kaynak /16 ile /24 iç içe, hedef ise ters yönde iç içe: kısmi kesişim, farklı eylem.",
+      "aktif_kurallar": [
+        {"id": "a1", "oncelik": 2000, "eylem": "ret", "kaynak": "10.0.3.0/24", "hedef": "any", "protokol": "any", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 2500, "eylem": "izin", "kaynak": "10.0.0.0/16", "hedef": "10.0.1.10/32", "protokol": "tcp", "hedef_port": "80"}
+      ],
+      "beklenen": [
+        {"tur": "CORRELATION", "ciddiyet": "WARNING", "aday": "c1", "diger": "a1"}
+      ]
+    },
+    {
+      "ad": "cizelge-3.1-satir-5-dogrudan-celiski",
+      "aciklama": "Aynı eşleşme alanı, aynı öncelik, farklı eylem.",
+      "aktif_kurallar": [
+        {"id": "a1", "oncelik": 2000, "eylem": "ret", "kaynak": "10.0.3.0/24", "hedef": "any", "protokol": "any", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 2000, "eylem": "izin", "kaynak": "10.0.3.0/24", "hedef": "any", "protokol": "any", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "DIRECT_CONTRADICTION", "ciddiyet": "BLOCKING", "aday": "c1", "diger": "a1"}
+      ]
+    },
+    {
+      "ad": "bolum-3.1-misafir-agi-yalnizca-https",
+      "aciklama": "'Misafir ağı web sunucusuna yalnızca HTTPS ile erişebilsin' niyetinden üretilen iki aday kural. Yalnızca bilgi düzeyinde genelleme beklenir (SRS 3.3, adım 2).",
+      "aktif_kurallar": [
+        {"id": "varsayilan", "oncelik": 1, "eylem": "izin", "kaynak": "any", "hedef": "any", "protokol": "any", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 1100, "eylem": "izin", "kaynak": "10.0.3.0/24", "hedef": "10.0.1.10/32", "protokol": "tcp", "hedef_port": "443"},
+        {"id": "c2", "oncelik": 1000, "eylem": "ret", "kaynak": "10.0.3.0/24", "hedef": "10.0.1.10/32", "protokol": "any", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "GENERALIZATION", "ciddiyet": "INFO", "aday": "c1", "diger": "c2"}
+      ]
+    },
+    {
+      "ad": "bolum-3.3-adim-6-yonetim-agini-engelleme",
+      "aciklama": "Yönetim ağını engelleyen niyet: korunan akış ihlali raporlanır (SRS 3.3, adım 6).",
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 3000, "eylem": "ret", "kaynak": "10.0.9.0/24", "hedef": "any", "protokol": "any", "hedef_port": "any"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf1", "ad": "Yönetim ağından denetleyiciye erişim", "kaynak": "10.0.9.0/24", "hedef": "10.0.0.254/32", "protokol": "tcp", "hedef_port": "8080"}
+      ],
+      "beklenen": [
+        {"tur": "PROTECTED_FLOW_VIOLATION", "ciddiyet": "BLOCKING", "aday": "c1", "diger": "pf1"}
+      ]
+    }
+  ]
+}

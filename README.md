@@ -11,33 +11,46 @@ Doğal dilde ifade edilen erişim niyetlerini ACL kurallarına çeviren, kuralla
 
 | Klasör | İçerik |
 |---|---|
-| `backend/` | Spring Boot arka uç (Java 21 hedefli). SDD'deki yazılım birimleri `com.intentacl.*` paketlerinde. |
+| `core/` | Ortak kural modeli (`com.intentacl.rule`) ve deterministik çakışma denetleyicisi (`com.intentacl.conflict`, YB-09). Yalnızca JDK'ye bağımlı; Spring'e bağımlılık eklenirse derleme durur. |
+| `backend/` | Spring Boot arka uç (Java 21 hedefli). `core`'u kütüphane olarak kullanır; diğer yazılım birimleri `com.intentacl.*` paketlerinde. |
 | `frontend/` | React + TypeScript web istemcisi (YB-01). Henüz oluşturulmadı. |
 | `agent/` | Mininet test topolojisi ve doğrulama ajanı (YB-14). |
-| `datasets/` | Çeviri ve çakışma test kümeleri (SRS FR-42, FR-47). |
+| `datasets/` | Çeviri test kümesi (SRS FR-42, FR-47) ve çakışma denetleyicisi test vakaları (`datasets/cakisma/`, NFR-REL-02). |
 | `docs/` | SRS, SDD ve deneme notları. |
 
 ## Durum
 
 | Birim | Durum |
 |---|---|
-| Ortak kural modeli (`com.intentacl.rule`) | Tamamlandı, testli |
-| YB-09 Çakışma Denetleyicisi (`com.intentacl.conflict`) | Tamamlandı, testli |
+| Ortak kural modeli (`core`, `com.intentacl.rule`) | Tamamlandı, testli |
+| YB-09 Çakışma Denetleyicisi (`core`, `com.intentacl.conflict`) | Tamamlandı, testli; 233 vakalık test kümesi (`datasets/cakisma/`), bağımsız doğrulayıcı, kapsam ≥ %80 denetimi. Backend'de `ConflictDetectorConfig` ile Spring bileşeni |
 | YB-08 Şema ve Anlam Doğrulayıcı (`com.intentacl.validation`) | Tamamlandı, testli; şema: `backend/src/main/resources/schema/ara-temsil-v1.schema.json` (SDD Ek A) |
 | YB-05 Ağ envanteri ve ad çözümleme (`com.intentacl.context`) | Tamamlandı, testli; LLM bağlamı henüz yok |
 | Çeviri test kümesi (`datasets/`) | 100 vakanın beklenen cevapları hazır; niyet cümleleri üretilecek |
 | Ryu + Mininet ortamı | Elle doğrulandı (bkz. `docs/ryu-deneme-notlari.md`) |
 | Diğer birimler | Paketler oluşturuldu, gerçekleştirilmedi |
 
-## Arka ucu çalıştırma
+## Derleme, test ve çalıştırma
 
-Gereken: JDK 21 veya üstü (geliştirmede JDK 26 kullanılıyor; kod Java 21 seviyesinde derleniyor).
+Gereken: JDK 21 veya üstü (geliştirmede JDK 26 kullanılıyor; kod Java 21 seviyesinde derleniyor). `JAVA_HOME`
+ortam değişkeni JDK klasörünü göstermelidir.
+
+Proje çok modüllüdür (`core`, `backend`); komutlar **proje kökünde** çalıştırılır:
 
 ```bash
-cd backend
-./mvnw test             # Windows: .\mvnw.cmd test
-./mvnw spring-boot:run  # Windows: .\mvnw.cmd spring-boot:run
+./mvnw verify                                   # bütün testler + kapsam denetimi. Windows: .\mvnw.cmd verify
+./mvnw -pl core test -Dtest=ConflictDatasetTest # yalnızca çakışma test vakaları
+./mvnw -pl backend -am spring-boot:run          # arka ucu başlat
 ```
+
+Çıktılar:
+
+- Çakışma test raporu: `core/target/cakisma-raporu/rapor.md` ve `rapor.json`
+- Kod kapsamı (SRS NFR-MNT-05): `core/target/site/jacoco/index.html`. `verify`, `rule` ve `conflict` paketlerinde
+  satır veya dal kapsamı %80'in altına düşerse başarısız olur.
+
+Çakışma ciddiyetleri `backend/src/main/resources/application.properties` dosyasından değiştirilebilir
+(ör. `intentacl.conflict.severity.CORRELATION=BLOCKING`).
 
 ## Ağ ortamı (Ryu + Mininet)
 
@@ -55,9 +68,14 @@ sudo python3 agent/intentacl_topo.py
 ## Çakışma denetleyicisi: SDD 5.5'e göre farklar
 
 1. **Varsayılan politika kuralı (öncelik 1) denetime katılmaz.** Ryu'da öncelik 0 kullanılamadığı için varsayılan "izin ver" kuralı öncelik 1 ile eklenir; IntentACL kuralları 2–65533 aralığındadır.
-2. **Gereksizlik iyileştirmesi.** Düşük öncelikli bir kural, aynı eylemli yüksek öncelikli kuralı kapsıyorsa, yüksek öncelikli kural ancak aradaki önceliklerde onunla kesişen ve farklı eylemli başka bir kural yoksa gereksiz sayılır.
+2. **Gereksizlik iyileştirmesi.** Düşük öncelikli bir kural, aynı eylemli yüksek öncelikli kuralı kapsıyorsa, yüksek öncelikli kural ancak iki kuralın öncelikleri arasında (**sınırlar dahil**) onunla kesişen ve farklı eylemli başka bir kural yoksa gereksiz sayılır. Sınırdaki, yani iki kuraldan biriyle aynı öncelikteki ters kural da sayılır; çünkü o durumda kuralın eklenmesi kararı belirsizleştirir veya belirsizliği giderir, yani ağın davranışını değiştirir. Aday kurallar için gereksizliğin anlamı: "bu kuralı eklemek ağın hiçbir trafik için kararını değiştirmiyor." SRS Çizelge 2.9'daki "kaldırılması davranışı değiştirmez" ifadesinin "eklenmesi davranışı değiştirmez" olarak güncellenmesi önerilir.
 3. **Doğrudan çelişki**, SDD'deki algoritmaya uygun olarak aynı öncelikte kesişen (yalnızca birebir aynı olan değil) farklı eylemli kuralları kapsar. SRS Çizelge 2.9'daki tanım buna göre güncellenmelidir.
 4. **"any" protokolü** TCP, UDP, ICMP ve diğer IP protokollerini kapsar; "tcp + udp + icmp" kuralları birlikte "any" kuralını kapsamış sayılmaz.
 5. **Bilinen sınır:** Bir kuralın birden fazla kuralın birleşimiyle gölgelenmesi tespit edilmez (yalnızca kural çiftleri incelenir).
+6. **Aday-aday çakışmasında roller.** İki aday kural çakıştığında, kimliği alfabetik olarak önce gelen "aday", diğeri "diğer" olarak raporlanır. Böylece sonuç, adayların listede hangi sırayla verildiğine bağlı olmaz (NFR-REL-01).
+7. **Bilinen sınır (gereksizlik, tutucu):** Üç veya daha fazla kuralın aynı öncelikte kesiştiği nadir durumlarda denetleyici, gerçekte gereksiz olan bir kural için gereksizlik uyarısını vermeyebilir. Yanlış uyarı vermez; yalnızca uyarı düzeyini etkiler. 3000 rastgele çok kurallı senaryoda 12 kez görülmüştür.
 
 Testler: SRS Çizelge 3.1'deki 5 örnek, SRS 3.1 örneği, korunan akış, belirlenimcilik, performans (NFR-PER-01) ve her türden 100 sentetik vaka (NFR-REL-02).
+Bunlara ek olarak `datasets/cakisma/` altındaki 233 vaka, dosyadan okunup çalıştırılır ve her biri denetleyiciden bağımsız
+bir doğrulayıcıyla (`SemanticOracle`) karşılaştırılır; 3000 rastgele kural çiftinde de denetleyici ile doğrulayıcı
+karşılaştırılır. Ayrıntılar: `datasets/cakisma/README.md`.

@@ -1,0 +1,333 @@
+{
+  "bicim_surumu": 1,
+  "aciklama": "Elle yazılmış sınır durumları: port ve önek sınırları, protokol ilişkileri, aynı öncelik, araya giren kural, aday-aday karşılaştırması, birden fazla çakışma, korunan akışlar ve bilinen sınırlar.",
+  "vakalar": [
+    {
+      "ad": "varsayilan-politika-denetime-katilmaz",
+      "aciklama": "Öncelik 1'deki varsayılan izin kuralı (README, fark 1) hiçbir kuralla çakışmaz.",
+      "aktif_kurallar": [
+        {"id": "varsayilan", "oncelik": 1, "eylem": "izin", "kaynak": "any", "hedef": "any", "protokol": "any", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 1000, "eylem": "ret", "kaynak": "10.0.3.0/24", "hedef": "10.0.2.10/32", "protokol": "any", "hedef_port": "any"}
+      ],
+      "beklenen": []
+    },
+    {
+      "ad": "bitisik-port-araliklari-kesismez",
+      "aciklama": "80-89 ile 90-100 ortak port içermez.",
+      "aktif_kurallar": [
+        {"id": "a1", "oncelik": 1000, "eylem": "ret", "kaynak": "10.0.3.0/24", "hedef": "10.0.1.10/32", "protokol": "tcp", "hedef_port": "80-89"}
+      ],
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 1500, "eylem": "izin", "kaynak": "10.0.3.0/24", "hedef": "10.0.1.10/32", "protokol": "tcp", "hedef_port": "90-100"}
+      ],
+      "beklenen": []
+    },
+    {
+      "ad": "port-araliklari-tek-noktada-kesisir",
+      "aciklama": "80-90 ile 90-100 yalnızca 90 numaralı portta kesişir; hiçbiri diğerini kapsamaz.",
+      "aktif_kurallar": [
+        {"id": "a1", "oncelik": 1000, "eylem": "ret", "kaynak": "10.0.3.0/24", "hedef": "10.0.1.10/32", "protokol": "tcp", "hedef_port": "80-90"}
+      ],
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 1500, "eylem": "izin", "kaynak": "10.0.3.0/24", "hedef": "10.0.1.10/32", "protokol": "tcp", "hedef_port": "90-100"}
+      ],
+      "beklenen": [
+        {"tur": "CORRELATION", "ciddiyet": "WARNING", "aday": "c1", "diger": "a1"}
+      ]
+    },
+    {
+      "ad": "port-any-ile-1-65535-aynidir",
+      "aciklama": "'any' ve '1-65535' aynı port kümesidir: aynı öncelikte aynı eylemli iki kural gereksizdir.",
+      "aktif_kurallar": [
+        {"id": "a1", "oncelik": 1000, "eylem": "ret", "kaynak": "10.0.3.0/24", "hedef": "10.0.1.10/32", "protokol": "tcp", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 1000, "eylem": "ret", "kaynak": "10.0.3.0/24", "hedef": "10.0.1.10/32", "protokol": "tcp", "hedef_port": "1-65535"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c1", "diger": "a1"}
+      ]
+    },
+    {
+      "ad": "tcp-ve-udp-ayni-portta-kesismez",
+      "aktif_kurallar": [
+        {"id": "a1", "oncelik": 800, "eylem": "ret", "kaynak": "10.0.9.0/24", "hedef": "10.0.1.10/32", "protokol": "tcp", "hedef_port": "53"}
+      ],
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 900, "eylem": "izin", "kaynak": "10.0.9.0/24", "hedef": "10.0.1.10/32", "protokol": "udp", "hedef_port": "53"}
+      ],
+      "beklenen": []
+    },
+    {
+      "ad": "icmp-ve-tcp-kesismez",
+      "aktif_kurallar": [
+        {"id": "a1", "oncelik": 1000, "eylem": "ret", "kaynak": "10.0.3.0/24", "hedef": "10.0.1.10/32", "protokol": "icmp", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 1500, "eylem": "izin", "kaynak": "10.0.3.0/24", "hedef": "10.0.1.10/32", "protokol": "tcp", "hedef_port": "any"}
+      ],
+      "beklenen": []
+    },
+    {
+      "ad": "any-protokolu-tcp-kuralini-kapsar",
+      "aciklama": "Protokolü 'any' olan ret kuralı, altındaki tcp/443 izin kuralını gölgeler.",
+      "aktif_kurallar": [
+        {"id": "a1", "oncelik": 2000, "eylem": "ret", "kaynak": "10.0.3.0/24", "hedef": "any", "protokol": "any", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 1500, "eylem": "izin", "kaynak": "10.0.3.0/24", "hedef": "10.0.1.10/32", "protokol": "tcp", "hedef_port": "443"}
+      ],
+      "beklenen": [
+        {"tur": "SHADOWING", "ciddiyet": "BLOCKING", "aday": "c1", "diger": "a1"}
+      ]
+    },
+    {
+      "ad": "tcp-udp-icmp-birlikte-any-kuralini-kapsamaz",
+      "aciklama": "README fark 4: 'any' diğer IP protokollerini de kapsar. Üç izin kuralı birlikte bile aday ret kuralını gölgelemez; her biri ayrı bir istisnadır.",
+      "aktif_kurallar": [
+        {"id": "a1", "oncelik": 2000, "eylem": "izin", "kaynak": "10.0.5.0/24", "hedef": "10.0.1.10/32", "protokol": "tcp", "hedef_port": "any"},
+        {"id": "a2", "oncelik": 2000, "eylem": "izin", "kaynak": "10.0.5.0/24", "hedef": "10.0.1.10/32", "protokol": "udp", "hedef_port": "any"},
+        {"id": "a3", "oncelik": 2000, "eylem": "izin", "kaynak": "10.0.5.0/24", "hedef": "10.0.1.10/32", "protokol": "icmp", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 1500, "eylem": "ret", "kaynak": "10.0.5.0/24", "hedef": "10.0.1.10/32", "protokol": "any", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "GENERALIZATION", "ciddiyet": "INFO", "aday": "c1", "diger": "a1"},
+        {"tur": "GENERALIZATION", "ciddiyet": "INFO", "aday": "c1", "diger": "a2"},
+        {"tur": "GENERALIZATION", "ciddiyet": "INFO", "aday": "c1", "diger": "a3"}
+      ]
+    },
+    {
+      "ad": "en-genis-ve-en-dar-onekler",
+      "aciklama": "0.0.0.0/0 (any) ret kuralı, iki /32 adres arasındaki icmp izin kuralını gölgeler.",
+      "aktif_kurallar": [
+        {"id": "a1", "oncelik": 3000, "eylem": "ret", "kaynak": "any", "hedef": "any", "protokol": "any", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 2000, "eylem": "izin", "kaynak": "10.0.1.10/32", "hedef": "10.0.2.20/32", "protokol": "icmp", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "SHADOWING", "ciddiyet": "BLOCKING", "aday": "c1", "diger": "a1"}
+      ]
+    },
+    {
+      "ad": "ayni-oncelik-ayni-eylem-kismi-kesisim-cakisma-degil",
+      "aciklama": "Aynı öncelikte, aynı eylemli ve birbirini kapsamayan kurallar çakışmaz.",
+      "aktif_kurallar": [
+        {"id": "a1", "oncelik": 1000, "eylem": "ret", "kaynak": "10.0.0.0/16", "hedef": "10.0.1.0/24", "protokol": "any", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 1000, "eylem": "ret", "kaynak": "10.0.3.0/24", "hedef": "10.0.0.0/16", "protokol": "any", "hedef_port": "any"}
+      ],
+      "beklenen": []
+    },
+    {
+      "ad": "ayni-oncelik-kismi-kesisim-dogrudan-celiski",
+      "aciklama": "README fark 3: aynı öncelikte yalnızca kesişen (birebir aynı olmayan) farklı eylemli kurallar da doğrudan çelişkidir.",
+      "aktif_kurallar": [
+        {"id": "a1", "oncelik": 1000, "eylem": "izin", "kaynak": "10.0.0.0/16", "hedef": "10.0.1.0/24", "protokol": "any", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 1000, "eylem": "ret", "kaynak": "10.0.3.0/24", "hedef": "10.0.0.0/16", "protokol": "any", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "DIRECT_CONTRADICTION", "ciddiyet": "BLOCKING", "aday": "c1", "diger": "a1"}
+      ]
+    },
+    {
+      "ad": "ayni-oncelik-ayni-kural-gereksiz",
+      "aktif_kurallar": [
+        {"id": "a1", "oncelik": 1000, "eylem": "izin", "kaynak": "10.0.3.0/24", "hedef": "10.0.1.10/32", "protokol": "tcp", "hedef_port": "443"}
+      ],
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 1000, "eylem": "izin", "kaynak": "10.0.3.0/24", "hedef": "10.0.1.10/32", "protokol": "tcp", "hedef_port": "443"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c1", "diger": "a1"}
+      ]
+    },
+    {
+      "ad": "araya-giren-kural-yoksa-yuksek-oncelikli-kural-gereksiz",
+      "aciklama": "Aday ret kuralı, düşük öncelikli ve daha geniş ret kuralının içinde; aradaki önceliklerde başka kural yok.",
+      "aktif_kurallar": [
+        {"id": "a1", "oncelik": 1000, "eylem": "ret", "kaynak": "10.0.3.0/24", "hedef": "any", "protokol": "any", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 2000, "eylem": "ret", "kaynak": "10.0.3.0/24", "hedef": "10.0.1.10/32", "protokol": "any", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c1", "diger": "a1"}
+      ]
+    },
+    {
+      "ad": "araya-giren-kural-gereksizligi-kaldirir",
+      "aciklama": "README fark 2: a2 (öncelik 1500, izin) c1 ile a1'in arasında. c1 kaldırılırsa tcp/443 trafiğine izin verilir, yani c1 gereksiz değildir. c1 ayrıca a2'yi gölgeler.",
+      "aktif_kurallar": [
+        {"id": "a1", "oncelik": 1000, "eylem": "ret", "kaynak": "10.0.3.0/24", "hedef": "any", "protokol": "any", "hedef_port": "any"},
+        {"id": "a2", "oncelik": 1500, "eylem": "izin", "kaynak": "10.0.3.0/24", "hedef": "10.0.1.10/32", "protokol": "tcp", "hedef_port": "443"}
+      ],
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 2000, "eylem": "ret", "kaynak": "10.0.3.0/24", "hedef": "10.0.1.10/32", "protokol": "any", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "SHADOWING", "ciddiyet": "BLOCKING", "aday": "c1", "diger": "a2"}
+      ]
+    },
+    {
+      "ad": "ayni-oncelikte-ters-kural-ust-sinirda-gereksizligi-kaldirir",
+      "aciklama": "c1 eklenmeden önce 10.0.0.0/24 → tcp/443 trafiği a2 ile reddediliyor; c1 eklenince aynı öncelikte izin ve ret olduğu için karar belirsizleşiyor. Yani c1 ağı değiştiriyor ve a1'e göre gereksiz DEĞİL. Yalnızca a2 ile doğrudan çelişki raporlanır.",
+      "aktif_kurallar": [
+        {"id": "a1", "oncelik": 100, "eylem": "izin", "kaynak": "10.0.0.0/16", "hedef": "any", "protokol": "tcp", "hedef_port": "any"},
+        {"id": "a2", "oncelik": 400, "eylem": "ret", "kaynak": "10.0.0.0/24", "hedef": "any", "protokol": "tcp", "hedef_port": "443"}
+      ],
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 400, "eylem": "izin", "kaynak": "10.0.0.0/24", "hedef": "any", "protokol": "tcp", "hedef_port": "443"}
+      ],
+      "beklenen": [
+        {"tur": "DIRECT_CONTRADICTION", "ciddiyet": "BLOCKING", "aday": "c1", "diger": "a2"}
+      ]
+    },
+    {
+      "ad": "ayni-oncelikte-ters-kural-alt-sinirda-gereksizligi-kaldirir",
+      "aciklama": "a1 (400, izin) c1'in (300, izin) içinde. Ama a2 (300, ret) c1 ile aynı öncelikte: a1 olmasaydı 10.0.0.10 → 10.0.0.0/24 trafiğinde c1 ile a2 belirsiz kalırdı. Yani a1 gereksiz değil. Yalnızca c1 ile a2 arasındaki doğrudan çelişki raporlanır.",
+      "aktif_kurallar": [
+        {"id": "a1", "oncelik": 400, "eylem": "izin", "kaynak": "10.0.0.10/32", "hedef": "any", "protokol": "any", "hedef_port": "any"},
+        {"id": "a2", "oncelik": 300, "eylem": "ret", "kaynak": "10.0.0.10/32", "hedef": "10.0.0.0/24", "protokol": "any", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 300, "eylem": "izin", "kaynak": "any", "hedef": "any", "protokol": "any", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "DIRECT_CONTRADICTION", "ciddiyet": "BLOCKING", "aday": "c1", "diger": "a2"}
+      ]
+    },
+    {
+      "ad": "aday-sirasi-sonucu-degistirmez",
+      "aciklama": "Adaylar ters sırada (c2, c1) verilse de kimliği alfabetik olarak önce gelen c1 'aday', c2 'diger' olarak raporlanır.",
+      "aday_kurallar": [
+        {"id": "c2", "oncelik": 1500, "eylem": "ret", "kaynak": "10.0.3.0/24", "hedef": "10.0.1.10/32", "protokol": "any", "hedef_port": "any"},
+        {"id": "c1", "oncelik": 1500, "eylem": "izin", "kaynak": "10.0.3.0/24", "hedef": "10.0.1.10/32", "protokol": "tcp", "hedef_port": "80"}
+      ],
+      "beklenen": [
+        {"tur": "DIRECT_CONTRADICTION", "ciddiyet": "BLOCKING", "aday": "c1", "diger": "c2"}
+      ]
+    },
+    {
+      "ad": "aday-kurallar-birbiriyle-karsilastirilir",
+      "aciklama": "SRS FR-20: aktif kural olmasa da aynı değişiklik kümesindeki adaylar karşılaştırılır.",
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 1500, "eylem": "izin", "kaynak": "10.0.3.0/24", "hedef": "any", "protokol": "any", "hedef_port": "any"},
+        {"id": "c2", "oncelik": 1000, "eylem": "ret", "kaynak": "10.0.3.15/32", "hedef": "10.0.1.10/32", "protokol": "tcp", "hedef_port": "22"}
+      ],
+      "beklenen": [
+        {"tur": "SHADOWING", "ciddiyet": "BLOCKING", "aday": "c1", "diger": "c2"}
+      ]
+    },
+    {
+      "ad": "bir-adayda-birden-fazla-cakisma",
+      "aciklama": "c1, a1 nedeniyle gereksiz ve aynı öncelikteki a2 ile doğrudan çelişkili.",
+      "aktif_kurallar": [
+        {"id": "a1", "oncelik": 2000, "eylem": "ret", "kaynak": "10.0.3.0/24", "hedef": "any", "protokol": "any", "hedef_port": "any"},
+        {"id": "a2", "oncelik": 1500, "eylem": "izin", "kaynak": "10.0.3.0/25", "hedef": "10.0.1.10/32", "protokol": "tcp", "hedef_port": "443"}
+      ],
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 1500, "eylem": "ret", "kaynak": "10.0.3.0/25", "hedef": "10.0.1.0/24", "protokol": "any", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c1", "diger": "a1"},
+        {"tur": "DIRECT_CONTRADICTION", "ciddiyet": "BLOCKING", "aday": "c1", "diger": "a2"}
+      ]
+    },
+    {
+      "ad": "aktif-kurallar-kendi-aralarinda-karsilastirilmaz",
+      "aciklama": "a1, a2 tarafından gölgeleniyor; ancak ikisi de zaten aktif. Denetim yalnızca aday kuralları kapsar.",
+      "aktif_kurallar": [
+        {"id": "a1", "oncelik": 1000, "eylem": "ret", "kaynak": "10.0.3.0/24", "hedef": "any", "protokol": "any", "hedef_port": "any"},
+        {"id": "a2", "oncelik": 2000, "eylem": "izin", "kaynak": "10.0.3.0/24", "hedef": "any", "protokol": "any", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 1000, "eylem": "ret", "kaynak": "10.0.4.0/24", "hedef": "any", "protokol": "any", "hedef_port": "any"}
+      ],
+      "beklenen": []
+    },
+    {
+      "ad": "korunan-akis-izin-kurali-ihlal-etmez",
+      "aktif_kurallar": [],
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 3000, "eylem": "izin", "kaynak": "10.0.9.0/24", "hedef": "any", "protokol": "any", "hedef_port": "any"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf1", "ad": "Yönetim ağından denetleyiciye erişim", "kaynak": "10.0.9.0/24", "hedef": "10.0.0.254/32", "protokol": "tcp", "hedef_port": "8080"}
+      ],
+      "beklenen": []
+    },
+    {
+      "ad": "korunan-akis-farkli-port-ihlal-yok",
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 3000, "eylem": "ret", "kaynak": "10.0.9.0/24", "hedef": "10.0.0.254/32", "protokol": "tcp", "hedef_port": "22"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf1", "ad": "Yönetim ağından denetleyiciye erişim", "kaynak": "10.0.9.0/24", "hedef": "10.0.0.254/32", "protokol": "tcp", "hedef_port": "8080"}
+      ],
+      "beklenen": []
+    },
+    {
+      "ad": "korunan-akis-farkli-protokol-ihlal-yok",
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 3000, "eylem": "ret", "kaynak": "10.0.9.0/24", "hedef": "10.0.0.254/32", "protokol": "tcp", "hedef_port": "any"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf1", "ad": "Denetleyiciye ping", "kaynak": "10.0.9.0/24", "hedef": "10.0.0.254/32", "protokol": "icmp", "hedef_port": "any"}
+      ],
+      "beklenen": []
+    },
+    {
+      "ad": "korunan-akis-port-araliginin-sinirinda-ihlal",
+      "aciklama": "8080-8090 aralığının ilk portu korunan akışın portudur.",
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 3000, "eylem": "ret", "kaynak": "10.0.9.0/24", "hedef": "10.0.0.254/32", "protokol": "tcp", "hedef_port": "8080-8090"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf1", "ad": "Yönetim ağından denetleyiciye erişim", "kaynak": "10.0.9.0/24", "hedef": "10.0.0.254/32", "protokol": "tcp", "hedef_port": "8080"}
+      ],
+      "beklenen": [
+        {"tur": "PROTECTED_FLOW_VIOLATION", "ciddiyet": "BLOCKING", "aday": "c1", "diger": "pf1"}
+      ]
+    },
+    {
+      "ad": "korunan-akis-ihlali-ust-izin-kuralina-ragmen-raporlanir",
+      "aciklama": "a1 korunan akışa izin veriyor, ama ProtectedFlowCheck bilinçli olarak tutucudur: a1 ileride kaldırılabileceği için ihlal yine raporlanır. Ayrıca a1, c1 için bir istisnadır (genelleme).",
+      "aktif_kurallar": [
+        {"id": "a1", "oncelik": 4000, "eylem": "izin", "kaynak": "10.0.9.0/24", "hedef": "10.0.0.254/32", "protokol": "tcp", "hedef_port": "8080"}
+      ],
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 3000, "eylem": "ret", "kaynak": "10.0.9.0/24", "hedef": "any", "protokol": "any", "hedef_port": "any"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf1", "ad": "Yönetim ağından denetleyiciye erişim", "kaynak": "10.0.9.0/24", "hedef": "10.0.0.254/32", "protokol": "tcp", "hedef_port": "8080"}
+      ],
+      "beklenen": [
+        {"tur": "GENERALIZATION", "ciddiyet": "INFO", "aday": "c1", "diger": "a1"},
+        {"tur": "PROTECTED_FLOW_VIOLATION", "ciddiyet": "BLOCKING", "aday": "c1", "diger": "pf1"}
+      ]
+    },
+    {
+      "ad": "bilinen-sinir-birden-fazla-kuralin-birlesimiyle-golgeleme",
+      "aciklama": "README fark 5 (bilinen sınır): a1 ve a2 birlikte c1'in tamamını kapsar, yani c1 aslında hiç uygulanmaz. Yalnızca kural çiftleri incelendiği için bu gölgeleme tespit edilmez; iki ayrı genelleme raporlanır. Bu vaka mevcut davranışı belgeler.",
+      "aktif_kurallar": [
+        {"id": "a1", "oncelik": 3000, "eylem": "ret", "kaynak": "10.0.0.0/25", "hedef": "any", "protokol": "any", "hedef_port": "any"},
+        {"id": "a2", "oncelik": 3000, "eylem": "ret", "kaynak": "10.0.0.128/25", "hedef": "any", "protokol": "any", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c1", "oncelik": 2000, "eylem": "izin", "kaynak": "10.0.0.0/24", "hedef": "any", "protokol": "any", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "GENERALIZATION", "ciddiyet": "INFO", "aday": "c1", "diger": "a1"},
+        {"tur": "GENERALIZATION", "ciddiyet": "INFO", "aday": "c1", "diger": "a2"}
+      ]
+    }
+  ]
+}

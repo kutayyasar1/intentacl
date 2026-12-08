@@ -1,0 +1,307 @@
+{
+  "bicim_surumu": 1,
+  "aciklama": "Sentetik vakalar (SRS NFR-REL-02). Beklenen sonuç, kuralların kurgusundan gelir.",
+  "uretici": "SyntheticDatasetExporter, tohum 2026. Elle düzenlemeyin; yeniden üretmek için: .\\mvnw.cmd -pl core test -Dtest=SyntheticDatasetExporter -Dcakisma.uret=true",
+  "vakalar": [
+    {
+      "ad": "redundancy-0",
+      "aktif_kurallar": [
+        {"id": "a", "oncelik": 23607, "eylem": "izin", "kaynak": "10.140.0.0/16", "hedef": "10.46.32.0/19", "protokol": "udp", "hedef_port": "39055-41456"}
+      ],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 23519, "eylem": "izin", "kaynak": "10.140.132.0/22", "hedef": "10.46.32.0/19", "protokol": "udp", "hedef_port": "39055-41456"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c", "diger": "a"}
+      ]
+    },
+    {
+      "ad": "redundancy-1",
+      "aktif_kurallar": [
+        {"id": "a", "oncelik": 47008, "eylem": "ret", "kaynak": "10.213.128.0/17", "hedef": "10.16.108.0/24", "protokol": "tcp", "hedef_port": "18121-21089"}
+      ],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 47083, "eylem": "ret", "kaynak": "10.213.224.0/19", "hedef": "10.16.108.0/24", "protokol": "tcp", "hedef_port": "19291-19676"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c", "diger": "a"}
+      ]
+    },
+    {
+      "ad": "redundancy-2",
+      "aktif_kurallar": [
+        {"id": "a", "oncelik": 21954, "eylem": "izin", "kaynak": "10.192.0.0/10", "hedef": "10.1.223.0/24", "protokol": "any", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 21954, "eylem": "izin", "kaynak": "10.253.0.0/17", "hedef": "10.1.223.64/26", "protokol": "any", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c", "diger": "a"}
+      ]
+    },
+    {
+      "ad": "redundancy-3",
+      "aktif_kurallar": [
+        {"id": "a", "oncelik": 34472, "eylem": "izin", "kaynak": "10.128.0.0/15", "hedef": "10.178.119.80/30", "protokol": "icmp", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 34302, "eylem": "izin", "kaynak": "10.129.84.0/23", "hedef": "10.178.119.80/30", "protokol": "icmp", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c", "diger": "a"}
+      ]
+    },
+    {
+      "ad": "redundancy-4",
+      "aktif_kurallar": [
+        {"id": "a", "oncelik": 29439, "eylem": "izin", "kaynak": "10.140.0.0/15", "hedef": "10.107.0.0/16", "protokol": "any", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 29780, "eylem": "izin", "kaynak": "10.141.0.0/16", "hedef": "10.107.160.0/19", "protokol": "any", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c", "diger": "a"}
+      ]
+    },
+    {
+      "ad": "redundancy-5",
+      "aktif_kurallar": [
+        {"id": "a", "oncelik": 2066, "eylem": "ret", "kaynak": "10.7.64.0/21", "hedef": "10.224.96.0/19", "protokol": "icmp", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 2066, "eylem": "ret", "kaynak": "10.7.70.0/23", "hedef": "10.224.96.0/19", "protokol": "icmp", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c", "diger": "a"}
+      ]
+    },
+    {
+      "ad": "redundancy-6",
+      "aktif_kurallar": [
+        {"id": "a", "oncelik": 54501, "eylem": "izin", "kaynak": "10.192.0.0/12", "hedef": "10.248.240.0/20", "protokol": "tcp", "hedef_port": "25549-30524"}
+      ],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 54458, "eylem": "izin", "kaynak": "10.192.0.0/12", "hedef": "10.248.254.0/24", "protokol": "tcp", "hedef_port": "28511-28591"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c", "diger": "a"}
+      ]
+    },
+    {
+      "ad": "redundancy-7",
+      "aktif_kurallar": [
+        {"id": "a", "oncelik": 39427, "eylem": "izin", "kaynak": "10.132.160.0/19", "hedef": "10.103.0.0/16", "protokol": "tcp", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 39891, "eylem": "izin", "kaynak": "10.132.160.0/19", "hedef": "10.103.49.0/24", "protokol": "tcp", "hedef_port": "56804-65007"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c", "diger": "a"}
+      ]
+    },
+    {
+      "ad": "redundancy-8",
+      "aktif_kurallar": [
+        {"id": "a", "oncelik": 16589, "eylem": "ret", "kaynak": "10.183.160.0/19", "hedef": "10.76.23.64/26", "protokol": "tcp", "hedef_port": "37272-41129"}
+      ],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 16589, "eylem": "ret", "kaynak": "10.183.160.0/19", "hedef": "10.76.23.64/27", "protokol": "tcp", "hedef_port": "37731-38302"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c", "diger": "a"}
+      ]
+    },
+    {
+      "ad": "redundancy-9",
+      "aktif_kurallar": [
+        {"id": "a", "oncelik": 10815, "eylem": "izin", "kaynak": "10.128.0.0/9", "hedef": "10.203.128.0/17", "protokol": "tcp", "hedef_port": "20020-22913"}
+      ],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 10557, "eylem": "izin", "kaynak": "10.186.0.0/15", "hedef": "10.203.214.0/25", "protokol": "tcp", "hedef_port": "20606-22004"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c", "diger": "a"}
+      ]
+    },
+    {
+      "ad": "redundancy-10",
+      "aktif_kurallar": [
+        {"id": "a", "oncelik": 39299, "eylem": "izin", "kaynak": "10.254.0.0/16", "hedef": "10.161.144.0/20", "protokol": "tcp", "hedef_port": "24571-29186"}
+      ],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 39750, "eylem": "izin", "kaynak": "10.254.96.0/20", "hedef": "10.161.144.0/20", "protokol": "tcp", "hedef_port": "24571-29186"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c", "diger": "a"}
+      ]
+    },
+    {
+      "ad": "redundancy-11",
+      "aktif_kurallar": [
+        {"id": "a", "oncelik": 50006, "eylem": "izin", "kaynak": "10.112.0.0/16", "hedef": "10.4.0.0/16", "protokol": "tcp", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 50006, "eylem": "izin", "kaynak": "10.112.24.0/21", "hedef": "10.4.0.0/16", "protokol": "tcp", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c", "diger": "a"}
+      ]
+    },
+    {
+      "ad": "redundancy-12",
+      "aktif_kurallar": [
+        {"id": "a", "oncelik": 46345, "eylem": "ret", "kaynak": "10.237.0.0/17", "hedef": "10.65.148.128/27", "protokol": "udp", "hedef_port": "45414-46036"}
+      ],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 46315, "eylem": "ret", "kaynak": "10.237.24.0/21", "hedef": "10.65.148.128/27", "protokol": "udp", "hedef_port": "45414-46036"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c", "diger": "a"}
+      ]
+    },
+    {
+      "ad": "redundancy-13",
+      "aktif_kurallar": [
+        {"id": "a", "oncelik": 50210, "eylem": "ret", "kaynak": "10.12.234.0/23", "hedef": "10.72.30.192/26", "protokol": "tcp", "hedef_port": "38077"}
+      ],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 50357, "eylem": "ret", "kaynak": "10.12.235.64/26", "hedef": "10.72.30.192/27", "protokol": "tcp", "hedef_port": "38077"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c", "diger": "a"}
+      ]
+    },
+    {
+      "ad": "redundancy-14",
+      "aktif_kurallar": [
+        {"id": "a", "oncelik": 30326, "eylem": "ret", "kaynak": "10.128.0.0/12", "hedef": "10.194.160.0/19", "protokol": "tcp", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 30326, "eylem": "ret", "kaynak": "10.128.0.0/12", "hedef": "10.194.168.0/21", "protokol": "tcp", "hedef_port": "28627-43006"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c", "diger": "a"}
+      ]
+    },
+    {
+      "ad": "redundancy-15",
+      "aktif_kurallar": [
+        {"id": "a", "oncelik": 18635, "eylem": "izin", "kaynak": "10.192.0.0/10", "hedef": "10.225.252.0/22", "protokol": "tcp", "hedef_port": "11363-14699"}
+      ],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 18596, "eylem": "izin", "kaynak": "10.192.0.0/10", "hedef": "10.225.253.176/28", "protokol": "tcp", "hedef_port": "13660-13833"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c", "diger": "a"}
+      ]
+    },
+    {
+      "ad": "redundancy-16",
+      "aktif_kurallar": [
+        {"id": "a", "oncelik": 13255, "eylem": "izin", "kaynak": "10.23.177.0/24", "hedef": "10.177.78.0/24", "protokol": "udp", "hedef_port": "19617-24406"}
+      ],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 13441, "eylem": "izin", "kaynak": "10.23.177.0/24", "hedef": "10.177.78.192/26", "protokol": "udp", "hedef_port": "19617-24406"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c", "diger": "a"}
+      ]
+    },
+    {
+      "ad": "redundancy-17",
+      "aktif_kurallar": [
+        {"id": "a", "oncelik": 4131, "eylem": "ret", "kaynak": "10.101.76.0/24", "hedef": "10.87.192.0/19", "protokol": "tcp", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 4131, "eylem": "ret", "kaynak": "10.101.76.16/28", "hedef": "10.87.199.0/24", "protokol": "tcp", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c", "diger": "a"}
+      ]
+    },
+    {
+      "ad": "redundancy-18",
+      "aktif_kurallar": [
+        {"id": "a", "oncelik": 5250, "eylem": "ret", "kaynak": "10.224.0.0/13", "hedef": "10.109.139.192/26", "protokol": "udp", "hedef_port": "55194-56458"}
+      ],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 4857, "eylem": "ret", "kaynak": "10.229.192.0/18", "hedef": "10.109.139.192/26", "protokol": "udp", "hedef_port": "55194-56458"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c", "diger": "a"}
+      ]
+    },
+    {
+      "ad": "redundancy-19",
+      "aktif_kurallar": [
+        {"id": "a", "oncelik": 13105, "eylem": "izin", "kaynak": "10.232.0.0/14", "hedef": "10.104.0.0/16", "protokol": "any", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 13226, "eylem": "izin", "kaynak": "10.232.224.0/20", "hedef": "10.104.60.0/22", "protokol": "any", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c", "diger": "a"}
+      ]
+    },
+    {
+      "ad": "redundancy-20",
+      "aktif_kurallar": [
+        {"id": "a", "oncelik": 30960, "eylem": "izin", "kaynak": "10.156.128.0/17", "hedef": "10.117.64.0/18", "protokol": "icmp", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 30960, "eylem": "izin", "kaynak": "10.156.224.0/19", "hedef": "10.117.64.0/18", "protokol": "icmp", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c", "diger": "a"}
+      ]
+    },
+    {
+      "ad": "redundancy-21",
+      "aktif_kurallar": [
+        {"id": "a", "oncelik": 53982, "eylem": "izin", "kaynak": "10.126.0.0/15", "hedef": "10.233.0.0/17", "protokol": "udp", "hedef_port": "45801-47936"}
+      ],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 53557, "eylem": "izin", "kaynak": "10.127.144.0/21", "hedef": "10.233.54.0/24", "protokol": "udp", "hedef_port": "46489-46977"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c", "diger": "a"}
+      ]
+    },
+    {
+      "ad": "redundancy-22",
+      "aktif_kurallar": [
+        {"id": "a", "oncelik": 16178, "eylem": "izin", "kaynak": "10.128.0.0/9", "hedef": "10.86.113.128/25", "protokol": "icmp", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 16224, "eylem": "izin", "kaynak": "10.128.0.0/9", "hedef": "10.86.113.128/31", "protokol": "icmp", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c", "diger": "a"}
+      ]
+    },
+    {
+      "ad": "redundancy-23",
+      "aktif_kurallar": [
+        {"id": "a", "oncelik": 49587, "eylem": "ret", "kaynak": "10.172.0.0/14", "hedef": "10.85.0.0/16", "protokol": "any", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 49587, "eylem": "ret", "kaynak": "10.173.176.0/20", "hedef": "10.85.0.0/16", "protokol": "any", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c", "diger": "a"}
+      ]
+    },
+    {
+      "ad": "redundancy-24",
+      "aktif_kurallar": [
+        {"id": "a", "oncelik": 49081, "eylem": "ret", "kaynak": "10.131.160.0/19", "hedef": "10.55.112.0/20", "protokol": "icmp", "hedef_port": "any"}
+      ],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 48994, "eylem": "ret", "kaynak": "10.131.160.0/19", "hedef": "10.55.112.224/27", "protokol": "icmp", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "REDUNDANCY", "ciddiyet": "WARNING", "aday": "c", "diger": "a"}
+      ]
+    }
+  ]
+}

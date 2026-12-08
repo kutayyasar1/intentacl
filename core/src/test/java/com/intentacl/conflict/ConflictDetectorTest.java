@@ -89,6 +89,23 @@ class ConflictDetectorTest {
     }
 
     @Test
+    void sameActionRuleIsNotRedundantWhenAnOppositeRuleSharesItsPriority() {
+        // c1 eklenmeden önce 10.0.0.0/24 → tcp/443 trafiği a2 ile reddediliyor; c1 eklenince aynı
+        // öncelikte izin ve ret olduğundan karar belirsizleşiyor. c1 ağı değiştirdiği için gereksiz değil.
+        AclRule broadAllow = r("a1", 100, "izin", "10.0.0.0/16", "any", "tcp", "any");
+        AclRule deny = r("a2", 400, "ret", "10.0.0.0/24", "any", "tcp", "443");
+        AclRule allow = r("c1", 400, "izin", "10.0.0.0/24", "any", "tcp", "443");
+
+        ConflictReport report = detector.detect(ConflictContext.of(List.of(broadAllow, deny), List.of(allow)));
+        assertTrue(report.ofType(ConflictType.REDUNDANCY).isEmpty(), report.conflicts().toString());
+        assertEquals(1, report.ofType(ConflictType.DIRECT_CONTRADICTION).size());
+
+        // Aynı öncelikteki ret kuralı yokken c1 gerçekten gereksizdir
+        ConflictReport alone = detector.detect(ConflictContext.of(List.of(broadAllow), List.of(allow)));
+        assertEquals(1, alone.ofType(ConflictType.REDUNDANCY).size());
+    }
+
+    @Test
     void candidatesAreComparedWithEachOther() {
         // FR-20: aynı kümedeki adaylar da karşılaştırılır
         AclRule c1 = r("c1", 1500, "izin", "10.0.3.0/24", "10.0.1.10/32", "tcp", "80");
@@ -141,15 +158,20 @@ class ConflictDetectorTest {
                 r("a3", 1200, "ret", "10.0.3.0/25", "10.0.1.0/24", "any", "any"),
                 r("a4", 900, "izin", "any", "10.0.2.10/32", "udp", "53"),
                 r("a5", 2500, "izin", "10.0.3.15/32", "any", "icmp", "any")));
-        List<AclRule> candidates = List.of(
+        List<AclRule> candidates = new ArrayList<>(List.of(
                 r("c1", 1500, "ret", "10.0.3.0/24", "10.0.1.10/32", "tcp", "400-500"),
-                r("c2", 2000, "izin", "10.0.3.0/24", "10.0.2.0/24", "any", "any"));
+                r("c2", 2000, "izin", "10.0.3.0/24", "10.0.2.0/24", "any", "any"),
+                r("c3", 1500, "izin", "10.0.3.0/24", "10.0.1.10/32", "tcp", "443")));
 
         ConflictReport expected = detector.detect(ConflictContext.of(active, candidates));
         assertFalse(expected.isEmpty());
+        // c1 ile c3 arasında aday-aday çakışması var; roller sıraya bağlı olmamalı
+        assertTrue(expected.conflicts().stream()
+                .anyMatch(c -> c.candidateRuleId().equals("c1") && c.otherId().equals("c3")));
         Random random = new Random(42);
         for (int i = 0; i < 20; i++) {
             Collections.shuffle(active, random);
+            Collections.shuffle(candidates, random);
             assertEquals(expected, detector.detect(ConflictContext.of(active, candidates)));
         }
     }

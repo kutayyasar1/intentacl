@@ -9,9 +9,14 @@ import java.util.Optional;
  * İki kural arasındaki ilişkiyi sınıflandırır (SDD 5.5, siniflandir(a, b)).
  *
  * <p>SDD'deki algoritmaya bir iyileştirme eklenmiştir: düşük öncelikli bir kural, aynı eylemli
- * yüksek öncelikli kuralı kapsıyorsa, yüksek öncelikli kural ancak aradaki önceliklerde onunla
- * kesişen ve farklı eylemli başka bir kural yoksa gereksizdir. Aksi halde yüksek öncelikli kural
- * aradaki kuralın etkisini kırar ve kaldırılması davranışı değiştirir.
+ * yüksek öncelikli kuralı kapsıyorsa, yüksek öncelikli kural ancak iki kuralın öncelikleri
+ * arasında (sınırlar dahil) onunla kesişen ve farklı eylemli başka bir kural yoksa gereksizdir.
+ * Aksi halde yüksek öncelikli kuralın eklenmesi (veya kaldırılması) ağın davranışını değiştirir:
+ * <ul>
+ *   <li>aradaki ters kural, yüksek öncelikli kural olmasaydı uygulanacaktı;</li>
+ *   <li>sınırda, iki kuraldan biriyle aynı öncelikteki ters kural ise karar belirsizliği yaratır
+ *       veya ortadan kaldırır (Ryu'da aynı öncelikli kuralların sırası tanımsızdır).</li>
+ * </ul>
  */
 public final class RulePairClassifier {
 
@@ -59,13 +64,13 @@ public final class RulePairClassifier {
     }
 
     /**
-     * Önceliği iki kuralın arasında olan, yüksek öncelikli kuralla kesişen ve farklı eylemli
-     * bir kural var mı?
+     * Önceliği iki kuralın arasında (sınırlar dahil) olan, yüksek öncelikli kuralla kesişen ve
+     * farklı eylemli bir kural var mı? İki kuralın kendisi aynı eylemli olduğundan sayılmaz.
      */
     static boolean hasInterveningOppositeRule(AclRule high, AclRule low, MatchSpace highSpace,
                                               List<AclRule> allRules) {
         for (AclRule r : allRules) {
-            if (r.priority() > low.priority() && r.priority() < high.priority()
+            if (r.priority() >= low.priority() && r.priority() <= high.priority()
                     && r.action() != high.action()
                     && MatchSpace.of(r).intersects(highSpace)) {
                 return true;

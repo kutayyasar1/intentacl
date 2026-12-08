@@ -1,0 +1,332 @@
+{
+  "bicim_surumu": 1,
+  "aciklama": "Sentetik vakalar (SRS NFR-REL-02). Beklenen sonuç, kuralların kurgusundan gelir.",
+  "uretici": "SyntheticDatasetExporter, tohum 2026. Elle düzenlemeyin; yeniden üretmek için: .\\mvnw.cmd -pl core test -Dtest=SyntheticDatasetExporter -Dcakisma.uret=true",
+  "vakalar": [
+    {
+      "ad": "protected-flow-0",
+      "aktif_kurallar": [],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 18214, "eylem": "ret", "kaynak": "10.120.0.0/16", "hedef": "any", "protokol": "any", "hedef_port": "any"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf", "ad": "korunan-0", "kaynak": "10.120.128.0/17", "hedef": "10.59.64.0/18", "protokol": "tcp", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "PROTECTED_FLOW_VIOLATION", "ciddiyet": "BLOCKING", "aday": "c", "diger": "pf"}
+      ]
+    },
+    {
+      "ad": "protected-flow-1",
+      "aktif_kurallar": [],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 49071, "eylem": "ret", "kaynak": "10.192.0.0/12", "hedef": "10.145.0.0/17", "protokol": "tcp", "hedef_port": "50201"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf", "ad": "korunan-1", "kaynak": "10.128.0.0/9", "hedef": "10.145.0.0/17", "protokol": "tcp", "hedef_port": "50201"}
+      ],
+      "beklenen": [
+        {"tur": "PROTECTED_FLOW_VIOLATION", "ciddiyet": "BLOCKING", "aday": "c", "diger": "pf"}
+      ]
+    },
+    {
+      "ad": "protected-flow-2",
+      "aktif_kurallar": [],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 47444, "eylem": "ret", "kaynak": "10.0.0.0/10", "hedef": "any", "protokol": "icmp", "hedef_port": "any"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf", "ad": "korunan-2", "kaynak": "10.56.0.0/13", "hedef": "10.209.120.0/22", "protokol": "icmp", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "PROTECTED_FLOW_VIOLATION", "ciddiyet": "BLOCKING", "aday": "c", "diger": "pf"}
+      ]
+    },
+    {
+      "ad": "protected-flow-3",
+      "aktif_kurallar": [],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 50555, "eylem": "ret", "kaynak": "10.68.232.0/21", "hedef": "10.163.236.92/31", "protokol": "udp", "hedef_port": "any"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf", "ad": "korunan-3", "kaynak": "10.68.232.0/21", "hedef": "10.163.236.88/29", "protokol": "udp", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "PROTECTED_FLOW_VIOLATION", "ciddiyet": "BLOCKING", "aday": "c", "diger": "pf"}
+      ]
+    },
+    {
+      "ad": "protected-flow-4",
+      "aktif_kurallar": [],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 58293, "eylem": "ret", "kaynak": "10.80.0.0/12", "hedef": "any", "protokol": "any", "hedef_port": "any"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf", "ad": "korunan-4", "kaynak": "10.88.0.0/15", "hedef": "10.102.128.0/18", "protokol": "tcp", "hedef_port": "35256-37374"}
+      ],
+      "beklenen": [
+        {"tur": "PROTECTED_FLOW_VIOLATION", "ciddiyet": "BLOCKING", "aday": "c", "diger": "pf"}
+      ]
+    },
+    {
+      "ad": "protected-flow-5",
+      "aktif_kurallar": [],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 15873, "eylem": "ret", "kaynak": "10.181.40.16/28", "hedef": "10.254.128.0/17", "protokol": "any", "hedef_port": "any"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf", "ad": "korunan-5", "kaynak": "10.181.32.0/20", "hedef": "10.254.128.0/17", "protokol": "any", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "PROTECTED_FLOW_VIOLATION", "ciddiyet": "BLOCKING", "aday": "c", "diger": "pf"}
+      ]
+    },
+    {
+      "ad": "protected-flow-6",
+      "aktif_kurallar": [],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 23828, "eylem": "ret", "kaynak": "10.192.0.0/11", "hedef": "any", "protokol": "any", "hedef_port": "any"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf", "ad": "korunan-6", "kaynak": "10.200.0.0/15", "hedef": "10.83.128.0/20", "protokol": "tcp", "hedef_port": "23927"}
+      ],
+      "beklenen": [
+        {"tur": "PROTECTED_FLOW_VIOLATION", "ciddiyet": "BLOCKING", "aday": "c", "diger": "pf"}
+      ]
+    },
+    {
+      "ad": "protected-flow-7",
+      "aktif_kurallar": [],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 45764, "eylem": "ret", "kaynak": "10.117.98.0/23", "hedef": "10.111.16.0/20", "protokol": "tcp", "hedef_port": "65516-65520"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf", "ad": "korunan-7", "kaynak": "10.117.96.0/21", "hedef": "10.111.16.0/20", "protokol": "tcp", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "PROTECTED_FLOW_VIOLATION", "ciddiyet": "BLOCKING", "aday": "c", "diger": "pf"}
+      ]
+    },
+    {
+      "ad": "protected-flow-8",
+      "aktif_kurallar": [],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 37124, "eylem": "ret", "kaynak": "10.32.0.0/12", "hedef": "10.32.0.0/14", "protokol": "udp", "hedef_port": "any"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf", "ad": "korunan-8", "kaynak": "10.42.0.0/15", "hedef": "10.33.0.0/17", "protokol": "udp", "hedef_port": "52679-54868"}
+      ],
+      "beklenen": [
+        {"tur": "PROTECTED_FLOW_VIOLATION", "ciddiyet": "BLOCKING", "aday": "c", "diger": "pf"}
+      ]
+    },
+    {
+      "ad": "protected-flow-9",
+      "aktif_kurallar": [],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 57019, "eylem": "ret", "kaynak": "10.128.0.0/10", "hedef": "10.86.160.0/19", "protokol": "tcp", "hedef_port": "39427-40115"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf", "ad": "korunan-9", "kaynak": "10.128.0.0/10", "hedef": "10.86.160.0/19", "protokol": "tcp", "hedef_port": "39348-40159"}
+      ],
+      "beklenen": [
+        {"tur": "PROTECTED_FLOW_VIOLATION", "ciddiyet": "BLOCKING", "aday": "c", "diger": "pf"}
+      ]
+    },
+    {
+      "ad": "protected-flow-10",
+      "aktif_kurallar": [],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 4553, "eylem": "ret", "kaynak": "10.112.32.0/20", "hedef": "10.123.41.0/24", "protokol": "any", "hedef_port": "any"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf", "ad": "korunan-10", "kaynak": "10.112.32.0/21", "hedef": "10.123.41.128/26", "protokol": "tcp", "hedef_port": "44728-48531"}
+      ],
+      "beklenen": [
+        {"tur": "PROTECTED_FLOW_VIOLATION", "ciddiyet": "BLOCKING", "aday": "c", "diger": "pf"}
+      ]
+    },
+    {
+      "ad": "protected-flow-11",
+      "aktif_kurallar": [],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 37086, "eylem": "ret", "kaynak": "10.0.0.0/10", "hedef": "10.124.194.64/27", "protokol": "udp", "hedef_port": "64482"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf", "ad": "korunan-11", "kaynak": "10.0.0.0/10", "hedef": "10.124.194.64/26", "protokol": "udp", "hedef_port": "64482"}
+      ],
+      "beklenen": [
+        {"tur": "PROTECTED_FLOW_VIOLATION", "ciddiyet": "BLOCKING", "aday": "c", "diger": "pf"}
+      ]
+    },
+    {
+      "ad": "protected-flow-12",
+      "aktif_kurallar": [],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 25881, "eylem": "ret", "kaynak": "10.214.136.0/22", "hedef": "10.13.148.0/22", "protokol": "udp", "hedef_port": "any"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf", "ad": "korunan-12", "kaynak": "10.214.138.0/23", "hedef": "10.13.151.128/25", "protokol": "udp", "hedef_port": "37181-39129"}
+      ],
+      "beklenen": [
+        {"tur": "PROTECTED_FLOW_VIOLATION", "ciddiyet": "BLOCKING", "aday": "c", "diger": "pf"}
+      ]
+    },
+    {
+      "ad": "protected-flow-13",
+      "aktif_kurallar": [],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 34154, "eylem": "ret", "kaynak": "10.170.128.0/18", "hedef": "10.197.0.0/18", "protokol": "icmp", "hedef_port": "any"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf", "ad": "korunan-13", "kaynak": "10.168.0.0/13", "hedef": "10.197.0.0/18", "protokol": "icmp", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "PROTECTED_FLOW_VIOLATION", "ciddiyet": "BLOCKING", "aday": "c", "diger": "pf"}
+      ]
+    },
+    {
+      "ad": "protected-flow-14",
+      "aktif_kurallar": [],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 27165, "eylem": "ret", "kaynak": "10.68.0.0/14", "hedef": "10.136.0.0/14", "protokol": "any", "hedef_port": "any"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf", "ad": "korunan-14", "kaynak": "10.68.128.0/17", "hedef": "10.139.128.0/17", "protokol": "any", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "PROTECTED_FLOW_VIOLATION", "ciddiyet": "BLOCKING", "aday": "c", "diger": "pf"}
+      ]
+    },
+    {
+      "ad": "protected-flow-15",
+      "aktif_kurallar": [],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 55806, "eylem": "ret", "kaynak": "10.64.0.0/10", "hedef": "10.156.64.0/19", "protokol": "tcp", "hedef_port": "53498"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf", "ad": "korunan-15", "kaynak": "10.64.0.0/10", "hedef": "10.156.64.0/18", "protokol": "tcp", "hedef_port": "53498"}
+      ],
+      "beklenen": [
+        {"tur": "PROTECTED_FLOW_VIOLATION", "ciddiyet": "BLOCKING", "aday": "c", "diger": "pf"}
+      ]
+    },
+    {
+      "ad": "protected-flow-16",
+      "aktif_kurallar": [],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 35170, "eylem": "ret", "kaynak": "10.0.0.0/7", "hedef": "10.43.84.16/28", "protokol": "any", "hedef_port": "any"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf", "ad": "korunan-16", "kaynak": "10.0.0.0/8", "hedef": "10.43.84.16/30", "protokol": "tcp", "hedef_port": "19669"}
+      ],
+      "beklenen": [
+        {"tur": "PROTECTED_FLOW_VIOLATION", "ciddiyet": "BLOCKING", "aday": "c", "diger": "pf"}
+      ]
+    },
+    {
+      "ad": "protected-flow-17",
+      "aktif_kurallar": [],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 35141, "eylem": "ret", "kaynak": "10.128.0.0/10", "hedef": "10.130.239.112/30", "protokol": "udp", "hedef_port": "3554"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf", "ad": "korunan-17", "kaynak": "10.128.0.0/10", "hedef": "10.130.239.64/26", "protokol": "udp", "hedef_port": "3554"}
+      ],
+      "beklenen": [
+        {"tur": "PROTECTED_FLOW_VIOLATION", "ciddiyet": "BLOCKING", "aday": "c", "diger": "pf"}
+      ]
+    },
+    {
+      "ad": "protected-flow-18",
+      "aktif_kurallar": [],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 50319, "eylem": "ret", "kaynak": "10.0.0.0/7", "hedef": "10.195.118.0/23", "protokol": "udp", "hedef_port": "any"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf", "ad": "korunan-18", "kaynak": "10.192.0.0/10", "hedef": "10.195.118.128/25", "protokol": "udp", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "PROTECTED_FLOW_VIOLATION", "ciddiyet": "BLOCKING", "aday": "c", "diger": "pf"}
+      ]
+    },
+    {
+      "ad": "protected-flow-19",
+      "aktif_kurallar": [],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 2911, "eylem": "ret", "kaynak": "10.196.148.0/22", "hedef": "10.171.219.64/26", "protokol": "any", "hedef_port": "any"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf", "ad": "korunan-19", "kaynak": "10.196.148.0/22", "hedef": "10.171.216.0/21", "protokol": "any", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "PROTECTED_FLOW_VIOLATION", "ciddiyet": "BLOCKING", "aday": "c", "diger": "pf"}
+      ]
+    },
+    {
+      "ad": "protected-flow-20",
+      "aktif_kurallar": [],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 31628, "eylem": "ret", "kaynak": "10.0.0.0/10", "hedef": "10.26.0.0/15", "protokol": "icmp", "hedef_port": "any"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf", "ad": "korunan-20", "kaynak": "10.0.0.0/13", "hedef": "10.26.192.0/18", "protokol": "icmp", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "PROTECTED_FLOW_VIOLATION", "ciddiyet": "BLOCKING", "aday": "c", "diger": "pf"}
+      ]
+    },
+    {
+      "ad": "protected-flow-21",
+      "aktif_kurallar": [],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 34128, "eylem": "ret", "kaynak": "10.48.0.0/13", "hedef": "10.135.5.198/31", "protokol": "udp", "hedef_port": "any"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf", "ad": "korunan-21", "kaynak": "10.48.0.0/12", "hedef": "10.135.5.128/25", "protokol": "udp", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "PROTECTED_FLOW_VIOLATION", "ciddiyet": "BLOCKING", "aday": "c", "diger": "pf"}
+      ]
+    },
+    {
+      "ad": "protected-flow-22",
+      "aktif_kurallar": [],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 42583, "eylem": "ret", "kaynak": "10.0.0.0/7", "hedef": "any", "protokol": "any", "hedef_port": "any"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf", "ad": "korunan-22", "kaynak": "10.0.0.0/8", "hedef": "10.197.253.16/29", "protokol": "any", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "PROTECTED_FLOW_VIOLATION", "ciddiyet": "BLOCKING", "aday": "c", "diger": "pf"}
+      ]
+    },
+    {
+      "ad": "protected-flow-23",
+      "aktif_kurallar": [],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 44404, "eylem": "ret", "kaynak": "10.141.137.192/26", "hedef": "10.182.211.128/26", "protokol": "icmp", "hedef_port": "any"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf", "ad": "korunan-23", "kaynak": "10.141.128.0/20", "hedef": "10.182.208.0/22", "protokol": "icmp", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "PROTECTED_FLOW_VIOLATION", "ciddiyet": "BLOCKING", "aday": "c", "diger": "pf"}
+      ]
+    },
+    {
+      "ad": "protected-flow-24",
+      "aktif_kurallar": [],
+      "aday_kurallar": [
+        {"id": "c", "oncelik": 23206, "eylem": "ret", "kaynak": "10.229.0.0/16", "hedef": "10.176.64.0/20", "protokol": "any", "hedef_port": "any"}
+      ],
+      "korunan_akislar": [
+        {"id": "pf", "ad": "korunan-24", "kaynak": "10.229.224.0/19", "hedef": "10.176.64.0/21", "protokol": "any", "hedef_port": "any"}
+      ],
+      "beklenen": [
+        {"tur": "PROTECTED_FLOW_VIOLATION", "ciddiyet": "BLOCKING", "aday": "c", "diger": "pf"}
+      ]
+    }
+  ]
+}

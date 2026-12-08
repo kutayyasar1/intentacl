@@ -12,6 +12,10 @@ import java.util.stream.Collectors;
  * Kural çiftleri üzerindeki çakışmalar: doğrudan çelişki, gölgeleme, gereksizlik, korelasyon,
  * genelleme. Her aday kural, aktif kurallarla ve aynı değişiklik kümesindeki diğer adaylarla
  * karşılaştırılır (SRS FR-20). Varsayılan politika kuralı (öncelik 1) denetime katılmaz.
+ *
+ * <p>Aday-mevcut çiftinde "aday" yeni kural, "diğer" ağdaki kuraldır. İki aday çakıştığında,
+ * sonucun aday listesinin sırasına bağlı olmaması için kimliği alfabetik olarak önce gelen aday
+ * "aday", diğeri "diğer" olarak raporlanır.
  */
 public class PairwiseConflictCheck implements ConflictCheck {
 
@@ -29,7 +33,12 @@ public class PairwiseConflictCheck implements ConflictCheck {
                 compare(candidate, other, all, candidateIds).ifPresent(result::add);
             }
             for (int j = i + 1; j < candidates.size(); j++) {
-                compare(candidate, candidates.get(j), all, candidateIds).ifPresent(result::add);
+                AclRule other = candidates.get(j);
+                // İki aday karşılaştırılırken roller listedeki sıraya bağlı olmasın (NFR-REL-01):
+                // kimliği alfabetik olarak önce gelen "aday", diğeri "diğer" olarak raporlanır.
+                boolean candidateFirst = candidate.id().compareTo(other.id()) <= 0;
+                compare(candidateFirst ? candidate : other, candidateFirst ? other : candidate, all, candidateIds)
+                        .ifPresent(result::add);
             }
         }
         return result;
