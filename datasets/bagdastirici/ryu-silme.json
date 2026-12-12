@@ -1,0 +1,132 @@
+{
+  "bicim_surumu": 1,
+  "aciklama": "Kural silme. Silme isteği kuralın kendi anahtarına gönderilir ve rule_id asla \"all\" olmaz.",
+  "kaynak": "docs/ryu-deneme-notlari.md 6.2, 6.4, 6.5/5, 6.5/6",
+  "vakalar": [
+    {
+      "ad": "kural-silinir",
+      "aciklama": "İstek \"all\" yerine kuralın anahtarına gider (6.5/5); gövdede yalnızca rule_id bulunur.",
+      "islem": "sil",
+      "denetleyici_kurali": {
+        "anahtar": "0000000000000001",
+        "kural_no": 4,
+        "oncelik": 1000,
+        "eylem": "ret",
+        "kaynak": "10.0.3.0/24",
+        "hedef": "10.0.1.10/32",
+        "protokol": "any",
+        "hedef_port": "any"
+      },
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "command_result": [
+                {
+                  "result": "success",
+                  "details": "Rule deleted. : ruleID=4"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "DELETE",
+          "yol": "/firewall/rules/0000000000000001",
+          "govde": {
+            "rule_id": "4"
+          }
+        }
+      ],
+      "beklenen_sonuc": "basarili"
+    },
+    {
+      "ad": "olmayan-kural-http-200-ama-failure",
+      "aciklama": "Olmayan kuralı silmek HTTP 200 döner ama result \"failure\"dır; durum kodu tek başına yeterli değildir (6.4).",
+      "islem": "sil",
+      "denetleyici_kurali": {
+        "anahtar": "0000000000000001",
+        "kural_no": 9,
+        "oncelik": 1000,
+        "eylem": "ret",
+        "kaynak": "10.0.3.0/24",
+        "hedef": "10.0.1.10/32",
+        "protokol": "any",
+        "hedef_port": "any"
+      },
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "command_result": [
+                {
+                  "result": "failure",
+                  "details": "Rule is not exist. : ruleID=9"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "DELETE",
+          "yol": "/firewall/rules/0000000000000001",
+          "govde": {
+            "rule_id": "9"
+          }
+        }
+      ],
+      "beklenen_sonuc": "hata",
+      "beklenen_hata": "Rule is not exist",
+      "beklenen_ulasilabilir": true
+    },
+    {
+      "ad": "varsayilan-politika-kurali-silinebilir",
+      "aciklama": "Öncelik 1'deki varsayılan kural da tek tek silinebilir; silinmemesi gereken şey \"rule_id\": \"all\" göndermektir (6.5/6).",
+      "islem": "sil",
+      "denetleyici_kurali": {
+        "anahtar": "0000000000000001",
+        "kural_no": 2,
+        "oncelik": 1,
+        "eylem": "izin",
+        "kaynak": "any",
+        "hedef": "any",
+        "protokol": "any",
+        "hedef_port": "any"
+      },
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "command_result": [
+                {
+                  "result": "success",
+                  "details": "Rule deleted. : ruleID=2"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "DELETE",
+          "yol": "/firewall/rules/0000000000000001",
+          "govde": {
+            "rule_id": "2"
+          }
+        }
+      ],
+      "beklenen_sonuc": "basarili"
+    }
+  ]
+}

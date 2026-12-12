@@ -1,0 +1,44 @@
+{
+  "aciklama": "Kuralları önce çakışma denetiminden geçirir, engelleyici çakışma yoksa gerçek Ryu'ya uygular ve ağda bırakır. SRS 3.1'deki örnek niyet: misafir ağı web sunucusuna yalnızca HTTPS ile erişsin. Denemek için: k2'nin kaynağını 'any' yapın; korunan akış ihlal edilir, engelleyici çakışma çıkar ve ağa hiçbir şey yazılmaz.",
+  "islem": "uygula",
+  "once_temizle": true,
+  "cakisma_denetimi": true,
+  "kurallar": [
+    {
+      "oncelik": 100,
+      "eylem": "izin",
+      "kaynak": "guest_net",
+      "hedef": "web_server",
+      "protokol": "tcp",
+      "hedef_port": "https",
+      "gerekce": "Misafirler siteye güvenli bağlantıyla erişebilsin"
+    },
+    {
+      "oncelik": 50,
+      "eylem": "ret",
+      "kaynak": "guest_net",
+      "hedef": "web_server",
+      "protokol": "any",
+      "hedef_port": "any",
+      "gerekce": "Misafir ağından web sunucusuna başka hiçbir erişim olmasın"
+    },
+    {
+      "oncelik": 300,
+      "eylem": "ret",
+      "kaynak": "guest_net",
+      "hedef": "accounting",
+      "protokol": "any",
+      "hedef_port": "any",
+      "gerekce": "Misafirler muhasebe sunucusunu görmesin"
+    }
+  ],
+  "korunan_akislar": [
+    {
+      "ad": "Yönetim ağından web sunucusuna SSH",
+      "kaynak": "mgmt_net",
+      "hedef": "web_server",
+      "protokol": "tcp",
+      "hedef_port": "ssh"
+    }
+  ]
+}

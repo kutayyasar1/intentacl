@@ -1,0 +1,408 @@
+{
+  "bicim_surumu": 1,
+  "aciklama": "Hata yolları: düz metin 400 yanıtları, okunamayan gövde, eksik rule_id ve yarım kalan eklemenin geri alınması (SRS FR-33).",
+  "kaynak": "docs/ryu-deneme-notlari.md 3.5, 6.4, 6.5/2",
+  "vakalar": [
+    {
+      "ad": "gecersiz-oncelik-duz-metin-400",
+      "aciklama": "Geçersiz istekte gövde JSON değil düz metindir; ileti olduğu gibi hataya taşınır (6.4).",
+      "islem": "ekle",
+      "kural": {
+        "oncelik": 1100,
+        "eylem": "izin",
+        "kaynak": "10.0.3.0/24",
+        "hedef": "10.0.1.10/32",
+        "protokol": "tcp",
+        "hedef_port": "443"
+      },
+      "yanitlar": [
+        {
+          "http": 400,
+          "govde_metin": "Invalid priority value. Set [1-65533]"
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "POST",
+          "yol": "/firewall/rules/all",
+          "govde": {
+            "priority": "1100",
+            "dl_type": "IPv4",
+            "nw_src": "10.0.3.0/24",
+            "nw_dst": "10.0.1.10/32",
+            "nw_proto": "TCP",
+            "tp_dst": "443",
+            "actions": "ALLOW"
+          }
+        }
+      ],
+      "beklenen_sonuc": "hata",
+      "beklenen_hata": "Invalid priority value",
+      "beklenen_ulasilabilir": true
+    },
+    {
+      "ad": "dl-type-eksik-duz-metin-400",
+      "aciklama": "Notlarda kaydedilmiş ikinci düz metin hata iletisi.",
+      "islem": "ekle",
+      "kural": {
+        "oncelik": 1000,
+        "eylem": "ret",
+        "kaynak": "any",
+        "hedef": "any",
+        "protokol": "any",
+        "hedef_port": "any"
+      },
+      "yanitlar": [
+        {
+          "http": 400,
+          "govde_metin": "no dl_type was specified"
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "POST",
+          "yol": "/firewall/rules/all",
+          "govde": {
+            "priority": "1000",
+            "dl_type": "IPv4",
+            "actions": "DENY"
+          }
+        }
+      ],
+      "beklenen_sonuc": "hata",
+      "beklenen_hata": "no dl_type was specified",
+      "beklenen_ulasilabilir": true
+    },
+    {
+      "ad": "http-200-ama-govde-json-degil",
+      "aciklama": "Durum kodu 200 olsa bile gövde okunamıyorsa işlem başarısız sayılır.",
+      "islem": "listele",
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde_metin": "Service Unavailable",
+          "icerik_turu": "text/plain"
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "GET",
+          "yol": "/firewall/rules/all"
+        }
+      ],
+      "beklenen_sonuc": "hata",
+      "beklenen_hata": "JSON olarak okunamadı",
+      "beklenen_ulasilabilir": true
+    },
+    {
+      "ad": "details-icinde-rule-id-yok",
+      "aciklama": "Kural numarası tahmin edilmez; details metninde rule_id yoksa hata verilir (6.5/2).",
+      "islem": "ekle",
+      "kural": {
+        "oncelik": 1100,
+        "eylem": "izin",
+        "kaynak": "10.0.3.0/24",
+        "hedef": "10.0.1.10/32",
+        "protokol": "tcp",
+        "hedef_port": "443"
+      },
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "command_result": [
+                {
+                  "result": "success",
+                  "details": "Rule added."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "POST",
+          "yol": "/firewall/rules/all",
+          "govde": {
+            "priority": "1100",
+            "dl_type": "IPv4",
+            "nw_src": "10.0.3.0/24",
+            "nw_dst": "10.0.1.10/32",
+            "nw_proto": "TCP",
+            "tp_dst": "443",
+            "actions": "ALLOW"
+          }
+        }
+      ],
+      "beklenen_sonuc": "hata",
+      "beklenen_hata": "rule_id okunamadı",
+      "beklenen_ulasilabilir": true
+    },
+    {
+      "ad": "port-araligi-yarim-kalirsa-geri-alinir",
+      "aciklama": "8000-8002 aralığının ilk kuralı eklenip ikincisi reddedilince, eklenen kural silinir (SRS FR-33). İkinci isteğin reddedilmesi kurgudur; düz metin 400 yanıtı 6.4'te kaydedilmiştir.",
+      "islem": "ekle",
+      "kural": {
+        "oncelik": 1200,
+        "eylem": "izin",
+        "kaynak": "10.0.3.0/24",
+        "hedef": "10.0.1.10/32",
+        "protokol": "tcp",
+        "hedef_port": "8000-8002"
+      },
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "command_result": [
+                {
+                  "result": "success",
+                  "details": "Rule added. : rule_id=7"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "http": 400,
+          "govde_metin": "Invalid priority value. Set [1-65533]"
+        },
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "command_result": [
+                {
+                  "result": "success",
+                  "details": "Rule deleted. : ruleID=7"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "POST",
+          "yol": "/firewall/rules/all",
+          "govde": {
+            "priority": "1200",
+            "dl_type": "IPv4",
+            "nw_src": "10.0.3.0/24",
+            "nw_dst": "10.0.1.10/32",
+            "nw_proto": "TCP",
+            "tp_dst": "8000",
+            "actions": "ALLOW"
+          }
+        },
+        {
+          "yontem": "POST",
+          "yol": "/firewall/rules/all",
+          "govde": {
+            "priority": "1200",
+            "dl_type": "IPv4",
+            "nw_src": "10.0.3.0/24",
+            "nw_dst": "10.0.1.10/32",
+            "nw_proto": "TCP",
+            "tp_dst": "8001",
+            "actions": "ALLOW"
+          }
+        },
+        {
+          "yontem": "DELETE",
+          "yol": "/firewall/rules/0000000000000001",
+          "govde": {
+            "rule_id": "7"
+          }
+        }
+      ],
+      "beklenen_sonuc": "hata",
+      "beklenen_hata": "Invalid priority value",
+      "beklenen_ulasilabilir": true
+    },
+    {
+      "ad": "anahtarlardan-birinde-hata-geri-alinir",
+      "aciklama": "\"all\" ile gönderilen kural bir anahtarda başarısız olursa Ryu öncekini geri almaz (6.4); bağdaştırıcı başarılı olanı kendisi siler.",
+      "islem": "ekle",
+      "kural": {
+        "oncelik": 1100,
+        "eylem": "izin",
+        "kaynak": "10.0.3.0/24",
+        "hedef": "10.0.1.10/32",
+        "protokol": "tcp",
+        "hedef_port": "443"
+      },
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "command_result": [
+                {
+                  "result": "success",
+                  "details": "Rule added. : rule_id=3"
+                }
+              ]
+            },
+            {
+              "switch_id": "0000000000000002",
+              "command_result": [
+                {
+                  "result": "failure",
+                  "details": "Invalid priority value. Set [1-65533]"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "command_result": [
+                {
+                  "result": "success",
+                  "details": "Rule deleted. : ruleID=3"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "POST",
+          "yol": "/firewall/rules/all",
+          "govde": {
+            "priority": "1100",
+            "dl_type": "IPv4",
+            "nw_src": "10.0.3.0/24",
+            "nw_dst": "10.0.1.10/32",
+            "nw_proto": "TCP",
+            "tp_dst": "443",
+            "actions": "ALLOW"
+          }
+        },
+        {
+          "yontem": "DELETE",
+          "yol": "/firewall/rules/0000000000000001",
+          "govde": {
+            "rule_id": "3"
+          }
+        }
+      ],
+      "beklenen_sonuc": "hata",
+      "beklenen_hata": "Kural eklenemedi",
+      "beklenen_ulasilabilir": true
+    },
+    {
+      "ad": "listede-bilinmeyen-actions",
+      "aciklama": "Okunan kural anlaşılamazsa sessizce atlanmaz, hata verilir.",
+      "islem": "listele",
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "access_control_list": [
+                {
+                  "rules": [
+                    {
+                      "rule_id": 3,
+                      "priority": 1100,
+                      "dl_type": "IPv4",
+                      "actions": "DROP"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "GET",
+          "yol": "/firewall/rules/all"
+        }
+      ],
+      "beklenen_sonuc": "hata",
+      "beklenen_hata": "Bilinmeyen actions değeri",
+      "beklenen_ulasilabilir": true
+    },
+    {
+      "ad": "listede-bitisik-olmayan-maske",
+      "aciklama": "Bitişik olmayan ağ maskesi CIDR'e çevrilemez.",
+      "islem": "listele",
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "access_control_list": [
+                {
+                  "rules": [
+                    {
+                      "rule_id": 3,
+                      "priority": 1100,
+                      "dl_type": "IPv4",
+                      "nw_src": "10.0.3.0/255.0.255.0",
+                      "actions": "ALLOW"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "GET",
+          "yol": "/firewall/rules/all"
+        }
+      ],
+      "beklenen_sonuc": "hata",
+      "beklenen_hata": "bitişik değil",
+      "beklenen_ulasilabilir": true
+    },
+    {
+      "ad": "listede-switch-id-yok",
+      "aciklama": "switch_id olmadan kural kimliği kurulamaz.",
+      "islem": "listele",
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "access_control_list": [
+                {
+                  "rules": []
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "GET",
+          "yol": "/firewall/rules/all"
+        }
+      ],
+      "beklenen_sonuc": "hata",
+      "beklenen_hata": "switch_id",
+      "beklenen_ulasilabilir": true
+    }
+  ]
+}

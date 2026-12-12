@@ -64,4 +64,23 @@ Deneylerde yalnızca `kontrol = "uygun"` olan satırlar kullanılır. İsteme ko
 
 ## 2. Çakışma test kümesi (SRS FR-47, NFR-REL-02)
 
-Kodla, kurgu yoluyla üretilir; LLM kullanılmaz. Üretici: `backend/src/test/java/com/intentacl/conflict/SyntheticCaseGenerator.java`. Dosya olarak dışa aktarma, deney birimiyle birlikte eklenecek.
+Kodla, kurgu yoluyla üretilir; LLM kullanılmaz. Vaka dosyaları `cakisma/` altındadır; biçim ve
+vaka ekleme `cakisma/README.md` içinde anlatılmıştır. Üretici:
+`core/src/test/java/com/intentacl/conflict/SyntheticCaseGenerator.java`, dışa aktaran
+`core/src/test/java/com/intentacl/conflict/dataset/SyntheticDatasetExporter.java`.
+
+```
+.\mvnw.cmd -pl core test -Dtest=ConflictDatasetTest
+```
+
+## 3. Bağdaştırıcı test kümesi (YB-12)
+
+Ryu `rest_firewall` bağdaştırıcısının sözleşmesini sınar: ara temsilden hangi HTTP isteğinin
+üretildiği, Ryu yanıtından hangi kuralların okunduğu ve hata yolları. Vaka dosyaları
+`bagdastirici/` altındadır; biçim ve vaka ekleme `bagdastirici/README.md` içinde anlatılmıştır.
+Yanıtlar `docs/ryu-deneme-notlari.md` 6. bölümünde gerçek Ryu'dan kaydedilmiştir, bu yüzden
+testler sanal makine kapalıyken de çalışır.
+
+```
+.\mvnw.cmd -pl backend -am test -Dtest=AdapterDatasetTest
+```

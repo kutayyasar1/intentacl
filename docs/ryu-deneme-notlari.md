@@ -28,6 +28,7 @@ SDD 7.2'de gerçekleştirmenin ilk haftasına bırakılan açık kararı netleş
 | Ryu | 4.34 |
 | Sabitlenen paketler | `setuptools==67.6.1`, `eventlet==0.30.2` |
 | OpenFlow | 1.3 (Ryu varsayılan dinleme portu 6653) |
+| Ağ adaptörü | NAT (guest 10.0.2.15). Host'tan `rest_firewall`'a erişim için port yönlendirmesi gerekir, bkz. 2.2 |
 
 ### 2.1. Ryu kurulumu (çalışan adımlar)
 
@@ -44,6 +45,20 @@ pip install ryu --no-build-isolation
 pip install eventlet==0.30.2
 ryu-manager --version
 ```
+
+### 2.2. Host'tan erişim için port yönlendirmesi
+
+Sanal makinenin tek adaptörü NAT modundadır; guest'in 10.0.2.15 adresi host'tan yönlendirilemez.
+Bu belgedeki curl denemeleri VM'in içinden yapıldığı için sorun çıkmadı, ama arka uç (ve bağdaştırıcının
+entegrasyon testi) Windows tarafında çalıştığı için bir yönlendirme kuralı eklenmesi gerekti:
+
+```powershell
+& "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" controlvm intentacl-vm natpf1 "ryu-rest,tcp,127.0.0.1,8080,,8080"
+```
+
+Böylece host'taki `http://127.0.0.1:8080` guest'in 8080 portuna bağlanır. Kural VM çalışırken eklenebilir
+ve `natpf1 delete ryu-rest` ile kaldırılır. OpenFlow kanalı (6653) VM içinde kaldığı için yönlendirme
+gerektirmez.
 
 ## 3. Karşılaşılan sorunlar ve çözümleri
 
@@ -148,6 +163,18 @@ curl -X POST -d '{"priority":"1000","nw_src":"10.0.3.0/24","nw_dst":"10.0.1.10/3
 - **Olmayan kuralı silme:** HTTP **200** dönüyor ama `"result": "failure"`, `"details": "Rule is not exist. : ruleID=N"`. Yani HTTP durum kodu tek başına yeterli değil; `result` alanı da denetlenmeli.
 - **Birden fazla anahtar:** `all` ile gönderilen bir kural anahtarlara sırayla ekleniyor. Bir anahtarda hata çıkarsa önceki anahtarlara eklenmiş kural geri alınmıyor.
 
+### 6.6. Bağdaştırıcı koşusunda ölçülenler (10.12.2026)
+
+Entegrasyon testi (`RyuIntegrationTest`) ilk kez gerçek Ryu'ya karşı çalıştırıldığında üç şey netleşti:
+
+| Gözlem | Sonuç |
+|---|---|
+| `PUT /firewall/module/enable/all`, modül **zaten açıkken de** `success` ve `"firewall running."` dönüyor | Etkinleştirme kendiliğinden yinelenebilir; "zaten açık" diye bir hata yanıtı yok. Bağdaştırıcı yine de iletisinde "already" geçen hataları tolere ediyor, başka gerçekleştirmelere karşı |
+| Hiç kural yokken `GET /firewall/rules/all` → `[{"switch_id": "...", "access_control_list": []}]` | `access_control_list` boş liste; içinde `"rules"` nesnesi **hiç olmuyor**. 6.3'teki dolu çıktıdan farklı; ikisi de okunuyor |
+| İlk eklenen kural `rule_id=1` aldı | 3.5'teki "başarısız istek de numara harcıyor" durumu yoksa sayaç 1'den başlıyor. Numara yine tahmin edilmiyor, `details`'ten okunuyor |
+
+Koşu sonunda ağda yalnızca öncelik 1'deki varsayılan izin kuralı kalıyor; test kendi eklediği kuralları siliyor.
+
 ### 6.5. Bağdaştırıcının uyması gereken kurallar
 
 1. Her kurala `"dl_type": "IPv4"` eklenmeli. Kaynağı ve hedefi "any" olan kurallar bu alan olmadan reddediliyor.
@@ -161,17 +188,102 @@ curl -X POST -d '{"priority":"1000","nw_src":"10.0.3.0/24","nw_dst":"10.0.1.10/3
 
 ## 7. Test sonuçları
 
-| # | Test (Mininet) | Beklenen | Gözlenen |
+Ölçüm tarihleri: 1–3. satırlar ilk elle denemede (bkz. 5), 4–14. satırlar **12.12.2026**.
+
+4–14. satırlardaki kurallar **elle curl ile değil, bağdaştırıcı (YB-12) üzerinden** uygulandı:
+`RyuPlaygroundTest` aracı kuralları envanter adlarıyla okudu, şema ve anlam doğrulamasından
+(YB-08) geçirdi, ağda duran kuralları denetleyiciden okuyup çakışma denetimine (YB-09) soktu —
+denetim yalnızca bilgi düzeyinde bir "genelleme" bildirdi, engelleyici çakışma çıkmadı — ve
+kuralları Ryu'ya yazdı. Trafik komutları Mininet CLI'sinde elle çalıştırıldı, çıktılar olduğu
+gibi alındı.
+
+Ağa yazılan kurallar (öncelik 1'deki varsayılan izin kuralının üstüne):
+
+| Öncelik | Eylem | Kaynak → Hedef | Protokol / Port |
 |---|---|---|---|
-| 1 | `pingall` (anahtar bağlandıktan sonra) | %100 kayıp | %100 kayıp |
-| 2 | `pingall` (modül açıldıktan sonra) | %100 kayıp | %100 kayıp |
-| 3 | `pingall` (öncelik 1 izin kuralından sonra) | %0 kayıp | %0 kayıp |
-| 4 | `guest1 curl … http://10.0.1.10:443` | `200` | |
-| 5 | `guest1 curl … http://10.0.1.10:80` | `000` (engellendi) | |
-| 6 | `guest1 ping -c 2 10.0.1.10` | %100 kayıp | |
-| 7 | `mgmt ping -c 2 10.0.1.10` | %0 kayıp | |
-| 8 | Ret kuralı (rule_id=4) silindikten sonra `guest1 curl … :80` | `200` | |
-| 9 | Ret kuralı silindikten sonra `guest1 ping -c 2 10.0.1.10` | %0 kayıp | |
+| 100 | izin | `guest_net` (10.0.3.0/24) → `web_server` (10.0.1.10) | tcp / 443 |
+| 50 | ret | `guest_net` (10.0.3.0/24) → `web_server` (10.0.1.10) | tümü |
+| 300 | ret | `guest_net` (10.0.3.0/24) → `accounting` (10.0.2.10) | tümü |
+
+### 7.1. Temel denetimler
+
+| # | Test (Mininet) | Beklenen | Gözlenen | Sonuç |
+|---|---|---|---|---|
+| 1 | `pingall` (anahtar bağlandıktan sonra) | %100 kayıp | %100 kayıp | Geçti |
+| 2 | `pingall` (modül açıldıktan sonra) | %100 kayıp | %100 kayıp | Geçti |
+| 3 | `pingall` (öncelik 1 izin kuralından sonra) | %0 kayıp | %0 kayıp | Geçti |
+
+### 7.2. Kurallar uygulandıktan sonra
+
+| # | Test (Mininet) | Beklenen | Gözlenen | Sonuç |
+|---|---|---|---|---|
+| 4 | `guest1 curl … http://10.0.1.10:443` | `200` | `200` | Geçti |
+| 5 | `guest1 curl … http://10.0.1.10:80` | `000` (engellendi) | `000` | Geçti |
+| 6 | `guest1 ping -c 2 -W 2 10.0.1.10` | %100 kayıp | %100 kayıp | Geçti |
+| 7 | `mgmt ping -c 2 -W 2 10.0.1.10` | %0 kayıp | %0 kayıp, rtt 0,078–0,686 ms | Geçti |
+| 8 | `mgmt curl … http://10.0.1.10:443` | `200` | `200` | Geçti |
+| 9 | `guest2 curl … http://10.0.1.10:443` | `200` | `200` | Geçti |
+| 10 | `guest1 ping -c 2 -W 2 10.0.2.10` | %100 kayıp | %100 kayıp | Geçti |
+
+4 ile 5 birlikte, kuralın **porta duyarlı** olduğunu gösterir: aynı kaynak ve hedef, farklı port,
+farklı sonuç. 4 ile 6 birlikte **protokole duyarlı** olduğunu gösterir: 443'e izin verilirken ICMP
+engellenir. 4'ün geçmesi aynı zamanda **öncelik semantiğinin** doğruluğunun kanıtıdır: öncelik 100
+izin kuralı, öncelik 50 ret kuralını yener (büyük öncelik önce değerlendirilir).
+
+7 ve 8, kuralın **kaynak kapsamının** doğru olduğunu gösterir: yönetim ağı etkilenmemiştir. 9, `/24`
+maskesinin alt ağın tamamını kapsadığını gösterir (yalnızca kuralın yazıldığı tek host değil).
+10, üçüncü kuralın bağımsız olarak çalıştığını gösterir.
+
+### 7.3. Ret kuralları kaldırıldıktan sonra
+
+Ret kuralları bağdaştırıcı üzerinden silindi, öncelik 100'deki izin kuralı ağda bırakıldı.
+
+| # | Test (Mininet) | Beklenen | Gözlenen | Sonuç |
+|---|---|---|---|---|
+| 11 | `guest1 curl … http://10.0.1.10:80` | `200` | `200` | Geçti |
+| 12 | `guest1 ping -c 2 -W 2 10.0.1.10` | %0 kayıp | %0 kayıp, rtt 0,066–0,368 ms | Geçti |
+| 13 | `guest1 ping -c 2 -W 2 10.0.2.10` | %0 kayıp | %0 kayıp, rtt 0,072–2,002 ms | Geçti |
+| 14 | `guest1 curl … http://10.0.1.10:443` | `200` | `200` | Geçti |
+
+11, 12 ve 13; sırasıyla 5, 6 ve 10. satırların aynısıdır — **tek fark kuralın ağda olup olmaması**.
+Önce engellenen trafik, kural kaldırılınca geçmiştir. Gözlenen davranışın sebebinin gerçekten
+uygulanan kural olduğu ancak bu karşılaştırmayla gösterilebilir; başka hiçbir değişken
+değiştirilmemiştir.
+
+14, silme işleminin **yalnızca hedeflenen kuralları** aldığını, izin kuralına dokunmadığını gösterir.
+
+### 7.4. Negatif denetimler
+
+Hatalı girdilerin ve engelleyici çakışmaların ağa ulaşmadığı, gerçek Ryu bağlıyken ölçüldü
+(12.12.2026). Her denemede denetleyicideki kural listesi önce ve sonra karşılaştırıldı.
+
+| # | Senaryo | Beklenen | Gözlenen ileti | Ağ | Sonuç |
+|---|---|---|---|---|---|
+| N1 | Ret kuralı korunan akışı ihlal ediyor | Engelleyici çakışma, uygulama yapılmaz | "ENGELLEYİCİ çakışma var: ağa HİÇBİR kural yazılmadı (FR-22)" | Değişmedi | Geçti |
+| N2 | Envanterde olmayan hedef adı | Doğrulama hatası | "Envanterde 'olmayan_sunucu' adında bir nesne yok" + tanımlı adların listesi | Değişmedi | Geçti |
+| N3 | `protokol: icmp` ile port verilmiş | Tutarlılık hatası | "\"icmp\" protokolünde port belirtilemez; hedef_port \"any\" olmalı" | Değişmedi | Geçti |
+| N4 | 1001 portluk aralık | Denetleyici sınırı hatası | "Port aralığı çok geniş (1001 port). Ryu tek port desteklediği için aralık en fazla 256 port olabilir" | Değişmedi | Geçti |
+| N5 | Ayrılmış öncelik (1) kullanılmış | Değer hatası | "Öncelik 2–65533 aralığında olmalı (1 varsayılan politikaya ayrılmıştır)" | Değişmedi | Geçti |
+| N6 | Denetleyici erişilemez (kapalı port) | Erişilemezlik hatası, yönlendirici tanı iletisi | "Denetleyiciye ulaşılamıyor: Connection refused" + ne denetlenmesi gerektiğini anlatan üç maddelik tanı | Değişmedi | Geçti |
+
+N2–N5 doğrulayıcıda (YB-08), N1 çakışma denetleyicisinde (YB-09), N6 bağdaştırıcıda (YB-12)
+yakalanmıştır. Altı denemenin hiçbirinde denetleyiciye kural yazma isteği gönderilmemiş, N6'da
+gönderilen tek istek de başarısız kaydedilmiştir — başarısız çağrının da çağrı kaydına WARN
+düzeyinde yazıldığı görülmüştür (FR-40 kapsamında).
+
+Bu denetimlerin değeri şudur: sistemin doğru girdide doğru çalıştığını 7.2 gösteriyor; **yanlış
+girdide ağa dokunmadığını** ise bu bölüm gösteriyor. İkincisi, "hiçbir kural onay olmadan ağa
+ulaşmaz" iddiasının ölçülmüş karşılığıdır.
+
+### 7.5. Özet
+
+7.1–7.3'teki 14 işlevsel denetimin 14'ü ve 7.4'teki 6 negatif denetimin 6'sı beklenen sonucu vermiştir; toplam 20 denetimde sapma gözlenmemiştir. Bu ölçümler, kuralların
+denetleyiciye yazıldığını değil (o 6.6'da ve bağdaştırıcı test kümesinde gösteriliyor),
+**ağ trafiğinde gerçekten etkili olduğunu** kanıtlar. SRS 3.3 kabul senaryosunun ağ tarafındaki
+adımları bu tabloyla karşılanmıştır. İlgili gereksinim kimlikleri STD'de eşleştirilecektir.
+
+Ölçüm sonrası ağ, öncelik 1'deki varsayılan izin kuralı ve öncelik 100'deki izin kuralıyla
+bırakılmıştır.
 
 ## 8. SRS/SDD'ye yansıtılacak değişiklikler
 
@@ -190,10 +302,32 @@ curl -X POST -d '{"priority":"1000","nw_src":"10.0.3.0/24","nw_dst":"10.0.1.10/3
 | SRS | Çizelge 2.9 | Doğrudan çelişki tanımı: "aynı öncelikte, eşleşme alanları **kesişen** ve eylemleri farklı iki kural" (SDD algoritmasıyla uyumlu hale getirilmeli). |
 | SRS | SW-06, 2.4 | "ORM katmanı (ör. PostgreSQL)" ifadesi düzeltilmeli. Veritabanı SDD ile uyumlu olarak PostgreSQL olmalı. |
 | SRS | 1.1.6 | İşletim ortamına Ubuntu 22.04 ve Python 3.9 (Ryu) eklenmeli. |
+| SDD | 4.1 | Dağıtım notuna eklenmeli: arka uç sanal makinenin dışında çalışıyorsa denetleyicinin REST portu için port yönlendirmesi gerekir (bkz. 2.2). |
 
 ## 9. Sonraki adımlar
 
-- [ ] Ryu bağdaştırıcısı (YB-12): bu belgedeki istek ve yanıt biçimlerine göre ekleme, silme ve listeleme.
-- [ ] Bağdaştırıcı için entegrasyon testi: 6.1'deki iki kuralı Java'dan uygulayıp 7. bölümdeki testleri tekrarlamak.
+- [x] **Ryu bağdaştırıcısı (YB-12):** ekleme, silme, listeleme ve hazırlık (modül etkinleştirme +
+      öncelik 1 varsayılan kuralı) yazıldı: `backend/src/main/java/com/intentacl/adapter/`.
+      Bu belgedeki 6.5 kurallarının tamamı gerçekleştirildi. Her REST çağrısı `ControllerCall`
+      olarak kaydedilip günlüğe basılıyor (SRS FR-40).
+- [x] **Bağdaştırıcı için otomatik test:** `datasets/bagdastirici/` altındaki 29 vaka, buradaki
+      6. bölümde kaydedilmiş yanıtları dönen sahte bir sunucuya karşı çalışıyor; sanal makine
+      gerekmiyor. Rapor: `backend/target/bagdastirici-raporu/rapor.md`.
+- [x] **Kuralları ağda bırakan deneme aracı yazıldı (11.12.2026):** `RyuPlaygroundTest`, adayları
+      ağda duran kurallara ve korunan akışlara karşı çakışma denetiminden geçiriyor, engelleyici
+      çakışma varsa ağa hiçbir şey yazmıyor (FR-22); temizse uygulayıp bırakıyor ve 7. bölümdeki
+      trafik denemelerinin komutlarını beklenen sonuçlarıyla üretiyor. Böylece 7. bölümün 4–9.
+      satırları elle doldurulabilir ve zincirin kural → denetim → uygulama kısmı elle denenebilir.
+- [x] **Entegrasyon testi sanal makinede çalıştırıldı (10.12.2026):** üç testin üçü de geçti —
+      modülün etkinleştirilmesi ve varsayılan kuralın eklenmesi, hazırlığın yinelenebilirliği,
+      SRS 3.1'deki iki kuralın uygulanıp listelenip silinmesi, ve olmayan kuralın silinmesinin
+      hata vermesi. Ölçülenler 6.6'da. Adres verilmezse test atlanır:
+      `.\mvnw.cmd -pl backend -am test -Dtest=RyuIntegrationTest "-Dintentacl.ryu.base-url=http://127.0.0.1:8080"`
+      7. bölümdeki Mininet trafik denetimleri doğrulama ajanının (YB-14) işi; bu test yalnızca
+      kuralların uygulanıp okunduğunu ve silindiğini doğrular.
+- [x] **Mininet kabul denetimleri yürütüldü (12.12.2026):** 7. bölümdeki 14 denetimin 14'ü geçti;
+      kuralların ağ trafiğinde etkili olduğu, porta ve protokole duyarlı davrandığı, kaynak
+      kapsamının doğru olduğu ve kural kaldırılınca trafiğin geri geldiği ölçülerek gösterildi.
+      Sonuçlar STD'nin kabul testi bölümünde kullanılacak.
 - [ ] Ryu kurulumunu Docker'a taşımak (Python 3.9 tabanlı imaj) ve README'ye eklemek.
 - [ ] SDD 1.1 ve SRS 1.1 revizyonu (8. bölümdeki değişiklikler).

@@ -78,6 +78,13 @@
 						<cakisma.veri.dizini>${project.basedir}/../datasets/cakisma</cakisma.veri.dizini>
 						<cakisma.rapor.dizini>${project.build.directory}/cakisma-raporu</cakisma.rapor.dizini>
 					</systemPropertyVariables>
+					<!--
+						 Çok modüllü derlemede "-Dtest=XTest" verildiğinde, o testi içermeyen modül
+						 varsayılan olarak hata verir. Bunu burada kapatıyoruz; böylece tek bir testi
+						 çalıştırmak için komut satırına fazladan bayrak yazmak gerekmez (bu bayrak
+						 PowerShell'de kolayca bölünüp "Unknown lifecycle phase" hatası veriyordu).
+					-->
+					<failIfNoSpecifiedTests>false</failIfNoSpecifiedTests>
 				</configuration>
 			</plugin>
 

@@ -1,0 +1,491 @@
+{
+  "bicim_surumu": 1,
+  "aciklama": "Ara temsil kuralının rest_firewall isteğine dönüşümü (SDD Çizelge 4.5). Gövdedeki alan sırası da karşılaştırılır.",
+  "kaynak": "docs/ryu-deneme-notlari.md 6.1, 6.5",
+  "vakalar": [
+    {
+      "ad": "tcp-tek-port-izin",
+      "aciklama": "SRS 3.1 örneğinin 443 izin kuralı; notlardaki 6.1 isteğinin aynısı üretilmeli.",
+      "islem": "ekle",
+      "kural": {
+        "oncelik": 1100,
+        "eylem": "izin",
+        "kaynak": "10.0.3.0/24",
+        "hedef": "10.0.1.10/32",
+        "protokol": "tcp",
+        "hedef_port": "443"
+      },
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "command_result": [
+                {
+                  "result": "success",
+                  "details": "Rule added. : rule_id=3"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "POST",
+          "yol": "/firewall/rules/all",
+          "govde": {
+            "priority": "1100",
+            "dl_type": "IPv4",
+            "nw_src": "10.0.3.0/24",
+            "nw_dst": "10.0.1.10/32",
+            "nw_proto": "TCP",
+            "tp_dst": "443",
+            "actions": "ALLOW"
+          }
+        }
+      ],
+      "beklenen_kurallar": [
+        {
+          "anahtar": "0000000000000001",
+          "kural_no": 3,
+          "oncelik": 1100,
+          "eylem": "izin",
+          "kaynak": "10.0.3.0/24",
+          "hedef": "10.0.1.10/32",
+          "protokol": "tcp",
+          "hedef_port": "443"
+        }
+      ],
+      "beklenen_sonuc": "basarili"
+    },
+    {
+      "ad": "any-protokol-ret",
+      "aciklama": "SRS 3.1 örneğinin ret kuralı: protokol ve port \"any\" olduğu için nw_proto ve tp_dst gönderilmez.",
+      "islem": "ekle",
+      "kural": {
+        "oncelik": 1000,
+        "eylem": "ret",
+        "kaynak": "10.0.3.0/24",
+        "hedef": "10.0.1.10/32",
+        "protokol": "any",
+        "hedef_port": "any"
+      },
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "command_result": [
+                {
+                  "result": "success",
+                  "details": "Rule added. : rule_id=4"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "POST",
+          "yol": "/firewall/rules/all",
+          "govde": {
+            "priority": "1000",
+            "dl_type": "IPv4",
+            "nw_src": "10.0.3.0/24",
+            "nw_dst": "10.0.1.10/32",
+            "actions": "DENY"
+          }
+        }
+      ],
+      "beklenen_kurallar": [
+        {
+          "anahtar": "0000000000000001",
+          "kural_no": 4,
+          "oncelik": 1000,
+          "eylem": "ret",
+          "kaynak": "10.0.3.0/24",
+          "hedef": "10.0.1.10/32",
+          "protokol": "any",
+          "hedef_port": "any"
+        }
+      ],
+      "beklenen_sonuc": "basarili"
+    },
+    {
+      "ad": "kaynak-ve-hedef-any-icmp",
+      "aciklama": "Kaynağı ve hedefi \"any\" olan kural yalnızca dl_type sayesinde kabul edilir (6.5/1).",
+      "islem": "ekle",
+      "kural": {
+        "oncelik": 900,
+        "eylem": "ret",
+        "kaynak": "any",
+        "hedef": "any",
+        "protokol": "icmp",
+        "hedef_port": "any"
+      },
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "command_result": [
+                {
+                  "result": "success",
+                  "details": "Rule added. : rule_id=5"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "POST",
+          "yol": "/firewall/rules/all",
+          "govde": {
+            "priority": "900",
+            "dl_type": "IPv4",
+            "nw_proto": "ICMP",
+            "actions": "DENY"
+          }
+        }
+      ],
+      "beklenen_kurallar": [
+        {
+          "anahtar": "0000000000000001",
+          "kural_no": 5,
+          "oncelik": 900,
+          "eylem": "ret",
+          "kaynak": "any",
+          "hedef": "any",
+          "protokol": "icmp",
+          "hedef_port": "any"
+        }
+      ],
+      "beklenen_sonuc": "basarili"
+    },
+    {
+      "ad": "udp-tek-port-ret",
+      "aciklama": "UDP kuralı; nw_proto UDP olarak gönderilir.",
+      "islem": "ekle",
+      "kural": {
+        "oncelik": 800,
+        "eylem": "ret",
+        "kaynak": "10.0.3.0/24",
+        "hedef": "10.0.2.10/32",
+        "protokol": "udp",
+        "hedef_port": "53"
+      },
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "command_result": [
+                {
+                  "result": "success",
+                  "details": "Rule added. : rule_id=6"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "POST",
+          "yol": "/firewall/rules/all",
+          "govde": {
+            "priority": "800",
+            "dl_type": "IPv4",
+            "nw_src": "10.0.3.0/24",
+            "nw_dst": "10.0.2.10/32",
+            "nw_proto": "UDP",
+            "tp_dst": "53",
+            "actions": "DENY"
+          }
+        }
+      ],
+      "beklenen_kurallar": [
+        {
+          "anahtar": "0000000000000001",
+          "kural_no": 6,
+          "oncelik": 800,
+          "eylem": "ret",
+          "kaynak": "10.0.3.0/24",
+          "hedef": "10.0.2.10/32",
+          "protokol": "udp",
+          "hedef_port": "53"
+        }
+      ],
+      "beklenen_sonuc": "basarili"
+    },
+    {
+      "ad": "port-araligi-kurala-bolunur",
+      "aciklama": "tp_dst tek port kabul ettiği için 8000-8002 aralığı üç ayrı kurala bölünür (6.5/7).",
+      "islem": "ekle",
+      "kural": {
+        "oncelik": 1200,
+        "eylem": "izin",
+        "kaynak": "10.0.3.0/24",
+        "hedef": "10.0.1.10/32",
+        "protokol": "tcp",
+        "hedef_port": "8000-8002"
+      },
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "command_result": [
+                {
+                  "result": "success",
+                  "details": "Rule added. : rule_id=7"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "command_result": [
+                {
+                  "result": "success",
+                  "details": "Rule added. : rule_id=8"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "command_result": [
+                {
+                  "result": "success",
+                  "details": "Rule added. : rule_id=9"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "POST",
+          "yol": "/firewall/rules/all",
+          "govde": {
+            "priority": "1200",
+            "dl_type": "IPv4",
+            "nw_src": "10.0.3.0/24",
+            "nw_dst": "10.0.1.10/32",
+            "nw_proto": "TCP",
+            "tp_dst": "8000",
+            "actions": "ALLOW"
+          }
+        },
+        {
+          "yontem": "POST",
+          "yol": "/firewall/rules/all",
+          "govde": {
+            "priority": "1200",
+            "dl_type": "IPv4",
+            "nw_src": "10.0.3.0/24",
+            "nw_dst": "10.0.1.10/32",
+            "nw_proto": "TCP",
+            "tp_dst": "8001",
+            "actions": "ALLOW"
+          }
+        },
+        {
+          "yontem": "POST",
+          "yol": "/firewall/rules/all",
+          "govde": {
+            "priority": "1200",
+            "dl_type": "IPv4",
+            "nw_src": "10.0.3.0/24",
+            "nw_dst": "10.0.1.10/32",
+            "nw_proto": "TCP",
+            "tp_dst": "8002",
+            "actions": "ALLOW"
+          }
+        }
+      ],
+      "beklenen_kurallar": [
+        {
+          "anahtar": "0000000000000001",
+          "kural_no": 7,
+          "oncelik": 1200,
+          "eylem": "izin",
+          "kaynak": "10.0.3.0/24",
+          "hedef": "10.0.1.10/32",
+          "protokol": "tcp",
+          "hedef_port": "8000"
+        },
+        {
+          "anahtar": "0000000000000001",
+          "kural_no": 8,
+          "oncelik": 1200,
+          "eylem": "izin",
+          "kaynak": "10.0.3.0/24",
+          "hedef": "10.0.1.10/32",
+          "protokol": "tcp",
+          "hedef_port": "8001"
+        },
+        {
+          "anahtar": "0000000000000001",
+          "kural_no": 9,
+          "oncelik": 1200,
+          "eylem": "izin",
+          "kaynak": "10.0.3.0/24",
+          "hedef": "10.0.1.10/32",
+          "protokol": "tcp",
+          "hedef_port": "8002"
+        }
+      ],
+      "beklenen_sonuc": "basarili"
+    },
+    {
+      "ad": "iki-anahtara-eklenir",
+      "aciklama": "\"all\" ile gönderilen kural her anahtara eklenir; kural numarası sayacı anahtar başınadır (6.5/5).",
+      "islem": "ekle",
+      "kural": {
+        "oncelik": 1100,
+        "eylem": "izin",
+        "kaynak": "10.0.3.0/24",
+        "hedef": "10.0.1.10/32",
+        "protokol": "tcp",
+        "hedef_port": "443"
+      },
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "command_result": [
+                {
+                  "result": "success",
+                  "details": "Rule added. : rule_id=3"
+                }
+              ]
+            },
+            {
+              "switch_id": "0000000000000002",
+              "command_result": [
+                {
+                  "result": "success",
+                  "details": "Rule added. : rule_id=3"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "POST",
+          "yol": "/firewall/rules/all",
+          "govde": {
+            "priority": "1100",
+            "dl_type": "IPv4",
+            "nw_src": "10.0.3.0/24",
+            "nw_dst": "10.0.1.10/32",
+            "nw_proto": "TCP",
+            "tp_dst": "443",
+            "actions": "ALLOW"
+          }
+        }
+      ],
+      "beklenen_kurallar": [
+        {
+          "anahtar": "0000000000000001",
+          "kural_no": 3,
+          "oncelik": 1100,
+          "eylem": "izin",
+          "kaynak": "10.0.3.0/24",
+          "hedef": "10.0.1.10/32",
+          "protokol": "tcp",
+          "hedef_port": "443"
+        },
+        {
+          "anahtar": "0000000000000002",
+          "kural_no": 3,
+          "oncelik": 1100,
+          "eylem": "izin",
+          "kaynak": "10.0.3.0/24",
+          "hedef": "10.0.1.10/32",
+          "protokol": "tcp",
+          "hedef_port": "443"
+        }
+      ],
+      "beklenen_sonuc": "basarili"
+    },
+    {
+      "ad": "en-buyuk-oncelik",
+      "aciklama": "Ryu'nun kabul ettiği en büyük öncelik 65533'tür (3.4).",
+      "islem": "ekle",
+      "kural": {
+        "oncelik": 65533,
+        "eylem": "ret",
+        "kaynak": "10.0.9.0/24",
+        "hedef": "any",
+        "protokol": "any",
+        "hedef_port": "any"
+      },
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "command_result": [
+                {
+                  "result": "success",
+                  "details": "Rule added. : rule_id=10"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "POST",
+          "yol": "/firewall/rules/all",
+          "govde": {
+            "priority": "65533",
+            "dl_type": "IPv4",
+            "nw_src": "10.0.9.0/24",
+            "actions": "DENY"
+          }
+        }
+      ],
+      "beklenen_kurallar": [
+        {
+          "anahtar": "0000000000000001",
+          "kural_no": 10,
+          "oncelik": 65533,
+          "eylem": "ret",
+          "kaynak": "10.0.9.0/24",
+          "hedef": "any",
+          "protokol": "any",
+          "hedef_port": "any"
+        }
+      ],
+      "beklenen_sonuc": "basarili"
+    }
+  ]
+}

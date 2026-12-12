@@ -153,7 +153,7 @@ public final class ConflictPlayground {
     }
 
     @SuppressWarnings("unchecked")
-    private static Inventory loadInventory(Path file) throws IOException {
+    static Inventory loadInventory(Path file) throws IOException {
         if (!Files.exists(file)) {
             throw new IllegalArgumentException("Envanter dosyası bulunamadı: " + file);
         }
@@ -211,7 +211,7 @@ public final class ConflictPlayground {
     }
 
     @SuppressWarnings("unchecked")
-    private static List<ProtectedFlow> resolveFlows(List<Object> flows, Inventory inventory) {
+    static List<ProtectedFlow> resolveFlows(List<Object> flows, Inventory inventory) {
         List<ProtectedFlow> result = new ArrayList<>();
         int n = 1;
         for (Object o : flows) {
