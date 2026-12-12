@@ -18,6 +18,10 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 | Elle yürütülen ağ denetimi | **20** (14 işlevsel + 6 negatif) |
 | Kapsam eşiği | %80 satır ve dal, `verify` aşamasında **zorunlu** (SRS NFR-MNT-05) |
 
+**Sayım notu:** Dosya tabanlı 267 vaka ve 3 entegrasyon sınaması, JUnit dinamik testleri olarak
+385 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Otomatik sayımın dışında kalan
+yalnızca elle yürütülen 20 ağ denetimidir — ayrı denetim toplamı 405'tir.
+
 ## 2. Birim bazında test sayısı ve kapsam
 
 | Birim | Test | Satır kapsamı | Dal kapsamı |
