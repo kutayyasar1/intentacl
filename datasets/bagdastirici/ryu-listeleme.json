@@ -1,0 +1,368 @@
+{
+  "bicim_surumu": 1,
+  "aciklama": "Ryu'nun listeleme çıktısının ara temsile dönüşümü: ağ maskesi CIDR'e, tp_dst sayıdan metne çevrilir.",
+  "kaynak": "docs/ryu-deneme-notlari.md 6.3, 6.5/3",
+  "vakalar": [
+    {
+      "ad": "gercek-cikti-uc-kural",
+      "aciklama": "Notlardaki 6.3 çıktısı birebir. nw_src \"10.0.3.0/255.255.255.0\" → 10.0.3.0/24; nw_dst \"10.0.1.10\" → 10.0.1.10/32; eksik alanlar \"any\".",
+      "islem": "listele",
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "access_control_list": [
+                {
+                  "rules": [
+                    {
+                      "rule_id": 2,
+                      "priority": 1,
+                      "dl_type": "IPv4",
+                      "actions": "ALLOW"
+                    },
+                    {
+                      "rule_id": 3,
+                      "priority": 1100,
+                      "dl_type": "IPv4",
+                      "nw_src": "10.0.3.0/255.255.255.0",
+                      "nw_dst": "10.0.1.10",
+                      "nw_proto": "TCP",
+                      "tp_dst": 443,
+                      "actions": "ALLOW"
+                    },
+                    {
+                      "rule_id": 4,
+                      "priority": 1000,
+                      "dl_type": "IPv4",
+                      "nw_src": "10.0.3.0/255.255.255.0",
+                      "nw_dst": "10.0.1.10",
+                      "actions": "DENY"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "GET",
+          "yol": "/firewall/rules/all"
+        }
+      ],
+      "beklenen_kurallar": [
+        {
+          "anahtar": "0000000000000001",
+          "kural_no": 2,
+          "oncelik": 1,
+          "eylem": "izin",
+          "kaynak": "any",
+          "hedef": "any",
+          "protokol": "any",
+          "hedef_port": "any"
+        },
+        {
+          "anahtar": "0000000000000001",
+          "kural_no": 3,
+          "oncelik": 1100,
+          "eylem": "izin",
+          "kaynak": "10.0.3.0/24",
+          "hedef": "10.0.1.10/32",
+          "protokol": "tcp",
+          "hedef_port": "443"
+        },
+        {
+          "anahtar": "0000000000000001",
+          "kural_no": 4,
+          "oncelik": 1000,
+          "eylem": "ret",
+          "kaynak": "10.0.3.0/24",
+          "hedef": "10.0.1.10/32",
+          "protokol": "any",
+          "hedef_port": "any"
+        }
+      ],
+      "beklenen_sonuc": "basarili"
+    },
+    {
+      "ad": "kural-yok",
+      "aciklama": "KURGU: access_control_list içinde boş bir rules listesi. Gerçek biçim için bir alttaki vakaya bakın.",
+      "islem": "listele",
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "access_control_list": [
+                {
+                  "rules": []
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "GET",
+          "yol": "/firewall/rules/all"
+        }
+      ],
+      "beklenen_kurallar": [],
+      "beklenen_sonuc": "basarili"
+    },
+    {
+      "ad": "kural-yok-gercek-cikti",
+      "aciklama": "ÖLÇÜM (10.12.2026): hiç kural yokken Ryu 4.34 access_control_list alanını boş liste olarak döner, içinde \"rules\" nesnesi hiç olmaz.",
+      "islem": "listele",
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "access_control_list": []
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "GET",
+          "yol": "/firewall/rules/all"
+        }
+      ],
+      "beklenen_kurallar": [],
+      "beklenen_sonuc": "basarili"
+    },
+    {
+      "ad": "access-control-list-alani-yok",
+      "aciklama": "Hiç kural yokken alan hiç gelmeyebilir; bağdaştırıcı bunu boş liste sayar.",
+      "islem": "listele",
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001"
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "GET",
+          "yol": "/firewall/rules/all"
+        }
+      ],
+      "beklenen_kurallar": [],
+      "beklenen_sonuc": "basarili"
+    },
+    {
+      "ad": "iki-anahtar",
+      "aciklama": "Her anahtarın kuralları kendi switch_id'siyle okunur; iki anahtarda aynı kural numarası bulunabilir.",
+      "islem": "listele",
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "access_control_list": [
+                {
+                  "rules": [
+                    {
+                      "rule_id": 2,
+                      "priority": 1,
+                      "dl_type": "IPv4",
+                      "actions": "ALLOW"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "switch_id": "0000000000000002",
+              "access_control_list": [
+                {
+                  "rules": [
+                    {
+                      "rule_id": 2,
+                      "priority": 1,
+                      "dl_type": "IPv4",
+                      "actions": "ALLOW"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "GET",
+          "yol": "/firewall/rules/all"
+        }
+      ],
+      "beklenen_kurallar": [
+        {
+          "anahtar": "0000000000000001",
+          "kural_no": 2,
+          "oncelik": 1,
+          "eylem": "izin",
+          "kaynak": "any",
+          "hedef": "any",
+          "protokol": "any",
+          "hedef_port": "any"
+        },
+        {
+          "anahtar": "0000000000000002",
+          "kural_no": 2,
+          "oncelik": 1,
+          "eylem": "izin",
+          "kaynak": "any",
+          "hedef": "any",
+          "protokol": "any",
+          "hedef_port": "any"
+        }
+      ],
+      "beklenen_sonuc": "basarili"
+    },
+    {
+      "ad": "maske-25-ve-cidr-gosterimi",
+      "aciklama": "/255.255.255.128 → /25. Ryu bazı sürümlerde maskeyi doğrudan CIDR olarak da yazabilir; ikisi de okunur.",
+      "islem": "listele",
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "access_control_list": [
+                {
+                  "rules": [
+                    {
+                      "rule_id": 5,
+                      "priority": 300,
+                      "dl_type": "IPv4",
+                      "nw_src": "10.0.0.0/255.255.255.128",
+                      "actions": "DENY"
+                    },
+                    {
+                      "rule_id": 6,
+                      "priority": 200,
+                      "dl_type": "IPv4",
+                      "nw_src": "10.0.1.0/24",
+                      "actions": "ALLOW"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "GET",
+          "yol": "/firewall/rules/all"
+        }
+      ],
+      "beklenen_kurallar": [
+        {
+          "anahtar": "0000000000000001",
+          "kural_no": 5,
+          "oncelik": 300,
+          "eylem": "ret",
+          "kaynak": "10.0.0.0/25",
+          "hedef": "any",
+          "protokol": "any",
+          "hedef_port": "any"
+        },
+        {
+          "anahtar": "0000000000000001",
+          "kural_no": 6,
+          "oncelik": 200,
+          "eylem": "izin",
+          "kaynak": "10.0.1.0/24",
+          "hedef": "any",
+          "protokol": "any",
+          "hedef_port": "any"
+        }
+      ],
+      "beklenen_sonuc": "basarili"
+    },
+    {
+      "ad": "udp-ve-icmp-kurallari",
+      "aciklama": "nw_proto UDP/ICMP okunur; ICMP kuralında tp_dst gelmez.",
+      "islem": "listele",
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "access_control_list": [
+                {
+                  "rules": [
+                    {
+                      "rule_id": 7,
+                      "priority": 800,
+                      "dl_type": "IPv4",
+                      "nw_src": "10.0.3.0/255.255.255.0",
+                      "nw_dst": "10.0.2.10",
+                      "nw_proto": "UDP",
+                      "tp_dst": 53,
+                      "actions": "DENY"
+                    },
+                    {
+                      "rule_id": 8,
+                      "priority": 700,
+                      "dl_type": "IPv4",
+                      "nw_proto": "ICMP",
+                      "actions": "DENY"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "GET",
+          "yol": "/firewall/rules/all"
+        }
+      ],
+      "beklenen_kurallar": [
+        {
+          "anahtar": "0000000000000001",
+          "kural_no": 7,
+          "oncelik": 800,
+          "eylem": "ret",
+          "kaynak": "10.0.3.0/24",
+          "hedef": "10.0.2.10/32",
+          "protokol": "udp",
+          "hedef_port": "53"
+        },
+        {
+          "anahtar": "0000000000000001",
+          "kural_no": 8,
+          "oncelik": 700,
+          "eylem": "ret",
+          "kaynak": "any",
+          "hedef": "any",
+          "protokol": "icmp",
+          "hedef_port": "any"
+        }
+      ],
+      "beklenen_sonuc": "basarili"
+    }
+  ]
+}

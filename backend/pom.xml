@@ -45,6 +45,78 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
+
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<systemPropertyVariables>
+						<!-- Bağdaştırıcı test vakası dosyaları ve test raporunun yazılacağı klasör -->
+						<bagdastirici.veri.dizini>${project.basedir}/../datasets/bagdastirici</bagdastirici.veri.dizini>
+						<bagdastirici.rapor.dizini>${project.build.directory}/bagdastirici-raporu</bagdastirici.rapor.dizini>
+					</systemPropertyVariables>
+					<!--
+						 Çok modüllü derlemede "-Dtest=XTest" verildiğinde, o testi içermeyen modül
+						 varsayılan olarak hata verir. Bunu burada kapatıyoruz; böylece tek bir testi
+						 çalıştırmak için komut satırına fazladan bayrak yazmak gerekmez (bu bayrak
+						 PowerShell'de kolayca bölünüp "Unknown lifecycle phase" hatası veriyordu).
+					-->
+					<failIfNoSpecifiedTests>false</failIfNoSpecifiedTests>
+				</configuration>
+			</plugin>
+
+			<!--
+				Kod kapsamı (SRS NFR-MNT-05: doğrulama ve bağdaştırıcı birimlerinde en az %80).
+				Rapor: backend/target/site/jacoco/index.html
+			-->
+			<plugin>
+				<groupId>org.jacoco</groupId>
+				<artifactId>jacoco-maven-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>prepare-agent</id>
+						<goals>
+							<goal>prepare-agent</goal>
+						</goals>
+					</execution>
+					<execution>
+						<id>report</id>
+						<phase>test</phase>
+						<goals>
+							<goal>report</goal>
+						</goals>
+					</execution>
+					<execution>
+						<id>check</id>
+						<goals>
+							<goal>check</goal>
+						</goals>
+						<configuration>
+							<rules>
+								<rule>
+									<element>PACKAGE</element>
+									<includes>
+										<include>com.intentacl.adapter</include>
+										<include>com.intentacl.validation</include>
+									</includes>
+									<limits>
+										<limit>
+											<counter>LINE</counter>
+											<value>COVEREDRATIO</value>
+											<minimum>0.80</minimum>
+										</limit>
+										<limit>
+											<counter>BRANCH</counter>
+											<value>COVEREDRATIO</value>
+											<minimum>0.80</minimum>
+										</limit>
+									</limits>
+								</rule>
+							</rules>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
 		</plugins>
 	</build>
 

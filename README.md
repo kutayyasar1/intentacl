@@ -15,8 +15,9 @@ Doğal dilde ifade edilen erişim niyetlerini ACL kurallarına çeviren, kuralla
 | `backend/` | Spring Boot arka uç (Java 21 hedefli). `core`'u kütüphane olarak kullanır; diğer yazılım birimleri `com.intentacl.*` paketlerinde. |
 | `frontend/` | React + TypeScript web istemcisi (YB-01). Henüz oluşturulmadı. |
 | `agent/` | Mininet test topolojisi ve doğrulama ajanı (YB-14). |
-| `datasets/` | Çeviri test kümesi (SRS FR-42, FR-47) ve çakışma denetleyicisi test vakaları (`datasets/cakisma/`, NFR-REL-02). |
+| `datasets/` | Çeviri test kümesi (SRS FR-42, FR-47), çakışma denetleyicisi test vakaları (`datasets/cakisma/`, NFR-REL-02) ve bağdaştırıcı test vakaları (`datasets/bagdastirici/`). |
 | `docs/` | SRS, SDD ve deneme notları. |
+| `docs/test-kanitlari.md` | Ölçülmüş test kanıtları: birim bazında test sayıları ve kapsam, veri kümesi özetleri, ağ ölçümleri, kapsam dışı bırakılanlar |
 
 ## Durum
 
@@ -26,6 +27,7 @@ Doğal dilde ifade edilen erişim niyetlerini ACL kurallarına çeviren, kuralla
 | YB-09 Çakışma Denetleyicisi (`core`, `com.intentacl.conflict`) | Tamamlandı, testli; 233 vakalık test kümesi (`datasets/cakisma/`), bağımsız doğrulayıcı, kapsam ≥ %80 denetimi. Backend'de `ConflictDetectorConfig` ile Spring bileşeni |
 | YB-08 Şema ve Anlam Doğrulayıcı (`com.intentacl.validation`) | Tamamlandı, testli; şema: `backend/src/main/resources/schema/ara-temsil-v1.schema.json` (SDD Ek A) |
 | YB-05 Ağ envanteri ve ad çözümleme (`com.intentacl.context`) | Tamamlandı, testli; LLM bağlamı henüz yok |
+| YB-12 Ryu bağdaştırıcısı (`com.intentacl.adapter`) | Tamamlandı, testli; 34 vakalık test kümesi (`datasets/bagdastirici/`), her REST çağrısı kaydediliyor, kapsam ≥ %80 denetimi. gerçek Ryu'ya karşı entegrasyon testi sanal makinede geçti (10.12.2026) |
 | Çeviri test kümesi (`datasets/`) | 100 vakanın beklenen cevapları hazır; niyet cümleleri üretilecek |
 | Ryu + Mininet ortamı | Elle doğrulandı (bkz. `docs/ryu-deneme-notlari.md`) |
 | Diğer birimler | Paketler oluşturuldu, gerçekleştirilmedi |
@@ -40,14 +42,26 @@ Proje çok modüllüdür (`core`, `backend`); komutlar **proje kökünde** çal�
 ```bash
 ./mvnw verify                                   # bütün testler + kapsam denetimi. Windows: .\mvnw.cmd verify
 ./mvnw -pl core test -Dtest=ConflictDatasetTest # yalnızca çakışma test vakaları
+./mvnw -pl backend -am test -Dtest=AdapterDatasetTest
+                                                # yalnızca bağdaştırıcı test vakaları
+./mvnw -pl backend -am test -Dtest=ConflictPlaygroundTest
+                                                # çakışmayı elle dene (backend/playground/)
 ./mvnw -pl backend -am spring-boot:run          # arka ucu başlat
 ```
+
+> **PowerShell notu:** içinde nokta geçen `-D` argümanlarını tırnak içine alın
+> (`"-Dintentacl.ryu.base-url=http://127.0.0.1:8080"`). PowerShell bunları noktadan bölebiliyor ve
+> Maven ikinci parçayı yaşam döngüsü aşaması sanıp `Unknown lifecycle phase` hatası veriyor. Tırnak
+> cmd.exe ve bash'te de sorunsuz çalışır. Tek test çalıştırmak için ayrıca bir bayrak gerekmez:
+> `failIfNoSpecifiedTests=false` iki modülün `pom.xml`'inde ayarlı.
 
 Çıktılar:
 
 - Çakışma test raporu: `core/target/cakisma-raporu/rapor.md` ve `rapor.json`
-- Kod kapsamı (SRS NFR-MNT-05): `core/target/site/jacoco/index.html`. `verify`, `rule` ve `conflict` paketlerinde
-  satır veya dal kapsamı %80'in altına düşerse başarısız olur.
+- Bağdaştırıcı test raporu: `backend/target/bagdastirici-raporu/rapor.md` ve `rapor.json`
+- Kod kapsamı (SRS NFR-MNT-05): `core/target/site/jacoco/index.html` ve
+  `backend/target/site/jacoco/index.html`. `verify`, core'da `rule` ve `conflict`, backend'de
+  `validation` ve `adapter` paketlerinde satır veya dal kapsamı %80'in altına düşerse başarısız olur.
 
 Çakışma ciddiyetleri `backend/src/main/resources/application.properties` dosyasından değiştirilebilir
 (ör. `intentacl.conflict.severity.CORRELATION=BLOCKING`).
@@ -64,6 +78,55 @@ ryu-manager ryu.app.rest_firewall
 # Terminal 2
 sudo python3 agent/intentacl_topo.py
 ```
+
+## Ryu bağdaştırıcısı (YB-12)
+
+`com.intentacl.adapter` paketi, ara temsildeki kuralları Ryu `rest_firewall` çağrılarına çevirir.
+Ayarlar `application.properties` dosyasındadır (`intentacl.ryu.base-url`, `switch-id`, `timeout`).
+
+Her REST çağrısı bir `ControllerCall` olarak kaydedilir (denetleyici, istek, yanıt, HTTP durumu,
+başarı, süre, zaman) ve günlüğe basılır (SRS FR-40). Gövdeleri de görmek için:
+`logging.level.com.intentacl.adapter.cagri=DEBUG`. Kalıcılık katmanı gelince aynı kayıt
+`uygulama_kaydi` tablosuna yazılacak; bağdaştırıcıda değişiklik gerekmeyecek.
+
+**Testler sanal makine gerektirmez.** `datasets/bagdastirici/` altındaki 34 vaka, bağdaştırıcıyı
+gerçek HTTP üzerinden, `docs/ryu-deneme-notlari.md` 6. bölümünde kaydedilmiş Ryu yanıtlarını dönen
+sahte bir sunucuya karşı çalıştırır; her vakada gönderilen istekler (gövdedeki alan sırası dahil),
+dönen kurallar, hata iletisi ve çağrı kayıtları karşılaştırılır. Biçim ve vaka ekleme:
+`datasets/bagdastirici/README.md`.
+
+Gerçek Ryu'ya karşı entegrasyon testi yalnızca adres verilince çalışır (yoksa atlanır):
+
+```bash
+./mvnw -pl backend -am test -Dtest=RyuIntegrationTest \
+    "-Dintentacl.ryu.base-url=http://127.0.0.1:8080"
+```
+
+Kuralları ağa uygulayıp **bırakmak** (sonra Mininet'te trafikle denemek) için deneme aracı:
+
+```bash
+./mvnw -pl backend -am test -Dtest=RyuPlaygroundTest \
+    "-Dintentacl.ryu.base-url=http://127.0.0.1:8080"
+```
+
+Kuralları `backend/playground/uygulama-deneme.json` dosyasına envanter adlarıyla yazarsınız. Araç
+önce ağda duran kuralları denetleyiciden okuyup adayları **çakışma denetiminden** geçirir; engelleyici
+çakışma varsa ağa hiçbir şey yazmaz (FR-22). Temizse uygular, ağdaki kuralların önce/sonra listesini ve
+her trafik örneği için Mininet'te çalıştırılacak komutla beklenen sonucu yazdırır. Böylece
+"kural → çakışma denetimi → ağa uygulama" zinciri elle uçtan uca denenebilir.
+Ayrıntılar: `backend/playground/README.md`.
+
+Sanal makine NAT modunda olduğu için host'tan Ryu'ya erişim bir port yönlendirmesi gerektirir
+(bir kez, `docs/ryu-deneme-notlari.md` 2.2):
+
+```powershell
+VBoxManage controlvm intentacl-vm natpf1 "ryu-rest,tcp,127.0.0.1,8080,,8080"
+```
+
+SDD'ye göre farklar: öncelik 0 yerine **1** ile varsayılan izin kuralı eklenir ve IntentACL
+kuralları 2–65533 aralığındadır; `dl_type=IPv4` her kurala eklenir; port aralıkları port başına bir
+denetleyici kuralına bölünür; `rule_id` yanıttaki `details` metninden okunur. Gerekçeleri
+`docs/ryu-deneme-notlari.md` 6.5 ve 8. bölümlerindedir.
 
 ## Çakışma denetleyicisi: SDD 5.5'e göre farklar
 

@@ -1,0 +1,300 @@
+{
+  "bicim_surumu": 1,
+  "aciklama": "Modülün etkinleştirilmesi ve varsayılan politika kuralı (SRS 1.1.8).",
+  "kaynak": "docs/ryu-deneme-notlari.md 3.3, 3.4, 5",
+  "vakalar": [
+    {
+      "ad": "modulu-etkinlestir",
+      "aciklama": "PUT /firewall/module/enable/all gövdesiz gönderilir; yanıtta command_result bir nesnedir (liste değil).",
+      "islem": "etkinlestir",
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "command_result": {
+                "result": "success",
+                "details": "firewall running."
+              }
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "PUT",
+          "yol": "/firewall/module/enable/all"
+        }
+      ],
+      "beklenen_sonuc": "basarili"
+    },
+    {
+      "ad": "modul-zaten-acik-hata-degil",
+      "aciklama": "KURGU: Ryu 4.34 bu yanıtı vermez, zaten açık modülde de success döner (10.12.2026 ölçümü). Vaka, iletisi farklı olan gerçekleştirimlerde de hazırlığın yinelenebilir kalmasını güvenceye alır (SDD Çizelge 4.2).",
+      "islem": "etkinlestir",
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "command_result": {
+                "result": "failure",
+                "details": "firewall is already enabled."
+              }
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "PUT",
+          "yol": "/firewall/module/enable/all"
+        }
+      ],
+      "beklenen_sonuc": "basarili"
+    },
+    {
+      "ad": "modul-etkinlestirilemedi",
+      "aciklama": "KURGU: ileti örnektir. Sınanan şey, \"already\" geçmeyen bir etkinleştirme hatasının yukarı taşınması.",
+      "islem": "etkinlestir",
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "command_result": {
+                "result": "failure",
+                "details": "switch is not connected."
+              }
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "PUT",
+          "yol": "/firewall/module/enable/all"
+        }
+      ],
+      "beklenen_sonuc": "hata",
+      "beklenen_hata": "switch is not connected",
+      "beklenen_ulasilabilir": true
+    },
+    {
+      "ad": "bagli-anahtar-yok",
+      "aciklama": "Denetleyici ayakta ama hiç anahtar bağlı değilse Ryu boş liste döner. Bu başarı sayılmaz: Mininet çalışmıyor olabilir (notların 5. bölümü).",
+      "islem": "etkinlestir",
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": []
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "PUT",
+          "yol": "/firewall/module/enable/all"
+        }
+      ],
+      "beklenen_sonuc": "hata",
+      "beklenen_hata": "bağlı anahtar yok",
+      "beklenen_ulasilabilir": true
+    },
+    {
+      "ad": "iki-anahtarda-etkinlestirme",
+      "aciklama": "KURGU: tek anahtarlı test topolojisinde görülmez. İki anahtardan birinin \"zaten açık\" bildirmesi durumunda da sonucun başarı olmasını sınar.",
+      "islem": "etkinlestir",
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "command_result": {
+                "result": "success",
+                "details": "firewall running."
+              }
+            },
+            {
+              "switch_id": "0000000000000002",
+              "command_result": {
+                "result": "failure",
+                "details": "firewall is already enabled."
+              }
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "PUT",
+          "yol": "/firewall/module/enable/all"
+        }
+      ],
+      "beklenen_sonuc": "basarili"
+    },
+    {
+      "ad": "etkinlestirmede-http-404",
+      "aciklama": "Olmayan bir anahtar kimliği verilirse HTTP 200 dışı yanıt gelir; gövde düz metindir.",
+      "islem": "etkinlestir",
+      "yanitlar": [
+        {
+          "http": 404,
+          "govde_metin": "switch is not found"
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "PUT",
+          "yol": "/firewall/module/enable/all"
+        }
+      ],
+      "beklenen_sonuc": "hata",
+      "beklenen_hata": "switch is not found",
+      "beklenen_ulasilabilir": true
+    },
+    {
+      "ad": "hazirla-varsayilan-kural-yok",
+      "aciklama": "Kural listesi boşsa öncelik 1'de dl_type=IPv4 izin kuralı eklenir (3.4). Ryu'da öncelik 0 kayıt akışına ayrılmıştır.",
+      "islem": "hazirla",
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "command_result": {
+                "result": "success",
+                "details": "firewall running."
+              }
+            }
+          ]
+        },
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "access_control_list": [
+                {
+                  "rules": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "command_result": [
+                {
+                  "result": "success",
+                  "details": "Rule added. : rule_id=2"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "PUT",
+          "yol": "/firewall/module/enable/all"
+        },
+        {
+          "yontem": "GET",
+          "yol": "/firewall/rules/all"
+        },
+        {
+          "yontem": "POST",
+          "yol": "/firewall/rules/all",
+          "govde": {
+            "priority": "1",
+            "dl_type": "IPv4",
+            "actions": "ALLOW"
+          }
+        }
+      ],
+      "beklenen_kurallar": [
+        {
+          "anahtar": "0000000000000001",
+          "kural_no": 2,
+          "oncelik": 1,
+          "eylem": "izin",
+          "kaynak": "any",
+          "hedef": "any",
+          "protokol": "any",
+          "hedef_port": "any"
+        }
+      ],
+      "beklenen_sonuc": "basarili"
+    },
+    {
+      "ad": "hazirla-varsayilan-kural-var",
+      "aciklama": "Varsayılan kural zaten varsa yeniden eklenmez; hazırlık birden çok kez çağrılabilir.",
+      "islem": "hazirla",
+      "yanitlar": [
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "command_result": {
+                "result": "success",
+                "details": "firewall running."
+              }
+            }
+          ]
+        },
+        {
+          "http": 200,
+          "govde": [
+            {
+              "switch_id": "0000000000000001",
+              "access_control_list": [
+                {
+                  "rules": [
+                    {
+                      "rule_id": 2,
+                      "priority": 1,
+                      "dl_type": "IPv4",
+                      "actions": "ALLOW"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "beklenen_istekler": [
+        {
+          "yontem": "PUT",
+          "yol": "/firewall/module/enable/all"
+        },
+        {
+          "yontem": "GET",
+          "yol": "/firewall/rules/all"
+        }
+      ],
+      "beklenen_kurallar": [
+        {
+          "anahtar": "0000000000000001",
+          "kural_no": 2,
+          "oncelik": 1,
+          "eylem": "izin",
+          "kaynak": "any",
+          "hedef": "any",
+          "protokol": "any",
+          "hedef_port": "any"
+        }
+      ],
+      "beklenen_sonuc": "basarili"
+    }
+  ]
+}
