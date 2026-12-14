@@ -17,6 +17,7 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 | Atlanan | 5 (sanal makine ya da gerçek LLM gerektirdiği için atlanan sınamalar) |
 | Dosya tabanlı test vakası | **267** (233 çakışma + 34 bağdaştırıcı) |
 | Çeviri test kümesi | **100 vaka / 200 niyet cümlesi** (yürütme gerçek LLM gerektirir) |
+| Ölçülen çeviri doğruluğu | **%68,5** (137/200), `qwen2.5:7b-instruct`, istem v2; hata payı ±%1,5 |
 | Elle yürütülen ağ denetimi | **20** (14 işlevsel + 6 negatif) |
 | Kapsam eşiği | %80 satır ve dal, `verify` aşamasında **zorunlu** (SRS NFR-MNT-05) |
 
@@ -154,7 +155,58 @@ Rapor `backend/target/ceviri-raporu/` altına iki dosya olarak yazılır: `cevir
 Deney birden çok modelle yinelenirse her koşunun raporu ayrı klasöre alınmalıdır
 (`-Dceviri.rapor.dizini=...`); rapor dosyası model adını zaten içerir.
 
-**Bu deney henüz yürütülmemiştir.** Doğruluk sayısı ölçülmeden rapora yazılmamalıdır.
+### Ölçülen sonuç (14.12.2026)
+
+Deney, yerel Ollama 0.40.22 üzerinde `qwen2.5:7b-instruct` ile yürütülmüştür. Makine: RTX 3070
+Laptop (8 GB VRAM), sıcaklık 0, en fazla iki yeniden deneme, bağlam penceresi 4096 belirteç
+(en uzun istem 2144 belirteç — kırpılma olmamıştır).
+
+| İstem | Doğruluk | Ortanca gecikme | Sağlayıcı hatası |
+|---|---:|---:|---:|
+| v1 | %65,5 (131/200) | 2570 ms | 7 |
+| **v2 (kullanılan)** | **%68,5 (137/200)** | ~2600 ms | 0 |
+| v3 | %63,5 (127/200) | ~2600 ms | 1 |
+| v3, aynı istemle ikinci koşu | %62,0 (124/200) | ~2600 ms | — |
+
+Raporların tamamı ve her denemenin ham kaydı: `datasets/ceviri/sonuclar/`. Çözümleme ve kalıp
+kırılımı aynı klasördeki `OKU.md` dosyasındadır.
+
+**Hata payı.** Son iki satır aynı istemin iki koşusudur ve aralarında **3 cümle** fark vardır.
+Sıcaklık 0 olmasına karşın koşular birebir yinelenmiyor (GPU'da kayan nokta işlem sırası). Bu yüzden
+200 cümlede ±3 cümleden (±%1,5) küçük farklar bulgu sayılmamalıdır. Bu ölçüm yapılmadan sürümler
+karşılaştırılamazdı.
+
+**Yöntem sınırlaması — raporda gizlenmemelidir.** İstem sürümleri, aynı 200 cümlede ölçülen
+hatalara bakılarak yazıldı ve kullanılacak sürüm (v2) yine aynı kümedeki sonuca göre seçildi. Ayrı
+bir sınama kümesi tutulmadığı için %68,5 **yansız bir doğruluk tahmini değildir**; kümeye uydurulmuş
+olabilir. Rapora "bu istem bu küme üzerinde %68,5 doğruluk gösterdi" biçiminde, kümenin istem
+yazımında kullanıldığı belirtilerek yazılmalıdır. Yansız tahmin için vakaların bir bölümü ayrılıp
+istem yazımında hiç kullanılmamalıdır.
+
+### En iyi istemde bile zayıf kalan kalıplar
+
+| Kalıp | v2 doğruluk | Hata biçimi |
+|---|---:|---|
+| `tek_hizmete_izin` | %10,0 (40 cümle) | İzin ve ret kurallarının öncelik sırası ters; izin kuralı hiç değerlendirilmez, hizmet de engellenir |
+| `silme` | %8,3 (24 cümle) | Silinecek kural aynen döndürülmek yerine yeni bir izin kuralı yazılıyor |
+| `belirsiz_niyet` | %87,5 (16 cümle) | v1'de %18,8 idi; düzeldi ama kalan 2 cümlede hâlâ kural uyduruluyor |
+
+`silme` kalıbındaki başarısızlığın bir bölümü **tasarım boşluğundan** kaynaklanıyor olabilir: ara
+temsilde bir kuralın eklenmek mi silinmek mi istendiğini belirten alan yoktur (`durum` ve `kurallar`
+dışında alan bulunmaz). Model "bu kuralı sil" diyemiyor, yalnızca kural listeleyebiliyor. SRS FR-14
+silme niyetlerinde eşleşen aktif kuralların belirlenmesini istediğine göre, şema bu ayrımı ifade
+edebilmelidir. **Bu, danışman ve ekip arkadaşıyla konuşulması gereken bir SRS/SDD konusudur.**
+
+### En önemli bulgu: istem düzenlemelerinin etkisi yerel değil
+
+v3, v2'nin iki maddesini (4 ve 7) değiştirmek için yazıldı; belirsizlik listesine (madde 8) hiç
+dokunulmadı. Buna rağmen `belirsiz_niyet` %87,5'ten %50'ye, `iki_yonlu_engelleme` %91,7'den %50'ye
+düştü. Yinelenebilirlik ölçümü bu düşüşlerin gürültü olmadığını gösteriyor (o iki kalıp tekrar
+koşusunda hiç oynamadı).
+
+Yani istem, maddeleri tek tek iyileştirilebilecek bir liste gibi davranmıyor. Küçük bir modelle
+çalışırken her istem değişikliği **bütün küme üzerinde yeniden ölçülmelidir**; bir maddeyi düzeltip
+"bu kalıp düzeldi" demek yanıltıcıdır.
 
 ### Ölçüme etki edebilecek açık bir değişken
 
@@ -226,7 +278,8 @@ Bunlar STD'de **açıkça** kapsam dışı bildirilmelidir; gizlenmesi belgenin 
 
 | Konu | Sebep |
 |---|---|
-| FR-42…FR-47, YB-16 (model karşılaştırma) | Veri kümesi, çeviri hizmeti ve deney koşucusu hazırdır; **deney henüz yürütülmemiştir.** Yürütme yerel bir Ollama modeli gerektirir (bkz. 5. madde). Birden çok modelin karşılaştırılması (YB-16) ayrıca yapılmadı |
+| YB-16 (model karşılaştırma) | Deney yürütüldü ama **tek modelle** (`qwen2.5:7b-instruct`). Birden çok modelin karşılaştırılması yapılmadı; koşucu bunu destekliyor (`-Dintentacl.deney.model`) |
+| Yansız doğruluk tahmini | Ayrı sınama kümesi tutulmadı; istem, üzerinde ölçüldüğü kümeye bakılarak yazıldı (bkz. 5. madde) |
 | FR-13 (maliyet kaydı) | Alan ve hesap vardır; yerel modelde birim fiyat 0 olduğu için gerçek bir maliyet sayısı ölçülmedi |
 | SW-02 (ikinci denetleyici bağdaştırıcısı) | Arayüz (SW-01) tanımlı ve Ryu ile gerçekleştirildi; ONOS gerçekleştirmesi yapılmadı |
 | YB-01, 02, 03, 04, 10, 11, 13, 14, 15, 16, 17 | Gerçekleştirilmedi; test tasarımı yapılabilir, yürütme yapılamaz |

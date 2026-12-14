@@ -30,7 +30,7 @@ Doğal dilde ifade edilen erişim niyetlerini ACL kurallarına çeviren, kuralla
 | YB-12 Ryu bağdaştırıcısı (`com.intentacl.adapter`) | Tamamlandı, testli; 34 vakalık test kümesi (`datasets/bagdastirici/`), her REST çağrısı kaydediliyor, kapsam ≥ %80 denetimi. gerçek Ryu'ya karşı entegrasyon testi sanal makinede geçti (10.12.2026) |
 | YB-06 LLM sağlayıcı katmanı (`com.intentacl.llm`) | Tamamlandı, testli; Ollama ve OpenAI uyumlu API ortak arayüz arkasında (SDD tasarım kararı), sağlayıcı kod değişmeden ayarla seçilir (FR-08) |
 | YB-07 Çeviri hizmeti (`com.intentacl.translation`) | Tamamlandı, testli; şema hatasında en fazla iki yeniden deneme, belirsiz niyette soru döndürür, her deneme kaydedilir (FR-13) |
-| Çeviri test kümesi (`datasets/ceviri/`) | 100 vaka / 200 niyet cümlesi hazır; **deney henüz gerçek modele karşı yürütülmedi** |
+| Çeviri test kümesi (`datasets/ceviri/`) | 100 vaka / 200 niyet cümlesi. Deney yerel `qwen2.5:7b-instruct` ile yürütüldü: **%68,5 doğruluk** (137/200), hata payı ±%1,5. Sonuçlar ve çözümleme: `datasets/ceviri/sonuclar/` |
 | Ryu + Mininet ortamı | Elle doğrulandı (bkz. `docs/ryu-deneme-notlari.md`) |
 | Diğer birimler | Paketler oluşturuldu, gerçekleştirilmedi |
 
@@ -142,6 +142,10 @@ ollama pull qwen2.5:7b-instruct
 
 Rapor `backend/target/ceviri-raporu/` altına yazılır: `ceviri-raporu.md` (özet çizelgeler, doğruluk
 oranı, kalıba göre dağılım, gecikme) ve `ceviri-sonuclari.json` (her denemenin ham kaydı).
+
+Deneyi kurarken bütün kümeyi beklememek için `-Dintentacl.deney.sinir=10` verilebilir; sınırlı
+koşunun sonucu rapora yazılmaz. Ölçüm gürültüsü 200 cümlede ±3 cümle olduğundan, iki koşuyu
+karşılaştırmadan önce bu hata payı göz önünde tutulmalıdır (bkz. `datasets/ceviri/sonuclar/OKU.md`).
 
 Başka bir sağlayıcı için `-Dintentacl.deney.saglayici=openai -Dintentacl.deney.adres=...` verilir ve
 API anahtarı `INTENTACL_LLM_API_KEY` ortam değişkeninden okunur; anahtar koda ya da ayar dosyasına
