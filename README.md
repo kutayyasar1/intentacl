@@ -48,6 +48,8 @@ Proje çok modüllüdür (`core`, `backend`); komutlar **proje kökünde** çal�
                                                 # yalnızca bağdaştırıcı test vakaları
 ./mvnw -pl backend -am test -Dtest=ConflictPlaygroundTest
                                                 # çakışmayı elle dene (backend/playground/)
+./mvnw -pl backend -am test -Dtest=CeviriPlaygroundTest "-Dintentacl.deney.adres=http://localhost:11434"
+                                                # niyet cümlesini elle çevirt (Ollama gerekir)
 ./mvnw -pl backend -am spring-boot:run          # arka ucu başlat
 ```
 
@@ -129,6 +131,20 @@ SDD'ye göre farklar: öncelik 0 yerine **1** ile varsayılan izin kuralı eklen
 kuralları 2–65533 aralığındadır; `dl_type=IPv4` her kurala eklenir; port aralıkları port başına bir
 denetleyici kuralına bölünür; `rule_id` yanıttaki `details` metninden okunur. Gerekçeleri
 `docs/ryu-deneme-notlari.md` 6.5 ve 8. bölümlerindedir.
+
+## Tek bir niyet cümlesini deneme
+
+Zinciri gözle görmek için (ölçüm değil): cümle → modelin ham ara temsili → doğrulama → adların
+adreslere çözülmesi → çakışma denetimi → Ryu'ya gidecek istek. Ağa hiçbir şey yazılmaz.
+
+```
+ollama serve
+.\mvnw.cmd -pl backend -am test -Dtest=CeviriPlaygroundTest "-Dintentacl.deney.adres=http://localhost:11434" "-Dintentacl.niyet=Block all ssh access to the web server."
+```
+
+`-Dintentacl.niyet` verilmezse `backend/playground/ceviri-deneme.json` dosyasındaki cümleler
+çevrilir; ağdaki kurallar ve korunan akışlar da o dosyada tanımlanır. Rapor ekrana yazılır ve
+UTF-8 kopyası `backend/target/ceviri-deneme.txt` dosyasına konur. Ayrıntı: `backend/playground/README.md`.
 
 ## Çeviri deneyini çalıştırma
 

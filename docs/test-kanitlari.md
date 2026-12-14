@@ -12,9 +12,9 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 
 | Ölçüt | Değer |
 |---|---|
-| Toplam otomatik test | **477** |
+| Toplam otomatik test | **480** |
 | Kalan (başarısız) | **0** |
-| Atlanan | 5 (sanal makine ya da gerçek LLM gerektirdiği için atlanan sınamalar) |
+| Atlanan | 6 (sanal makine ya da gerçek LLM gerektirdiği için atlanan sınamalar) |
 | Dosya tabanlı test vakası | **267** (233 çakışma + 34 bağdaştırıcı) |
 | Çeviri test kümesi | **100 vaka / 200 niyet cümlesi** (yürütme gerçek LLM gerektirir) |
 | Ölçülen çeviri doğruluğu | **%68,5** (137/200), `qwen2.5:7b-instruct`, istem v2; hata payı ±%1,5 |
@@ -22,10 +22,10 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 | Kapsam eşiği | %80 satır ve dal, `verify` aşamasında **zorunlu** (SRS NFR-MNT-05) |
 
 **Sayım notu:** Dosya tabanlı 267 vaka ve 3 entegrasyon sınaması, JUnit dinamik testleri olarak
-477 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Çeviri test kümesinin 200 cümlesi
-477'nin **dışındadır**: yürütmesi gerçek bir LLM gerektirdiği için varsayılan derlemede atlanır
+480 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Çeviri test kümesinin 200 cümlesi
+480'in **dışındadır**: yürütmesi gerçek bir LLM gerektirdiği için varsayılan derlemede atlanır
 (bkz. 5. madde). Otomatik sayımın dışında kalan diğer şey elle yürütülen 20 ağ denetimidir —
-LLM gerektirmeyen ayrı denetim toplamı **497**'dir.
+LLM gerektirmeyen ayrı denetim toplamı **500**'dür.
 
 ## 2. Birim bazında test sayısı ve kapsam
 
@@ -40,7 +40,7 @@ LLM gerektirmeyen ayrı denetim toplamı **497**'dir.
 | Kural modeli (YB-09/YB-12 altyapısı) | 12 | %96,1 | %87,3 |
 | YB-18 Yapılandırma | 11 | %100 | %100 |
 | YB-05 Bağlam ve Envanter | 4 | %91,2 | %81,0 |
-| Deneme araçları (test aracı) | 2 (1 atlanan) | — | — |
+| Deneme araçları (test aracı) | 3 (2 atlanan) | — | — |
 | Uygulama giriş noktası | 1 | %33,3 | — |
 
 Kapsam kapısı `rule`, `conflict`, `validation`, `adapter`, `llm` ve `translation` paketlerinde

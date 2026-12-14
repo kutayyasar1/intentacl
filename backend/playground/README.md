@@ -1,19 +1,68 @@
 # Deneme alanları
 
-Burada iki araç var. İkisi de JSON dosyası düzenleyip tek komut çalıştırmaya dayanır; ikisi de
+Burada üç araç var. Üçü de JSON dosyası düzenleyip tek komut çalıştırmaya dayanır; üçü de
 kalıcı test vakası eklemez, sadece elle denemeye yarar.
 
-| Dosya | Ne yapar | Sanal makine |
+| Dosya | Ne yapar | Gereken |
 |---|---|---|
-| `cakisma-deneme.json` | Kuralları çakışma denetleyicisinden geçirir, sonucu yazdırır | Gerekmez |
-| `uygulama-deneme.json` | Kuralları **çakışma denetiminden geçirip** gerçek Ryu'ya uygular ve ağda bırakır | Gerekir |
+| `ceviri-deneme.json` | **Niyet cümlesini** LLM'e çevirtir, doğrular, çakışma denetiminden geçirir ve Ryu'ya gidecek isteği yazdırır; ağa hiçbir şey yazmaz | Ollama |
+| `cakisma-deneme.json` | Kuralları çakışma denetleyicisinden geçirir, sonucu yazdırır | — |
+| `uygulama-deneme.json` | Kuralları **çakışma denetiminden geçirip** gerçek Ryu'ya uygular ve ağda bırakır | Sanal makine |
 
 Kalıcı test vakaları için `datasets/cakisma/` ve `datasets/bagdastirici/` klasörlerini kullanın
 (bkz. oradaki README dosyaları).
 
 PowerShell'de içinde nokta geçen `-D` argümanlarını tırnak içine almayı unutmayın (bkz. kök `README.md`).
 
-## 1. Çakışma denetleyicisi — `cakisma-deneme.json`
+## 1. Niyetten kurala — `ceviri-deneme.json`
+
+Zincirin başı: yazdığınız cümleyi gerçek modele çevirtir ve **her adımın çıktısını** yazdırır —
+modelin ham ara temsil JSON'u, şema ve anlam doğrulaması (YB-08), adların adreslere çözülmesi
+(YB-05), çakışma denetimi (YB-09) ve Ryu'ya gidecek istek gövdesi (YB-12). **Ağa hiçbir kural
+yazmaz**; yazmak için 3. bölümdeki araç kullanılır.
+
+Önce Ollama çalışmalı (`ollama serve`, `ollama pull qwen2.5:7b-instruct`), sonra proje kökünde:
+
+```
+.\mvnw.cmd -pl backend -am test -Dtest=CeviriPlaygroundTest "-Dintentacl.deney.adres=http://localhost:11434"
+```
+
+Tek bir cümle denemek için dosyayı düzenlemeden:
+
+```
+.\mvnw.cmd -pl backend -am test -Dtest=CeviriPlaygroundTest "-Dintentacl.deney.adres=http://localhost:11434" "-Dintentacl.niyet=Block all ssh access to the web server."
+```
+
+Adres verilmezse araç atlanır, bu yüzden `verify` Ollama olmadan da çalışır ve her derlemede modeli
+boşuna çalıştırmaz. Başka bir model için `-Dintentacl.deney.model=llama3.1:8b` eklenir.
+
+Windows konsolu UTF-8 değilse ekranda `→` ve Türkçe harfler bozuk görünür; araç raporun düzgün
+kopyasını `backend/target/ceviri-deneme.txt` dosyasına da yazar ve yolunu sonda bildirir.
+
+### Dosya alanları
+
+| Alan | Anlamı |
+|---|---|
+| `niyetler` | Çevrilecek cümleler. Nesneler envanterdeki adlarla anılmalı (`guest_net`, `web_server`, `https` …); envanterde olmayan bir ad kullanılırsa model niyeti **belirsiz** saymalıdır (FR-11) |
+| `aktif_kurallar` | Ağda duran kurallar. İki işi var: çakışma denetiminin karşılaştırma tabanı, ve silme niyetlerinde modele verilen liste (FR-14). Alanlar `cakisma-deneme.json` ile aynı |
+| `korunan_akislar` | Hiçbir kuralın engellememesi gereken trafik. İhlal edilirse **engelleyici** çakışma çıkar |
+| `model`, `adres` | İsteğe bağlı; komut satırındaki `-D` değerleri bunları ezer |
+
+### Çıktıda ne görünür
+
+Üç sonuçtan biri çıkar: **tamam** (kurallar üretildi, denetimden geçirildi), **belirsiz** (model
+kural üretmedi, kullanıcıya sorulacak soruyu döndürdü — çakışma denetimi çalışmaz), **başarısız**
+(şema hatası iki yeniden denemeden sonra da düzelmedi ya da sağlayıcıya ulaşılamadı).
+
+Örnek dosyadaki `"Block all ssh access to the web server."` cümlesi projenin ana savını tek ekranda
+gösterir: model cümleyi doğru çevirir, ama ürettiği kural yönetim ağının kendi SSH erişimini de
+keseceği için çakışma denetimi onu **engelleyici** bularak onay kuyruğuna girmesini durdurur (FR-22).
+
+Üretilen kuralların hepsi zaten ağda duruyorsa araç bunu not düşer: büyük olasılıkla bir silme
+niyetidir. Ara temsilde ekleme/silme ayrımını taşıyan bir alan olmadığı için araç bunu kesin
+ayırt edemez — açık tasarım sorusu, bkz. `docs/test-kanitlari.md` bölüm 5.
+
+## 2. Çakışma denetleyicisi — `cakisma-deneme.json`
 
 Dosyaya aktif kuralları, eklenmek istenen (aday) kuralları ve korunan akışları envanterdeki adlarla
 (`datasets/envanter.json`) yazın, sonra **proje kökünde**:
@@ -24,7 +73,7 @@ Dosyaya aktif kuralları, eklenmek istenen (aday) kuralları ve korunan akışla
 
 Çıktıda hangi kuralın hangisiyle, hangi türde ve neden çakıştığı yazılır.
 
-## 2. Kuralları ağa uygulama — `uygulama-deneme.json`
+## 3. Kuralları ağa uygulama — `uygulama-deneme.json`
 
 Yazdığınız kuralları önce **çakışma denetiminden** geçirir, engelleyici çakışma yoksa bağdaştırıcı
 üzerinden gerçek Ryu'ya uygular ve **silmez**, böylece Mininet'te trafikle deneyebilirsiniz.
@@ -42,7 +91,8 @@ Yazdığınız kuralları önce **çakışma denetiminden** geçirir, engelleyic
 6. Kurallar uygulanır, ağda bırakılır ve Mininet komutları yazdırılır.
 
 Böylece zincirin "kural → çakışma denetimi → ağa uygulama" kısmını uçtan uca elle deneyebilirsiniz.
-Eksik olan yalnızca niyeti kurala çeviren LLM katmanı ile onay akışı.
+Zincirin başını (niyet → kural) görmek için yukarıdaki `ceviri-deneme.json` aracını kullanın.
+Elle denenemeyen tek halka onay akışı (YB-10/YB-11); o henüz gerçekleştirilmedi.
 
 Önce sanal makinede Ryu ve Mininet çalışmalı (bkz. `docs/ryu-deneme-notlari.md` bölüm 2.2 ve 5),
 sonra proje kökünde:
