@@ -142,6 +142,18 @@ ollama pull qwen2.5:7b-instruct
 Rapor `backend/target/ceviri-raporu/` altına iki dosya olarak yazılır: `ceviri-raporu.md` (özet
 çizelgeler) ve `ceviri-sonuclari.json` (her denemenin ham kaydı — SRS FR-13).
 
+**Model seçimi.** Geliştirme makinesinde 8 GB VRAM bulunmaktadır; 7–8B bir model buraya sığar.
+İndirme boyutları yaklaşık olarak şöyledir:
+
+| Model | Boyut | Not |
+|---|---:|---|
+| `qwen2.5:7b-instruct` | ~4,7 GB | Varsayılan tercih; JSON üretiminde 7B sınıfının güçlülerinden |
+| `qwen2.5:3b-instruct` | ~1,9 GB | Bant genişliği kısıtlıysa; doğruluğun düşmesi beklenir |
+| `llama3.1:8b` | ~4,9 GB | Karşılaştırma için ikinci model (YB-16) |
+
+Deney birden çok modelle yinelenirse her koşunun raporu ayrı klasöre alınmalıdır
+(`-Dceviri.rapor.dizini=...`); rapor dosyası model adını zaten içerir.
+
 **Bu deney henüz yürütülmemiştir.** Doğruluk sayısı ölçülmeden rapora yazılmamalıdır.
 
 ### Ölçüme etki edebilecek açık bir değişken
