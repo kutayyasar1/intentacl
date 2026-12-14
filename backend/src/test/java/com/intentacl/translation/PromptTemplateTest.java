@@ -29,7 +29,11 @@ class PromptTemplateTest {
                 .contains("BÜYÜK değer önce")
                 .contains("icmp")
                 .contains("soru");
-        assertThat(PromptTemplate.VERSION).isEqualTo("v1");
+        // Sürüm, belirli bir değere sabitlenmez: istem değiştikçe bu satırı da düzeltmek
+        // gerekir ve bu, testi gürültüye çevirir. Denetlenen şey sürümün kaydedilebilir
+        // biçimde var olmasıdır; her deneme onu taşır (SRS FR-13) ve deney raporları bu sayede
+        // hangi istemle elde edildiği bilinerek karşılaştırılır.
+        assertThat(PromptTemplate.VERSION).matches("v\\d+");
     }
 
     @Test
