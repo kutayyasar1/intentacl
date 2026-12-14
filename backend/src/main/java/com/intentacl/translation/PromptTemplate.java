@@ -20,6 +20,15 @@ import java.util.Objects;
  * <p>{@link #VERSION} her çeviri denemesiyle kaydedilir (SRS FR-13). Şablon değiştirilirse bu
  * sürüm de artırılmalıdır; böylece deney sonuçları hangi istemle elde edildiği bilinerek
  * karşılaştırılabilir.
+ *
+ * <p><b>Dil üzerine açık bir seçim.</b> Bu şablon Türkçedir, ara temsilin alan adları da şemadan
+ * ötürü Türkçedir; buna karşılık test kümesindeki niyet cümleleri İngilizcedir
+ * ({@code datasets/tools/niyet-uretim-istemi.md} böyle istemektedir). Yani model, Türkçe yönergeyle
+ * İngilizce bir isteği Türkçe alan adlarına çevirmektedir. Büyük modeller için sorun değildir, ancak
+ * küçük yerel modellerde başarımı düşürebilir. Bu bilinçli bir seçimdir, gözden kaçmış bir durum
+ * değildir: şablonun İngilizce bir {@code v2} sürümü yazılıp aynı 200 cümlede karşılaştırılabilir ve
+ * bu karşılaştırma YB-16'nın (model/istem karşılaştırması) doğal bir parçasıdır. Ölçüm yapılmadan
+ * hangisinin daha iyi olduğu varsayılmamalıdır.
  */
 public final class PromptTemplate {
 

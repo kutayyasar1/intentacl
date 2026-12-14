@@ -15,7 +15,7 @@ Doğal dilde ifade edilen erişim niyetlerini ACL kurallarına çeviren, kuralla
 | `backend/` | Spring Boot arka uç (Java 21 hedefli). `core`'u kütüphane olarak kullanır; diğer yazılım birimleri `com.intentacl.*` paketlerinde. |
 | `frontend/` | React + TypeScript web istemcisi (YB-01). Henüz oluşturulmadı. |
 | `agent/` | Mininet test topolojisi ve doğrulama ajanı (YB-14). |
-| `datasets/` | Çeviri test kümesi (SRS FR-42, FR-47), çakışma denetleyicisi test vakaları (`datasets/cakisma/`, NFR-REL-02) ve bağdaştırıcı test vakaları (`datasets/bagdastirici/`). |
+| `datasets/` | Çeviri test kümesi (SRS FR-42, FR-47): beklenen çıktılar `datasets/ceviri/beklenen-v1.json`, 200 niyet cümlesi `datasets/ceviri/uretilen/`. Ayrıca çakışma denetleyicisi test vakaları (`datasets/cakisma/`, NFR-REL-02) ve bağdaştırıcı test vakaları (`datasets/bagdastirici/`). |
 | `docs/` | SRS, SDD ve deneme notları. |
 | `docs/test-kanitlari.md` | Ölçülmüş test kanıtları: birim bazında test sayıları ve kapsam, veri kümesi özetleri, ağ ölçümleri, kapsam dışı bırakılanlar |
 
@@ -26,9 +26,11 @@ Doğal dilde ifade edilen erişim niyetlerini ACL kurallarına çeviren, kuralla
 | Ortak kural modeli (`core`, `com.intentacl.rule`) | Tamamlandı, testli |
 | YB-09 Çakışma Denetleyicisi (`core`, `com.intentacl.conflict`) | Tamamlandı, testli; 233 vakalık test kümesi (`datasets/cakisma/`), bağımsız doğrulayıcı, kapsam ≥ %80 denetimi. Backend'de `ConflictDetectorConfig` ile Spring bileşeni |
 | YB-08 Şema ve Anlam Doğrulayıcı (`com.intentacl.validation`) | Tamamlandı, testli; şema: `backend/src/main/resources/schema/ara-temsil-v1.schema.json` (SDD Ek A) |
-| YB-05 Ağ envanteri ve ad çözümleme (`com.intentacl.context`) | Tamamlandı, testli; LLM bağlamı henüz yok |
+| YB-05 Ağ envanteri ve ad çözümleme (`com.intentacl.context`) | Tamamlandı, testli; envanter çeviri istemine veriliyor |
 | YB-12 Ryu bağdaştırıcısı (`com.intentacl.adapter`) | Tamamlandı, testli; 34 vakalık test kümesi (`datasets/bagdastirici/`), her REST çağrısı kaydediliyor, kapsam ≥ %80 denetimi. gerçek Ryu'ya karşı entegrasyon testi sanal makinede geçti (10.12.2026) |
-| Çeviri test kümesi (`datasets/`) | 100 vakanın beklenen cevapları hazır; niyet cümleleri üretilecek |
+| YB-06 LLM sağlayıcı katmanı (`com.intentacl.llm`) | Tamamlandı, testli; Ollama ve OpenAI uyumlu API ortak arayüz arkasında (SDD tasarım kararı), sağlayıcı kod değişmeden ayarla seçilir (FR-08) |
+| YB-07 Çeviri hizmeti (`com.intentacl.translation`) | Tamamlandı, testli; şema hatasında en fazla iki yeniden deneme, belirsiz niyette soru döndürür, her deneme kaydedilir (FR-13) |
+| Çeviri test kümesi (`datasets/ceviri/`) | 100 vaka / 200 niyet cümlesi hazır; **deney henüz gerçek modele karşı yürütülmedi** |
 | Ryu + Mininet ortamı | Elle doğrulandı (bkz. `docs/ryu-deneme-notlari.md`) |
 | Diğer birimler | Paketler oluşturuldu, gerçekleştirilmedi |
 
@@ -127,6 +129,26 @@ SDD'ye göre farklar: öncelik 0 yerine **1** ile varsayılan izin kuralı eklen
 kuralları 2–65533 aralığındadır; `dl_type=IPv4` her kurala eklenir; port aralıkları port başına bir
 denetleyici kuralına bölünür; `rule_id` yanıttaki `details` metninden okunur. Gerekçeleri
 `docs/ryu-deneme-notlari.md` 6.5 ve 8. bölümlerindedir.
+
+## Çeviri deneyini çalıştırma
+
+Çeviri doğruluğu ölçümü varsayılan derlemede **atlanır**; yerel bir model gerektirir:
+
+```
+ollama serve
+ollama pull qwen2.5:7b-instruct
+./mvnw -pl backend -am test -Dtest=TranslationExperimentTest -Dintentacl.deney.model=qwen2.5:7b-instruct
+```
+
+Rapor `backend/target/ceviri-raporu/` altına yazılır: `ceviri-raporu.md` (özet çizelgeler, doğruluk
+oranı, kalıba göre dağılım, gecikme) ve `ceviri-sonuclari.json` (her denemenin ham kaydı).
+
+Başka bir sağlayıcı için `-Dintentacl.deney.saglayici=openai -Dintentacl.deney.adres=...` verilir ve
+API anahtarı `INTENTACL_LLM_API_KEY` ortam değişkeninden okunur; anahtar koda ya da ayar dosyasına
+yazılmaz.
+
+Uygulamanın kendi ayarları `backend/src/main/resources/application.properties` içindeki
+`intentacl.llm.*` anahtarlarıyla verilir.
 
 ## Çakışma denetleyicisi: SDD 5.5'e göre farklar
 

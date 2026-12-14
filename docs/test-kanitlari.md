@@ -1,8 +1,9 @@
 # Test kanıtları (STD için ham veri)
 
 Bu dosya **STD'nin kendisi değildir.** STD yazılırken kullanılacak, ölçülmüş sayıları ve kanıt
-dosyalarının yerlerini bir arada tutar. Bütün sayılar 12.12.2026'da çalıştırılan `clean verify` ve
-sanal makinede yapılan ölçümlerden gelir; hiçbiri tahmin değildir.
+dosyalarının yerlerini bir arada tutar. Bütün sayılar `clean verify` çıktısından ve sanal makinede
+yapılan ölçümlerden gelir; hiçbiri tahmin değildir. Ölçüm tarihleri: ağ denetimleri ve YB-08/09/12
+sayıları 12.12.2026, LLM katmanı (YB-06), çeviri hizmeti (YB-07) ve çeviri test kümesi 14.12.2026.
 
 Yeniden üretme: `.\mvnw.cmd clean verify` (bütün testler ve kapsam) — sanal makine gerektirmez.
 Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
@@ -11,16 +12,19 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 
 | Ölçüt | Değer |
 |---|---|
-| Toplam otomatik test | **385** |
+| Toplam otomatik test | **477** |
 | Kalan (başarısız) | **0** |
-| Atlanan | 4 (sanal makine adresi verilmediğinde atlanan sınamalar) |
+| Atlanan | 5 (sanal makine ya da gerçek LLM gerektirdiği için atlanan sınamalar) |
 | Dosya tabanlı test vakası | **267** (233 çakışma + 34 bağdaştırıcı) |
+| Çeviri test kümesi | **100 vaka / 200 niyet cümlesi** (yürütme gerçek LLM gerektirir) |
 | Elle yürütülen ağ denetimi | **20** (14 işlevsel + 6 negatif) |
 | Kapsam eşiği | %80 satır ve dal, `verify` aşamasında **zorunlu** (SRS NFR-MNT-05) |
 
 **Sayım notu:** Dosya tabanlı 267 vaka ve 3 entegrasyon sınaması, JUnit dinamik testleri olarak
-385 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Otomatik sayımın dışında kalan
-yalnızca elle yürütülen 20 ağ denetimidir — ayrı denetim toplamı 405'tir.
+477 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Çeviri test kümesinin 200 cümlesi
+477'nin **dışındadır**: yürütmesi gerçek bir LLM gerektirdiği için varsayılan derlemede atlanır
+(bkz. 5. madde). Otomatik sayımın dışında kalan diğer şey elle yürütülen 20 ağ denetimidir —
+LLM gerektirmeyen ayrı denetim toplamı **497**'dir.
 
 ## 2. Birim bazında test sayısı ve kapsam
 
@@ -28,19 +32,23 @@ yalnızca elle yürütülen 20 ağ denetimidir — ayrı denetim toplamı 405'ti
 |---|---:|---:|---:|
 | YB-09 Çakışma Denetleyicisi | 262 | %97,6 | %92,6 |
 | YB-12 Denetleyici Bağdaştırıcıları | 80 (3 atlanan) | %95,8 | %87,4 |
+| YB-07 Çeviri Hizmeti | 33 | %100 | %96,1 |
+| YB-06 LLM Sağlayıcı Katmanı | 29 | %97,7 | %89,4 |
+| Çeviri test kümesi ve puanlayıcı (test aracı) | 22 (1 atlanan) | — | — |
 | YB-08 Şema ve Anlam Doğrulayıcı | 21 | %97,8 | %83,2 |
 | Kural modeli (YB-09/YB-12 altyapısı) | 12 | %96,1 | %87,3 |
-| YB-05 Bağlam ve Envanter | 4 | %88,8 | %81,0 |
-| YB-18 Yapılandırma | 3 | %87,5 | — |
+| YB-18 Yapılandırma | 11 | %100 | %100 |
+| YB-05 Bağlam ve Envanter | 4 | %91,2 | %81,0 |
 | Deneme araçları (test aracı) | 2 (1 atlanan) | — | — |
 | Uygulama giriş noktası | 1 | %33,3 | — |
 
-Kapsam kapısı `rule`, `conflict`, `validation` ve `adapter` paketlerinde uygulanır; eşiğin altına
-düşerse derleme başarısız olur. Kanıt: `core/target/site/jacoco/index.html`,
+Kapsam kapısı `rule`, `conflict`, `validation`, `adapter`, `llm` ve `translation` paketlerinde
+uygulanır; eşiğin altına düşerse derleme başarısız olur. Kanıt: `core/target/site/jacoco/index.html`,
 `backend/target/site/jacoco/index.html`.
 
 **Not:** YB-05'in test sayısı (4) diğerlerine göre düşüktür; birim yalnızca kısmen
-gerçekleştirildiği için (ad çözümleme var, LLM bağlamı yok) test kümesi de kısmidir.
+gerçekleştirildiği için (ad çözümleme var, envanter yönetim arayüzü yok) test kümesi de kısmidir.
+Kapsamı, çeviri istemi envanteri okuduğu için 14.12.2026'da %88,8'den %91,2'ye çıkmıştır.
 
 ## 3. Çakışma denetleyicisi veri kümesi (YB-09)
 
@@ -84,7 +92,68 @@ Vakalardaki yanıtlar `docs/ryu-deneme-notlari.md` 6. bölümünde gerçek Ryu'd
 gözlenmeyen ama başka gerçekleştirmelerde olabilecek yanıtları sınarlar. STD'de ölçülmüş ile
 kurgulanmış vakalar birbirine karıştırılmamalıdır.
 
-## 5. Gerçek denetleyiciye karşı entegrasyon sınamaları (YB-12)
+## 5. Çeviri test kümesi (YB-07)
+
+| Ölçüt | Değer |
+|---|---|
+| Vaka | **100** (`datasets/ceviri/beklenen-v1.json`) |
+| Niyet cümlesi | **200** (vaka başına 2, `datasets/ceviri/uretilen/parti-01..04.json`) |
+| Niyet türü | 88 ekleme, 12 silme |
+| Beklenen durum | 84 `tamam`, 16 `belirsiz` |
+| Kalıp | 9 (tam engelleme 15, tek hizmete izin 20, hizmet engelleme 15, iki yönlü engelleme 6, herkese hizmet engelleme 8, ICMP engelleme 8, silme 12, belirsiz niyet 8, bilinmeyen ad 8) |
+| Cümleleri üreten model | Claude Opus 5 (`datasets/ceviri/uretilen/MODEL.txt`) |
+
+Niyet cümleleri, `datasets/tools/niyet-uretim-istemi.md` istemiyle üretilmiştir. İstem, cümleleri
+yazan modelin IntentACL'de sınanacak modelden **farklı** olmasını ister; bu koşul sağlanmıştır
+(cümleler Claude Opus 5, deney yerel Ollama modelleriyle yürütülecek).
+
+**Veri kümesinin kendi tutarlılığı her derlemede denetlenir** (`TranslationCaseFilesTest`, 7 test,
+LLM gerektirmez): 100 vakanın her biri için iki cümle bulunması, kimliklerin benzersizliği, kalıp ve
+tür dağılımı, silme vakalarında silinecek kuralın aktif kurallar arasında yer alması ve **her
+beklenen çıktının doğrulayıcıdan geçmesi**. Son madde önemlidir: beklenen çıktının kendisi şemadan
+geçmezse ölçüm sessizce bozulurdu.
+
+### Puanlama ölçütü
+
+Karşılaştırma `beklenen-v1.json` dosyasının kendi koyduğu iki kurala uyar: öncelikler **yalnızca
+göreli sıra** olarak karşılaştırılır, gerekçe ve soru metinleri karşılaştırılmaz. Buna ek olarak
+kurallar **çözülmüş** hâlleriyle kıyaslanır — adlar adreslere, hizmet adları protokol/porta çevrilir.
+Böylece modelin `https` mi `443` mü, `guest_net` mi `10.0.3.0/24` mü yazdığı değil, kuralın ağda ne
+anlama geldiği ölçülür.
+
+İki kuralı **aynı önceliğe** koymak yanlış sayılır: o durumda değerlendirme sırası belirsiz kalır ve
+"yalnızca S hizmetiyle erişim" anlamı bozulur.
+
+Puanlayıcının kendisi 14 testle ayrıca sınanmıştır (`TranslationScorerTest`, LLM gerektirmez):
+mutlak önceliklerin yok sayıldığı, hizmet adı ile port numarasının eşdeğer sayıldığı, ters sıranın ve
+ortak önceliğin yanlış sayıldığı, durum uyuşmazlıklarının ayrıldığı doğrulanmıştır. Rapordaki
+doğruluk sayısı bu araca dayandığı için aracın doğruluğu ayrıca güvence altına alınmıştır.
+
+### Yürütme
+
+Deney varsayılan derlemede **atlanır**; gerçek bir model gerektirir:
+
+```
+ollama serve
+ollama pull qwen2.5:7b-instruct
+./mvnw -pl backend -am test -Dtest=TranslationExperimentTest -Dintentacl.deney.model=qwen2.5:7b-instruct
+```
+
+Rapor `backend/target/ceviri-raporu/` altına iki dosya olarak yazılır: `ceviri-raporu.md` (özet
+çizelgeler) ve `ceviri-sonuclari.json` (her denemenin ham kaydı — SRS FR-13).
+
+**Bu deney henüz yürütülmemiştir.** Doğruluk sayısı ölçülmeden rapora yazılmamalıdır.
+
+### Ölçüme etki edebilecek açık bir değişken
+
+İstem şablonu (`v1`) Türkçedir ve ara temsilin alan adları şemadan ötürü Türkçedir; buna karşılık
+niyet cümleleri İngilizcedir (`niyet-uretim-istemi.md` böyle istemektedir). Model, Türkçe yönergeyle
+İngilizce bir isteği Türkçe alan adlarına çevirmektedir. Küçük yerel modellerde bu, başarımı
+düşürebilir. Şablonun İngilizce bir `v2` sürümü yazılıp aynı 200 cümlede karşılaştırılabilir; istem
+sürümü her denemeyle kaydedildiği için iki koşu doğrudan karşılaştırılabilir. Bu karşılaştırma
+YB-16'nın doğal bir parçasıdır. Hangisinin daha iyi olduğu **ölçülmeden** varsayılmamalıdır.
+
+## 6. Gerçek denetleyiciye karşı entegrasyon sınamaları (YB-12)
 
 10.12.2026, sanal makinede Ryu 4.34 çalışırken, 3 sınamanın 3'ü geçti:
 
@@ -96,7 +165,7 @@ kurgulanmış vakalar birbirine karıştırılmamalıdır.
 
 Çalıştırma: `.\mvnw.cmd -pl backend -am test -Dtest=RyuIntegrationTest "-Dintentacl.ryu.base-url=http://127.0.0.1:8080"`
 
-## 6. Ağ üzerinde elle yürütülen denetimler
+## 7. Ağ üzerinde elle yürütülen denetimler
 
 12.12.2026, Ryu + Mininet çalışırken. Ayrıntılı tablolar: `docs/ryu-deneme-notlari.md` 7. bölüm.
 
@@ -111,13 +180,13 @@ kurgulanmış vakalar birbirine karıştırılmamalıdır.
 7.2 ile 7.3 karşılaştırmalıdır: aynı komutlar, tek değişken kuralın ağda olup olmaması. 7.4'te
 altı hatalı senaryonun hiçbirinde denetleyiciye kural yazılmamıştır.
 
-## 7. Sanal makine gerektiren ölçümler
+## 8. Sanal makine gerektiren ölçümler
 
 5. ve 6. maddedeki ölçümler sanal makinede Ryu ve Mininet çalışırken yapılmıştır. Ortam ayrıntıları
 (sürümler, kurulum adımları, port yönlendirmesi) `docs/ryu-deneme-notlari.md` 2. bölümdedir.
 Bu ölçümler dışındaki her şey sanal makine olmadan yeniden üretilebilir.
 
-## 8. Test sırasında bulunan ve düzeltilen hatalar
+## 9. Test sırasında bulunan ve düzeltilen hatalar
 
 | # | Hata | Nerede | Durum |
 |---|---|---|---|
@@ -126,19 +195,33 @@ Bu ölçümler dışındaki her şey sanal makine olmadan yeniden üretilebilir.
 | 3 | Denetleyiciye bağlı anahtar yokken işlem sessizce başarılı sayılıyordu | YB-12 | Düzeltildi: açık hata iletisi |
 | 4 | Gereksizlik denetiminde öncelik sınırları dışlayıcı alınmıştı | YB-09 | Düzeltildi |
 | 5 | Aday–aday çiftlerinde rol sırası tutarsızdı | YB-09 | Düzeltildi |
+| 6 | `application.properties` dosyasındaki `intentacl.ryu.*` ayarları **sessizce yok sayılıyordu** | YB-18 | Düzeltildi: ayarlar tek tek okunuyor, gerileme sınaması eklendi |
 
 1–3 bağdaştırıcı yazılırken ve gerçek Ryu'ya karşı ilk koşuda bulundu; 4–5 çakışma denetleyicisinin
 veri kümesi genişletilirken bulundu. Hepsinin ardından ilgili test vakaları eklendi.
 
-## 9. Kapsam dışı — test yürütmesi yapılamayan gereksinimler
+**6. hata üzerine not.** LLM katmanının ayarları yazılırken aynı bağlama deseni kullanıldı ve
+çalışmadığı görüldü. Sebep: `Bindable.ofInstance(record)` ile bağlama yapıldığında Spring,
+değiştirilemez bir record'un final alanlarına yazamadığı için **hiçbir ayarı uygulamıyor**,
+`orElse` de varsayılanı geri veriyordu. Bağdaştırıcıda yazılı değer varsayılanla aynı olduğu için
+(`http://localhost:8080`) hata gözden kaçmıştı; farklı bir Ryu adresi yazan biri sessizce yine
+localhost'a bağlanırdı. `RyuAdapterConfigTest` bu davranışı artık gerileme sınaması olarak
+denetlemektedir. Hata, kodda bulunmuş olup SRS/SDD değişikliği gerektirmez.
+
+## 10. Kapsam dışı — test yürütmesi yapılamayan gereksinimler
 
 Bunlar STD'de **açıkça** kapsam dışı bildirilmelidir; gizlenmesi belgenin güvenilirliğini düşürür.
 
 | Konu | Sebep |
 |---|---|
-| FR-42…FR-47, YB-16 (model karşılaştırma) | Çeviri test kümesinin niyet cümleleri üretilmedi; çeviri hizmeti (YB-07) gerçekleştirilmediği için yürütme yapılamaz. 100 vakanın **beklenen çıktıları hazırdır** (`datasets/ceviri/beklenen-v1.json`) |
+| FR-42…FR-47, YB-16 (model karşılaştırma) | Veri kümesi, çeviri hizmeti ve deney koşucusu hazırdır; **deney henüz yürütülmemiştir.** Yürütme yerel bir Ollama modeli gerektirir (bkz. 5. madde). Birden çok modelin karşılaştırılması (YB-16) ayrıca yapılmadı |
+| FR-13 (maliyet kaydı) | Alan ve hesap vardır; yerel modelde birim fiyat 0 olduğu için gerçek bir maliyet sayısı ölçülmedi |
 | SW-02 (ikinci denetleyici bağdaştırıcısı) | Arayüz (SW-01) tanımlı ve Ryu ile gerçekleştirildi; ONOS gerçekleştirmesi yapılmadı |
-| YB-01, 02, 03, 04, 06, 07, 10, 11, 13, 14, 15, 16, 17 | Gerçekleştirilmedi; test tasarımı yapılabilir, yürütme yapılamaz |
+| YB-01, 02, 03, 04, 10, 11, 13, 14, 15, 16, 17 | Gerçekleştirilmedi; test tasarımı yapılabilir, yürütme yapılamaz |
+
+**14.12.2026 değişikliği:** YB-06 ve YB-07 bu listeden çıkmıştır; ikisi de gerçekleştirilmiş ve
+birim testleriyle kapsanmıştır. Kapsam dışı kalan, bu birimlerin **gerçek bir modele karşı
+yürütülmesidir**, gerçekleştirilmeleri değil.
 | YB-05'in LLM bağlamı kısmı | Gerçekleştirilmedi (ad çözümleme kısmı test edildi) |
 | NFR-SEC-* (kimlik doğrulama, yetkilendirme) | YB-03 gerçekleştirilmedi |
 | NFR-PER-* (performans) | Ölçülmedi. Eldeki tek veri: 233 çakışma vakası 25,88 ms, 34 bağdaştırıcı vakası 626,72 ms (sahte sunucuyla). Bunlar gereksinim doğrulaması değil, bilgi amaçlıdır |
