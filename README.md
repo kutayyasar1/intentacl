@@ -144,7 +144,12 @@ ollama serve
 
 `-Dintentacl.niyet` verilmezse `backend/playground/ceviri-deneme.json` dosyasındaki cümleler
 çevrilir; ağdaki kurallar ve korunan akışlar da o dosyada tanımlanır. Rapor ekrana yazılır ve
-UTF-8 kopyası `backend/target/ceviri-deneme.txt` dosyasına konur. Ayrıntı: `backend/playground/README.md`.
+UTF-8 kopyası `backend/target/ceviri-deneme.txt` dosyasına konur.
+
+Sanal makine çalışıyorsa `-Dintentacl.ryu.base-url=http://127.0.0.1:8080` eklenince aynı araç
+kuralları **gerçek ağa uygular ve ağda bırakır**; o zaman çakışma denetiminin tabanı denetleyiciden
+okunur ve engelleyici çakışma varsa ağa hiçbir kural yazılmaz (FR-22). Böylece cümleden ağa kadar
+bütün zincir tek komutta çalışır. Ayrıntı: `backend/playground/README.md`.
 
 ## Çeviri deneyini çalıştırma
 

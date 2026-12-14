@@ -289,7 +289,7 @@ public final class RyuPlayground {
     }
 
     /** IntentACL'in eklediği kuralları (öncelik ≥ 2) siler; varsayılan politikaya dokunmaz. */
-    private static void temizle(RyuFirewallAdapter adapter, StringBuilder out) {
+    static void temizle(RyuFirewallAdapter adapter, StringBuilder out) {
         List<ControllerRule> mine = adapter.listRules().stream()
                 .filter(r -> r.rule().priority() >= AclRule.MIN_PRIORITY)
                 .toList();
@@ -457,7 +457,7 @@ public final class RyuPlayground {
         return name.equals(p) || name.equals("any") ? p : name + " (" + p + ")";
     }
 
-    private static void appendControllerRules(List<ControllerRule> rules, StringBuilder out) {
+    static void appendControllerRules(List<ControllerRule> rules, StringBuilder out) {
         if (rules.isEmpty()) {
             out.append("  (ağda hiç kural yok)\n");
             return;

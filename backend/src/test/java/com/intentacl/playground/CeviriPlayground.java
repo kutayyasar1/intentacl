@@ -1,5 +1,10 @@
 package com.intentacl.playground;
 
+import com.intentacl.adapter.ControllerCallLog;
+import com.intentacl.adapter.ControllerException;
+import com.intentacl.adapter.ControllerRule;
+import com.intentacl.adapter.RyuFirewallAdapter;
+import com.intentacl.adapter.RyuProperties;
 import com.intentacl.adapter.RyuRuleMapper;
 import com.intentacl.conflict.Conflict;
 import com.intentacl.conflict.ConflictContext;
@@ -8,6 +13,7 @@ import com.intentacl.conflict.ConflictReport;
 import com.intentacl.conflict.ProtectedFlow;
 import com.intentacl.conflict.Severity;
 import com.intentacl.context.Inventory;
+import com.intentacl.context.InventoryObject;
 import com.intentacl.llm.LlmProperties;
 import com.intentacl.llm.LlmProvider;
 import com.intentacl.rule.AclRule;
@@ -42,8 +48,12 @@ import java.util.Set;
  *
  * <p>Zincir şu sırayla çalışır ve her adımın çıktısı yazdırılır: niyet cümlesi → LLM'in ham
  * çıktısı (ara temsil JSON) → şema ve anlam doğrulaması (YB-08) → adların adreslere çözülmesi
- * (YB-05) → çakışma denetimi (YB-09) → Ryu'ya gidecek istek gövdesi (YB-12). Hiçbir kural ağa
- * yazılmaz; ağa yazmak için {@link RyuPlayground} kullanılır.
+ * (YB-05) → çakışma denetimi (YB-09) → Ryu'ya gidecek istek gövdesi (YB-12).
+ *
+ * <p>Öntanımlı olarak ağa hiçbir şey yazılmaz. {@code -Dintentacl.ryu.base-url=...} verilirse
+ * kurallar <b>gerçek ağa uygulanır ve ağda bırakılır</b>; o zaman çakışma denetiminin tabanı da,
+ * silme niyetlerinde modele verilen kural listesi de dosyadan değil denetleyiciden okunur.
+ * Engelleyici çakışma varsa ağa hiçbir kural yazılmaz (FR-22).
  *
  * <p>Cümleleri {@code backend/playground/ceviri-deneme.json} dosyasına yazın, ya da tek bir cümle
  * için {@code -Dintentacl.niyet="..."} verin; o zaman dosyadaki liste yok sayılır.
@@ -61,6 +71,12 @@ public final class CeviriPlayground {
     static final String MODEL_PROPERTY = "intentacl.deney.model";
     /** Ollama adresi; verilmezse dosyadaki, o da yoksa {@code http://localhost:11434}. */
     static final String ADDRESS_PROPERTY = "intentacl.deney.adres";
+    /**
+     * Ryu adresi. <b>Verilirse kurallar gerçek ağa yazılır</b> ve ağda bırakılır; ayrıca çakışma
+     * denetiminin tabanı ile silme niyetlerinde modele verilen kural listesi dosyadan değil
+     * <b>ağdan</b> okunur. Verilmezse hiçbir şey ağa yazılmaz.
+     */
+    static final String RYU_PROPERTY = "intentacl.ryu.base-url";
 
     private static final String LINE = "=".repeat(78);
     private static final String THIN = "-".repeat(78);
@@ -91,6 +107,15 @@ public final class CeviriPlayground {
         StringBuilder out = new StringBuilder();
         try {
             runInto(file, out);
+        } catch (ControllerException e) {
+            out.append("\nDENETLEYİCİ HATASI: ").append(e.getMessage()).append('\n');
+            if (!e.reachable()) {
+                out.append("\nRyu'ya ulaşılamadı. Sırayla denetleyin:\n")
+                        .append("  1. Sanal makinede ryu-manager çalışıyor mu?\n")
+                        .append("  2. Mininet topolojisi açık ve anahtar bu denetleyiciye bağlı mı?\n")
+                        .append("  3. Windows'tan erişim için port yönlendirmesi kurulu mu?\n")
+                        .append("Ayrıntılar: docs/ryu-deneme-notlari.md bölüm 2.2 ve 5.\n");
+            }
         } catch (Exception e) {
             out.append("\nHATA: ").append(e.getMessage()).append('\n');
         }
@@ -116,6 +141,11 @@ public final class CeviriPlayground {
         }
         List<ProtectedFlow> flows = ConflictPlayground.resolveFlows(list(input, "korunan_akislar"), inventory);
 
+        String ryuUrl = System.getProperty(RYU_PROPERTY);
+        RyuFirewallAdapter adapter = ryuUrl == null || ryuUrl.isBlank() ? null
+                : new RyuFirewallAdapter(RyuProperties.DEFAULTS.withBaseUrl(ryuUrl.trim()),
+                        ControllerCallLog.slf4j());
+
         List<String> intents = intents(input);
         if (intents.isEmpty()) {
             out.append("Çevrilecek niyet cümlesi yok: dosyadaki 'niyetler' listesi boş ve -D")
@@ -134,30 +164,76 @@ public final class CeviriPlayground {
                 .append("   Sıcaklık: ").append(properties.temperature()).append('\n')
                 .append("Envanter: ").append(inventoryFile).append('\n')
                 .append("Niyet sayısı: ").append(intents.size())
-                .append("   Ağdaki kural: ").append(activeRules.size())
+                .append("   Ağdaki kural: ")
+                .append(adapter == null ? String.valueOf(activeRules.size()) : "ağdan okunacak")
                 .append("   Korunan akış: ").append(flows.size()).append('\n')
                 .append(LINE).append('\n');
 
-        if (!activeRules.isEmpty()) {
-            out.append("\nAğda duran kurallar (çakışma denetiminin karşılaştırma tabanı):\n");
-            appendRules(activeRules, out);
+        if (adapter == null) {
+            out.append("\nRyu adresi verilmedi: kurallar ağa YAZILMAZ, yalnızca gösterilir.\n")
+                    .append("Ağa yazmak için -D").append(RYU_PROPERTY).append("=http://127.0.0.1:8080 ekleyin.\n");
+            if (!activeRules.isEmpty()) {
+                out.append("\nAğda duran kurallar (dosyadan, çakışma denetiminin tabanı):\n");
+                appendRules(activeRules, out);
+            }
+        } else {
+            out.append("\n=== Denetleyici ===\n  ").append(adapter.name()).append(" @ ").append(ryuUrl)
+                    .append("\n  Kurallar GERÇEK AĞA uygulanacak ve ağda bırakılacak.\n")
+                    .append("  Çakışma denetiminin tabanı ve silme niyetlerinde modele verilen kural\n")
+                    .append("  listesi dosyadan değil denetleyiciden okunur; dosyadaki 'aktif_kurallar'\n")
+                    .append("  yok sayılır.\n");
+            ControllerRule defaultPolicy = adapter.prepare();
+            out.append("  Güvenlik duvarı modülü etkin. Varsayılan politika: ")
+                    .append(defaultPolicy.describe()).append('\n');
+            if (Boolean.TRUE.equals(input.get("once_temizle"))) {
+                out.append("\n=== Uygulamadan önce temizlik ===\n");
+                RyuPlayground.temizle(adapter, out);
+            }
+            out.append("\n=== Ağdaki kurallar (önce) ===\n");
+            RyuPlayground.appendControllerRules(adapter.listRules(), out);
         }
 
+        int applied = 0;
         int n = 1;
         for (String intent : intents) {
-            translateInto(service, intent, n++, inventory, activeIr, activeRules, flows, out);
+            applied += translateInto(service, adapter, intent, n++, inventory, activeIr, activeRules,
+                    flows, out);
+        }
+
+        if (adapter != null) {
+            out.append("\n").append(LINE).append('\n')
+                    .append("=== Ağdaki kurallar (sonra) ===\n");
+            RyuPlayground.appendControllerRules(adapter.listRules(), out);
+            if (applied == 0) {
+                out.append("\nAğa hiçbir kural yazılmadı.\n");
+            } else {
+                out.append('\n').append(applied).append(" kural ağa yazıldı ve BIRAKILDI, Mininet'te")
+                        .append(" deneyebilirsiniz.\nSilmek için bu dosyaya \"once_temizle\": true")
+                        .append(" ekleyip aracı yeniden çalıştırın, ya da\nplayground/uygulama-deneme.json")
+                        .append(" dosyasında \"islem\" alanını \"temizle\" yapıp\nRyuPlaygroundTest'i")
+                        .append(" çalıştırın.\n");
+            }
         }
     }
 
     // ------------------------------------------------------------------ tek bir niyet
 
-    private static void translateInto(TranslationService service, String intent, int number,
-                                      Inventory inventory, List<Map<String, Object>> activeIr,
-                                      List<AclRule> activeRules, List<ProtectedFlow> flows,
-                                      StringBuilder out) {
+    /** Tek bir niyeti çevirir, denetler ve ağ bağlıysa uygular. Ağa yazılan kural sayısını döndürür. */
+    private static int translateInto(TranslationService service, RyuFirewallAdapter adapter,
+                                     String intent, int number,
+                                     Inventory inventory, List<Map<String, Object>> activeIr,
+                                     List<AclRule> activeRules, List<ProtectedFlow> flows,
+                                     StringBuilder out) {
         out.append('\n').append(LINE).append('\n')
                 .append("NİYET ").append(number).append(": ").append(intent).append('\n')
                 .append(THIN).append('\n');
+
+        // Ağ bağlıysa taban her niyette yeniden okunur: bir önceki niyetin yazdığı kurallar da
+        // sonrakinin çakışma denetimine girsin.
+        if (adapter != null) {
+            activeRules = networkRules(adapter);
+            activeIr = activeRules.stream().map(r -> toIr(r, inventory)).toList();
+        }
 
         TranslationResult result = service.translate(intent, inventory, activeIr);
 
@@ -180,12 +256,12 @@ public final class CeviriPlayground {
                         .append("  Kullanıcıya sorulacak soru: ")
                         .append(result.clarificationQuestion().orElse("(soru yok)")).append('\n')
                         .append("  → Hiçbir kural üretilmediği için çakışma denetimi çalışmaz.\n");
-                return;
+                return 0;
             }
             case FAILED -> {
                 out.append("\n  SONUÇ: Çeviri başarısız.\n")
                         .append("  Neden: ").append(result.failureSummary()).append('\n');
-                return;
+                return 0;
             }
             case TRANSLATED -> { /* aşağıda sürer */ }
         }
@@ -218,12 +294,60 @@ public final class CeviriPlayground {
         out.append("\n  Çakışma denetimi (YB-09):\n");
         appendConflicts(report, out);
 
-        out.append("\n  Ryu'ya gidecek istekler (YB-12, bu araç ağa yazmaz):\n");
+        out.append("\n  Ryu'ya gidecek istekler (YB-12):\n");
         for (AclRule rule : candidates) {
             for (Map<String, Object> body : RyuRuleMapper.toRequests(rule)) {
                 out.append("    POST /firewall/rules/all  ").append(JSON.writeValueAsString(body)).append('\n');
             }
         }
+
+        if (adapter == null) {
+            out.append("\n  Ryu adresi verilmedi: bu istekler GÖNDERİLMEDİ.\n");
+            return 0;
+        }
+        if (report.hasBlocking()) {
+            out.append("\n  → Engelleyici çakışma olduğu için ağa HİÇBİR kural yazılmadı (FR-22).\n");
+            return 0;
+        }
+        out.append("\n  Ağa uygulandı:\n");
+        for (AclRule rule : candidates) {
+            List<ControllerRule> created = adapter.addRule(rule);
+            out.append("    ").append(rule.id()).append("  → denetleyici kuralı: ")
+                    .append(created.stream().map(ControllerRule::controllerId).toList()).append('\n');
+        }
+        return candidates.size();
+    }
+
+    /** Ağdan okunan kurallar; öncelik 1'deki varsayılan politika denetime katılmaz. */
+    private static List<AclRule> networkRules(RyuFirewallAdapter adapter) {
+        return adapter.listRules().stream()
+                .filter(r -> !r.rule().isDefaultPolicy())
+                .map(r -> {
+                    AclRule a = r.rule();
+                    return new AclRule(r.controllerId(), a.priority(), a.action(), a.source(),
+                            a.destination(), a.protocol(), a.destinationPort());
+                })
+                .toList();
+    }
+
+    /**
+     * Ağdan okunan kuralı ara temsile çevirir; adresler envanterdeki adlara geri çevrilir, çünkü
+     * istem modelden ad kullanmasını ister. Envanterde karşılığı olmayan adres olduğu gibi kalır.
+     */
+    private static Map<String, Object> toIr(AclRule rule, Inventory inventory) {
+        Map<String, Object> ir = new LinkedHashMap<>();
+        ir.put("oncelik", rule.priority());
+        ir.put("eylem", rule.action().irValue());
+        ir.put("kaynak", nameOf(rule.source(), inventory));
+        ir.put("hedef", nameOf(rule.destination(), inventory));
+        ir.put("protokol", rule.protocol().irValue());
+        ir.put("hedef_port", rule.protocol().hasPorts() ? rule.destinationPort().toString() : "any");
+        ir.put(IrValidator.RATIONALE, "-");
+        return ir;
+    }
+
+    private static String nameOf(IpPrefix prefix, Inventory inventory) {
+        return inventory.ownerOf(prefix).map(InventoryObject::name).orElseGet(prefix::toString);
     }
 
     // ------------------------------------------------------------------ yardımcılar
