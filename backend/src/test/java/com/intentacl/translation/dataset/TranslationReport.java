@@ -48,6 +48,16 @@ public final class TranslationReport {
         return total() == 0 ? 0.0 : 100.0 * correct() / total();
     }
 
+    /**
+     * Sağlayıcının hata döndürdüğü cümle sayısı. Modelin kendi arızasıdır (zaman aşımı, tekrar
+     * sınırı, bozuk yanıt); doğruluk oranından ayrı bildirilmelidir, çünkü modelin niyeti yanlış
+     * anlaması ile hiç yanıt verememesi farklı bulgulardır.
+     */
+    public long providerErrors() {
+        return scores.stream().filter(s -> s.result().lastAttempt().status()
+                == com.intentacl.translation.TranslationAttempt.Status.PROVIDER_ERROR).count();
+    }
+
     private Map<String, long[]> groupBy(java.util.function.Function<TranslationScorer.CaseScore, String> key) {
         Map<String, long[]> result = new TreeMap<>();
         for (TranslationScorer.CaseScore s : scores) {
@@ -130,6 +140,14 @@ public final class TranslationReport {
         sb.append("SRS FR-10: şema hatasında en fazla iki yeniden deneme.\n\n");
         appendCounts(sb, "Deneme", countBy(s -> String.valueOf(s.attempts())));
 
+        sb.append("\n## Sağlayıcı hataları\n\n");
+        sb.append("Modelin hiç yanıt veremediği cümleler (zaman aşımı, tekrar sınırı, bozuk yanıt). ");
+        sb.append("Niyeti yanlış anlamaktan ayrı bir bulgudur.\n\n");
+        sb.append("| Ölçü | Değer |\n|---|---:|\n");
+        sb.append("| Sağlayıcı hatası | ").append(providerErrors()).append(" |\n");
+        sb.append("| Oranı | ").append(String.format("%%%.1f", 100.0 * providerErrors() / total()))
+                .append(" |\n");
+
         sb.append("\n## Gecikme ve maliyet\n\n");
         sb.append("| Ölçü | Değer |\n|---|---:|\n");
         sb.append("| Ortanca gecikme | ").append(medianLatency()).append(" ms |\n");
@@ -182,6 +200,7 @@ public final class TranslationReport {
         root.put("cumle_sayisi", total());
         root.put("dogru", correct());
         root.put("dogruluk_yuzde", accuracy());
+        root.put("saglayici_hatasi", providerErrors());
         root.put("ortanca_gecikme_ms", medianLatency());
         root.put("toplam_token", totalTokens());
         root.put("tahmini_maliyet_usd", totalCost());
