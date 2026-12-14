@@ -33,7 +33,7 @@ import java.util.Objects;
 public final class PromptTemplate {
 
     /** İstem şablonunun sürümü. Şablon değişirse artırılır (SRS FR-13). */
-    public static final String VERSION = "v2";
+    public static final String VERSION = "v3";
 
     /** Kuralların önceliği bu değerden başlar; yalnızca göreli sıra anlamlıdır. */
     static final int BASE_PRIORITY = 1000;
@@ -80,26 +80,24 @@ public final class PromptTemplate {
                2. protokol "icmp" veya "any" ise hedef_port mutlaka "any" olmalıdır.
                3. Bir hizmet adı yalnızca kendi protokolüyle kullanılır: "https" ve "ssh" tcp'dir,
                   "dns" udp'dir.
-               4. "X, Y'ye yalnızca S hizmetiyle erişebilsin" isteği İKİ kural demektir:
-                  - izin: kaynak X, hedef Y, S hizmetiyle
-                  - ret:  kaynak X, hedef **yine Y**, protokol "any", hedef_port "any"
-                  İzin kuralının öncelik SAYISI, ret kuralınınkinden BÜYÜK olmalıdır.
-                  Ret kuralının hedefi "any" DEĞİLDİR. İstek X'in Y'ye erişimini sınırlar; X'in
-                  başka yerlere erişimi hakkında hiçbir şey söylemez. Hedefe "any" yazarsan X'i
-                  bütün ağdan kesersin, istenmeyen bir kısıtlama eklemiş olursun (bkz. madde 5).
-                  Örnek — "guest_net, web_server'a yalnızca https ile erişsin":
-                  {"oncelik":1100,"eylem":"izin","kaynak":"guest_net","hedef":"web_server",\
-                  "protokol":"tcp","hedef_port":"https","gerekce":"..."} ve
-                  {"oncelik":1000,"eylem":"ret","kaynak":"guest_net","hedef":"web_server",\
+               4. "X, Y'ye yalnızca S hizmetiyle erişebilsin" isteği İKİ kural demektir. İkisinin
+                  de kaynağı X, hedefi Y'dir; hedefe "any" yazma, yoksa X'i bütün ağdan kesersin.
+                  İzin kuralının önceliği DAHA BÜYÜK sayı olur, çünkü önce o değerlendirilmelidir:
+                  {"oncelik":1100,"eylem":"izin","kaynak":"X","hedef":"Y",\
+                  "protokol":"<S'nin protokolü>","hedef_port":"S","gerekce":"..."}
+                  {"oncelik":1000,"eylem":"ret","kaynak":"X","hedef":"Y",\
                   "protokol":"any","hedef_port":"any","gerekce":"..."}
+                  Önce izin kuralını, sonra ret kuralını yaz ve izin kuralına 1100, ret kuralına
+                  1000 ver. Ret kuralı daha büyük öncelik alırsa S hizmeti de engellenir ve istek
+                  karşılanmamış olur.
                5. İstekte olmayan koşul ekleme: saat kısıtı, ek ağ, ek hizmet, istisna yazma.
                6. İstekte geçen her şeyi karşıla; eksik kural bırakma.
                7. Kullanıcı mevcut bir kısıtlamanın KALDIRILMASINI istiyorsa ("engeli kaldır",
-                  "yeniden erişebilsin", "şu kuralı sil"), aktif kurallar listesinden kaldırılacak
-                  kuralı AYNEN döndür: aynı eylem, aynı kaynak, aynı hedef, aynı protokol, aynı
-                  port, aynı öncelik. Yeni bir "izin" kuralı YAZMA. Kaldırılacak kural bir "ret"
-                  kuralıysa döndüreceğin kural da "ret" olur; onu silmek erişimi zaten açar.
-                  Aktif kurallar listesinde isteğe uyan bir kural yoksa durum "belirsiz" olmalıdır.
+                  "yeniden erişebilsin", "şu kuralı sil"), aktif kurallar listesinden isteğe uyan
+                  kuralı bul ve o kuralı OLDUĞU GİBİ kopyala: eylemi, kaynağı, hedefi, protokolü,
+                  portu ve önceliği aynen aktar. Çıktın, aktif kurallar listesindeki o satırın
+                  birebir kopyası olmalıdır. Hangi kuralın silineceğini bildirmiş olursun; silme
+                  işini sistem yapar.
                8. İstek somut bir kural yazmaya yetmiyorsa kural UYDURMA: durum "belirsiz" ve bir
                   soru döndür. Kuralı ancak kaynağı, hedefi ve hizmeti istekten çıkarabiliyorsan
                   yaz. Şu gibi ifadeler tek başına kural yazmaya YETMEZ, çünkü kimin erişeceğini
