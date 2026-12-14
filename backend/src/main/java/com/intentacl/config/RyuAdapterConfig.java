@@ -4,11 +4,12 @@ import com.intentacl.adapter.ControllerAdapter;
 import com.intentacl.adapter.ControllerCallLog;
 import com.intentacl.adapter.RyuFirewallAdapter;
 import com.intentacl.adapter.RyuProperties;
-import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
+
+import java.time.Duration;
 
 /**
  * Ryu bağdaştırıcısını (YB-12) Spring bileşeni olarak sunar.
@@ -33,12 +34,23 @@ public class RyuAdapterConfig {
         return ControllerCallLog.slf4j();
     }
 
+    /**
+     * Ayarları tek tek okur. Record'lar değiştirilemez olduğu için
+     * {@code Bindable.ofInstance(record)} ile bağlama çalışmaz: Spring o durumda JavaBeanBinder'ı
+     * dener, record'un final alanlarına yazamaz ve ayarlar sessizce yok sayılır. Bu yüzden her
+     * anahtar ayrı ayrı okunup varsayılanıyla birleştirilir.
+     */
     @Bean
     public RyuProperties ryuProperties(Environment environment) {
+        Binder binder = Binder.get(environment);
         try {
-            return Binder.get(environment)
-                    .bind(PREFIX, Bindable.ofInstance(RyuProperties.DEFAULTS))
-                    .orElse(RyuProperties.DEFAULTS);
+            return new RyuProperties(
+                    binder.bind(PREFIX + ".base-url", String.class)
+                            .orElse(RyuProperties.DEFAULT_BASE_URL),
+                    binder.bind(PREFIX + ".switch-id", String.class)
+                            .orElse(RyuProperties.ALL_SWITCHES),
+                    binder.bind(PREFIX + ".timeout", Duration.class)
+                            .orElse(RyuProperties.DEFAULT_TIMEOUT));
         } catch (RuntimeException e) {
             throw new IllegalStateException(
                     PREFIX + " ayarları okunamadı: " + e.getMessage(), e);

@@ -1,0 +1,152 @@
+package com.intentacl.translation;
+
+import com.intentacl.context.Inventory;
+import com.intentacl.context.InventoryObject;
+import com.intentacl.context.InventoryObjectType;
+import com.intentacl.llm.LlmRequest;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * Çeviri istemini kurar (SDD 5.3).
+ *
+ * <p>İstem iki parçadır: davranışı anlatan sabit sistem iletisi ve her niyette değişen kullanıcı
+ * iletisi (envanter, aktif kurallar, niyet metni, varsa önceki denemenin hata özeti).
+ *
+ * <p>{@link #VERSION} her çeviri denemesiyle kaydedilir (SRS FR-13). Şablon değiştirilirse bu
+ * sürüm de artırılmalıdır; böylece deney sonuçları hangi istemle elde edildiği bilinerek
+ * karşılaştırılabilir.
+ */
+public final class PromptTemplate {
+
+    /** İstem şablonunun sürümü. Şablon değişirse artırılır (SRS FR-13). */
+    public static final String VERSION = "v1";
+
+    /** Kuralların önceliği bu değerden başlar; yalnızca göreli sıra anlamlıdır. */
+    static final int BASE_PRIORITY = 1000;
+
+    private static final ObjectMapper JSON = JsonMapper.builder().build();
+
+    private PromptTemplate() {
+    }
+
+    /**
+     * Modelin davranışını belirleyen sabit sistem iletisi.
+     *
+     * <p>Şemanın tamamı yerine kullanım için gereken kadarı anlatılır; çıktının şemaya uygunluğu
+     * zaten {@link com.intentacl.validation.IrValidator} tarafından denetlenir.
+     */
+    public static String system() {
+        return """
+               Sen bir ağ güvenliği yardımcısısın. Görevin, doğal dilde yazılmış bir ağ erişim \
+               isteğini güvenlik duvarı (ACL) kurallarına çevirmektir.
+
+               YANIT BİÇİMİ
+               Yalnızca tek bir JSON nesnesi döndür. Açıklama, giriş cümlesi, markdown kod çiti ekleme.
+
+               Niyet anlaşıldıysa:
+               {"durum":"tamam","kurallar":[{"oncelik":1000,"eylem":"ret","kaynak":"guest_net",\
+               "hedef":"db_server","protokol":"any","hedef_port":"any","gerekce":"kısa açıklama"}]}
+
+               Niyet belirsizse ya da envanterde olmayan bir ad geçiyorsa:
+               {"durum":"belirsiz","soru":"kullanıcıya sorulacak netleştirme sorusu"}
+
+               ALANLAR
+               - oncelik: tam sayı. BÜYÜK değer önce değerlendirilir. İlk kural için 1000 kullan,
+                 her ek kural için 100 artır.
+               - eylem: "izin" (trafiğe izin ver) veya "ret" (engelle).
+               - kaynak: trafiği gönderen taraf. Envanterdeki bir ad ya da "any".
+               - hedef: erişilmek istenen taraf. Envanterdeki bir ad ya da "any".
+               - protokol: "tcp", "udp", "icmp" ya da "any". Ping istekleri "icmp" demektir.
+               - hedef_port: envanterdeki bir hizmet adı (ör. "https", "ssh"), tek port ya da "any".
+               - gerekce: kuralın niyetle ilişkisini anlatan kısa Türkçe cümle.
+
+               KURALLAR
+               1. Adresleri IP ile değil, envanterdeki adlarla yaz. Envanterde olmayan bir ad
+                  uydurma; böyle bir ad geçiyorsa durum "belirsiz" olmalı.
+               2. protokol "icmp" veya "any" ise hedef_port mutlaka "any" olmalıdır.
+               3. Bir hizmet adı yalnızca kendi protokolüyle kullanılır: "https" ve "ssh" tcp'dir,
+                  "dns" udp'dir.
+               4. "X, Y'ye yalnızca S hizmetiyle erişebilsin" isteği İKİ kural demektir: S için bir
+                  "izin" kuralı ve geri kalan her şey için bir "ret" kuralı. İzin kuralının öncelik
+                  SAYISI, ret kuralınınkinden BÜYÜK olmalıdır.
+               5. İstekte olmayan koşul ekleme: saat kısıtı, ek ağ, ek hizmet, istisna yazma.
+               6. İstekte geçen her şeyi karşıla; eksik kural bırakma.
+               7. Kullanıcı mevcut bir kısıtlamanın KALDIRILMASINI istiyorsa, aktif kurallar
+                  listesinden kaldırılacak kuralı aynen (önceliğiyle birlikte) döndür.
+               8. İstek somut bir kural yazmaya yetmiyorsa (kimin, neye, hangi hizmetle erişeceği
+                  belli değilse) kural uydurma: durum "belirsiz" ve bir soru döndür.
+               """;
+    }
+
+    /**
+     * Niyete özgü kullanıcı iletisi.
+     *
+     * @param intent      kullanıcının niyet metni
+     * @param inventory   ağ envanteri; adlar ve açıklamaları isteme konur
+     * @param activeRules ağda hâlihazırda bulunan kurallar (ara temsil biçiminde); boş olabilir
+     * @param feedback    önceki denemenin hata özeti (SRS FR-10); ilk denemede boş metin
+     */
+    public static String user(String intent, Inventory inventory,
+                              List<Map<String, Object>> activeRules, String feedback) {
+        Objects.requireNonNull(intent, "intent");
+        Objects.requireNonNull(inventory, "inventory");
+        if (intent.isBlank()) {
+            throw new IllegalArgumentException("niyet metni boş olamaz");
+        }
+        StringBuilder sb = new StringBuilder();
+
+        sb.append("AĞ ENVANTERİ\n");
+        sb.append("Adresler (kaynak ve hedef olarak kullanılabilir):\n");
+        appendObjects(sb, inventory, InventoryObjectType.SUBNET);
+        appendObjects(sb, inventory, InventoryObjectType.HOST);
+        sb.append("Hizmetler (hedef_port olarak kullanılabilir):\n");
+        appendObjects(sb, inventory, InventoryObjectType.SERVICE);
+
+        List<Map<String, Object>> rules = activeRules == null ? List.of() : activeRules;
+        sb.append("\nAĞDAKİ AKTİF KURALLAR\n");
+        if (rules.isEmpty()) {
+            sb.append("(yok)\n");
+        } else {
+            sb.append(JSON.writerWithDefaultPrettyPrinter().writeValueAsString(rules)).append('\n');
+        }
+
+        sb.append("\nİSTEK\n").append(intent.strip()).append('\n');
+
+        if (feedback != null && !feedback.isBlank()) {
+            sb.append('\n').append(feedback.strip()).append('\n');
+        }
+        return sb.toString();
+    }
+
+    /** Sistem ve kullanıcı iletisini birlikte kurar. */
+    public static LlmRequest request(String intent, Inventory inventory,
+                                     List<Map<String, Object>> activeRules, String feedback) {
+        return new LlmRequest(system(), user(intent, inventory, activeRules, feedback));
+    }
+
+    private static void appendObjects(StringBuilder sb, Inventory inventory, InventoryObjectType type) {
+        boolean any = false;
+        for (InventoryObject object : inventory.objects()) {
+            if (object.type() != type) {
+                continue;
+            }
+            any = true;
+            sb.append("- ").append(object.name());
+            if (type == InventoryObjectType.SERVICE) {
+                sb.append(" (").append(object.value()).append(')');
+            }
+            if (object.description() != null && !object.description().isBlank()) {
+                sb.append(": ").append(object.description());
+            }
+            sb.append('\n');
+        }
+        if (!any) {
+            sb.append("- (yok)\n");
+        }
+    }
+}
