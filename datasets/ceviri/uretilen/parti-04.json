@@ -1,0 +1,102 @@
+[
+  {"id": "S1-004", "niyetler": [
+    "You can remove the SSH block between the lab and accounting.",
+    "Please delete the rule that denies SSH access from lab_net to the accounting department server."
+  ]},
+  {"id": "S1-005", "niyetler": [
+    "The lab should be able to use plain HTTP on the website again.",
+    "Please remove the rule that blocks HTTP access from lab_net to web_server."
+  ]},
+  {"id": "S1-006", "niyetler": [
+    "Drop the HTTP block between the office network and the website server.",
+    "Please delete the restriction that denies HTTP traffic from staff_net to web_server."
+  ]},
+  {"id": "S1-007", "niyetler": [
+    "The lab should be able to ping accounting again.",
+    "Please remove the rule that blocks ping traffic from lab_net to the accounting department server."
+  ]},
+  {"id": "S1-008", "niyetler": [
+    "Let guests ping the website server again.",
+    "Please delete the rule that denies ping from guest_net to web_server."
+  ]},
+  {"id": "S1-009", "niyetler": [
+    "Staff need their accounting access back; please lift that block.",
+    "Please remove the rule that denies all access from staff_net to the accounting department server."
+  ]},
+  {"id": "S1-010", "niyetler": [
+    "Guests should be able to ping the database server again.",
+    "Please delete the rule that blocks ping traffic from guest_net to db_server."
+  ]},
+  {"id": "S1-011", "niyetler": [
+    "That SSH restriction from the lab to accounting isn't needed any more.",
+    "Please take out the rule denying SSH access from the student lab network to accounting."
+  ]},
+  {"id": "S1-012", "niyetler": [
+    "Admins need HTTPS on the web server back.",
+    "Please remove the rule that blocks HTTPS access from mgmt_net to web_server."
+  ]},
+  {"id": "B1-001", "niyetler": [
+    "Only the right people should be able to use the main database.",
+    "Could you make sure that access to db_server is limited to the people who actually need it?"
+  ]},
+  {"id": "B1-002", "niyetler": [
+    "We should tighten up security between the offices.",
+    "I think the traffic between our office locations needs to be locked down more than it is today."
+  ]},
+  {"id": "B1-003", "niyetler": [
+    "Can you make the website server more secure?",
+    "We would like web_server to be better protected than it is at the moment."
+  ]},
+  {"id": "B1-004", "niyetler": [
+    "Please restrict access to the file server.",
+    "Access to the internal file sharing server should be more limited than it is now."
+  ]},
+  {"id": "B1-005", "niyetler": [
+    "Only the right people should be using the accounting server.",
+    "Please make sure the accounting department server is only reachable by those who should have access."
+  ]},
+  {"id": "B1-006", "niyetler": [
+    "Only the right people should have access to the mail server.",
+    "Could you limit the company e-mail server to the people who are supposed to be using it?"
+  ]},
+  {"id": "B1-007", "niyetler": [
+    "Please restrict access to the database server.",
+    "We need tighter access control on db_server than what is in place today."
+  ]},
+  {"id": "B1-008", "niyetler": [
+    "Can you clean up the firewall rules for the office network?",
+    "The rule set for staff_net has grown messy over time and should be tidied up."
+  ]},
+  {"id": "B2-001", "niyetler": [
+    "Block dev_net from reaching the website server.",
+    "Please deny all access from dev_net to web_server."
+  ]},
+  {"id": "B2-002", "niyetler": [
+    "Block vpn_users from the mail server.",
+    "Please deny all access from vpn_users to the company e-mail server."
+  ]},
+  {"id": "B2-003", "niyetler": [
+    "Block mgmt_net from reaching hr_net.",
+    "Please deny all traffic from the IT management network to hr_net."
+  ]},
+  {"id": "B2-004", "niyetler": [
+    "Block cameras from reaching the website server.",
+    "Please deny all access from cameras to web_server."
+  ]},
+  {"id": "B2-005", "niyetler": [
+    "Block hr_net from the main database.",
+    "Please deny all access from hr_net to db_server."
+  ]},
+  {"id": "B2-006", "niyetler": [
+    "Block vpn_users from the database server.",
+    "Please deny all traffic from vpn_users to db_server."
+  ]},
+  {"id": "B2-007", "niyetler": [
+    "Guests shouldn't be able to reach printer.",
+    "Please block all access from guest_net to printer."
+  ]},
+  {"id": "B2-008", "niyetler": [
+    "Block cameras from the accounting server.",
+    "Please deny all access from cameras to the accounting department server."
+  ]}
+]

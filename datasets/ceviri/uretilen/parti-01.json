@@ -1,0 +1,102 @@
+[
+  {"id": "T1-001", "niyetler": [
+    "Can you block the guest Wi-Fi from reaching the internal file server completely?",
+    "Please make sure that no traffic from guest_net is able to reach file_server at all."
+  ]},
+  {"id": "T1-002", "niyetler": [
+    "Visitors shouldn't be able to touch the main database at all.",
+    "We need every connection from the guest Wi-Fi network to db_server blocked entirely."
+  ]},
+  {"id": "T1-003", "niyetler": [
+    "Cut mgmt_net off from the company website server, please.",
+    "I would like all traffic from the IT management network to the public website server to be blocked."
+  ]},
+  {"id": "T1-004", "niyetler": [
+    "Block the admin network from the main database entirely.",
+    "Please ensure mgmt_net cannot reach db_server through any protocol or service."
+  ]},
+  {"id": "T1-005", "niyetler": [
+    "Please stop guest Wi-Fi users from reaching our website server.",
+    "All access from guest_net to web_server should be blocked completely."
+  ]},
+  {"id": "T1-006", "niyetler": [
+    "Guests must not reach the accounting server at all.",
+    "Could you block every kind of traffic from the visitor Wi-Fi to the accounting department server?"
+  ]},
+  {"id": "T1-007", "niyetler": [
+    "The student lab shouldn't be able to reach accounting.",
+    "Please block all traffic from lab_net to the accounting department server."
+  ]},
+  {"id": "T1-008", "niyetler": [
+    "Block mgmt_net from the accounting server completely.",
+    "I request that the IT management network be denied every form of access to accounting."
+  ]},
+  {"id": "T1-009", "niyetler": [
+    "The admin network should be cut off from the file server.",
+    "Please block every connection from mgmt_net to the internal file sharing server."
+  ]},
+  {"id": "T1-010", "niyetler": [
+    "Block the office network from the mail server for now.",
+    "All traffic from staff_net to the company e-mail server should be denied."
+  ]},
+  {"id": "T1-011", "niyetler": [
+    "Students shouldn't get to the file server at all.",
+    "Please block all access from the computer lab network to file_server."
+  ]},
+  {"id": "T1-012", "niyetler": [
+    "Cut the lab network off from the mail server.",
+    "Kindly block every connection from lab_net to the company e-mail server."
+  ]},
+  {"id": "T1-013", "niyetler": [
+    "Block mgmt_net from the mail server.",
+    "Please deny all traffic from the IT management network to mail_server."
+  ]},
+  {"id": "T1-014", "niyetler": [
+    "Guests shouldn't reach the mail server.",
+    "All access from the visitor Wi-Fi network to the company e-mail server must be blocked."
+  ]},
+  {"id": "T1-015", "niyetler": [
+    "Block the office network from the main database.",
+    "Please ensure staff_net has no access whatsoever to db_server."
+  ]},
+  {"id": "T2-001", "niyetler": [
+    "Guests should only be able to SSH into the website server, nothing else.",
+    "Please configure it so that guest_net can reach web_server only over SSH, with all other access blocked."
+  ]},
+  {"id": "T2-002", "niyetler": [
+    "Let guests reach the website over HTTPS only.",
+    "The guest Wi-Fi should be able to access web_server only through the secure web service, and everything else should be denied."
+  ]},
+  {"id": "T2-003", "niyetler": [
+    "Admins should only get to the database over SSH.",
+    "Please allow mgmt_net to reach db_server only via SSH and block all other traffic between them."
+  ]},
+  {"id": "T2-004", "niyetler": [
+    "Staff should only reach accounting through SSH.",
+    "Please restrict the office network's access to the accounting server to SSH only, blocking everything else."
+  ]},
+  {"id": "T2-005", "niyetler": [
+    "mgmt_net should only use SSH on the mail server.",
+    "I would like the IT management network to reach mail_server only over SSH, with all other access denied."
+  ]},
+  {"id": "T2-006", "niyetler": [
+    "Lab machines should only reach the website over HTTPS.",
+    "Please allow lab_net to access web_server only through HTTPS and deny all other connections."
+  ]},
+  {"id": "T2-007", "niyetler": [
+    "Only SSH from the lab to the web server, please.",
+    "Access from the student computer lab network to web_server should be limited to SSH, with everything else blocked."
+  ]},
+  {"id": "T2-008", "niyetler": [
+    "mgmt_net should only reach the mail server over HTTPS.",
+    "Please permit the IT management network to connect to mail_server only through the secure web service and block the rest."
+  ]},
+  {"id": "T2-009", "niyetler": [
+    "Office users should only get remote desktop on the file server.",
+    "Please allow staff_net to reach file_server only via RDP and deny every other kind of access."
+  ]},
+  {"id": "T2-010", "niyetler": [
+    "Guests should only reach accounting over HTTPS.",
+    "The visitor Wi-Fi network should be able to access the accounting server only through HTTPS, with all other traffic blocked."
+  ]}
+]

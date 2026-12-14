@@ -1,0 +1,10 @@
+Niyet cümlelerini üreten model: Claude Opus 5 (Anthropic), 14.12.2026
+
+İstem: datasets/tools/niyet-uretim-istemi.md
+Girdi: datasets/ceviri/uretim-girdisi-v1.json (4 parti, 100 vaka)
+Çıktı: parti-01.json … parti-04.json (vaka başına 2 cümle, toplam 200 cümle)
+
+Not: İstem dosyası, cümleleri üreten modelin IntentACL'de test edilecek
+modelden farklı olmasını ister. Cümleler Claude Opus 5 ile üretilmiştir;
+çeviri deneyi yerel Ollama modelleriyle (qwen2.5:7b-instruct ve benzeri)
+yürütülecektir. Dolayısıyla üretici ve sınanan model farklıdır.

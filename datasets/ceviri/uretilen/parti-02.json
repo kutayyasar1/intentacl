@@ -1,0 +1,102 @@
+[
+  {"id": "T2-011", "niyetler": [
+    "mgmt_net should only reach the website server over HTTPS.",
+    "Please allow the IT management network to access web_server only through HTTPS and block every other connection to it."
+  ]},
+  {"id": "T2-012", "niyetler": [
+    "The lab should only get to the database through SSH.",
+    "Access from lab_net to db_server should be limited to SSH, with all other traffic denied."
+  ]},
+  {"id": "T2-013", "niyetler": [
+    "Guests should only use remote desktop on the file server.",
+    "Please permit guest_net to reach file_server only via RDP and deny everything else."
+  ]},
+  {"id": "T2-014", "niyetler": [
+    "Admins should only reach accounting with remote desktop.",
+    "I would like mgmt_net to connect to the accounting department server only through RDP, with all other access blocked."
+  ]},
+  {"id": "T2-015", "niyetler": [
+    "The lab should only send mail through SMTP, nothing else on that server.",
+    "Please allow lab_net to reach mail_server only via SMTP and block all other connections to it."
+  ]},
+  {"id": "T2-016", "niyetler": [
+    "mgmt_net should only use SMTP on the mail server.",
+    "The IT management network should be able to reach the company e-mail server only through SMTP, with everything else denied."
+  ]},
+  {"id": "T2-017", "niyetler": [
+    "Lab machines should only reach the mail server over HTTPS.",
+    "Please restrict lab_net's access to mail_server to HTTPS only and block the rest."
+  ]},
+  {"id": "T2-018", "niyetler": [
+    "Guests should only get remote desktop on the database server.",
+    "Please allow the visitor Wi-Fi network to reach db_server only through RDP, denying all other access."
+  ]},
+  {"id": "T2-019", "niyetler": [
+    "Admins should only SSH into the web server.",
+    "Please permit mgmt_net to reach the public website server only over SSH and block every other kind of traffic."
+  ]},
+  {"id": "T2-020", "niyetler": [
+    "Guests should only reach the website over plain HTTP.",
+    "Please allow guest_net to access web_server only through the unencrypted web service, with all other access blocked."
+  ]},
+  {"id": "T3-001", "niyetler": [
+    "Stop staff from using SSH on the accounting server.",
+    "Please block SSH access from staff_net to the accounting department server."
+  ]},
+  {"id": "T3-002", "niyetler": [
+    "Guests shouldn't be able to use HTTPS on the website server.",
+    "Please deny secure web access from the guest Wi-Fi network to web_server."
+  ]},
+  {"id": "T3-003", "niyetler": [
+    "Block MySQL from the lab to the database.",
+    "Please block the MySQL database service for traffic coming from lab_net to db_server."
+  ]},
+  {"id": "T3-004", "niyetler": [
+    "No SSH from the lab network to the web server.",
+    "Please block SSH connections from the student computer lab network to web_server."
+  ]},
+  {"id": "T3-005", "niyetler": [
+    "Block remote desktop from mgmt_net to the database.",
+    "Please deny RDP access from the IT management network to db_server."
+  ]},
+  {"id": "T3-006", "niyetler": [
+    "Staff shouldn't SSH into the mail server.",
+    "Please block SSH traffic from staff_net to the company e-mail server."
+  ]},
+  {"id": "T3-007", "niyetler": [
+    "Block SSH from the office network to the website server.",
+    "Please deny SSH access from staff_net to web_server."
+  ]},
+  {"id": "T3-008", "niyetler": [
+    "No remote desktop from the lab to accounting.",
+    "Please block RDP connections from lab_net to the accounting department server."
+  ]},
+  {"id": "T3-009", "niyetler": [
+    "Block remote desktop from staff to the main database.",
+    "Please deny RDP access from the employee office network to db_server."
+  ]},
+  {"id": "T3-010", "niyetler": [
+    "The lab shouldn't reach the website over HTTPS.",
+    "Please block secure web access from lab_net to web_server."
+  ]},
+  {"id": "T3-011", "niyetler": [
+    "Staff shouldn't be able to send mail through SMTP.",
+    "Please block SMTP traffic from staff_net to mail_server."
+  ]},
+  {"id": "T3-012", "niyetler": [
+    "Block SMTP from the guest Wi-Fi to the mail server.",
+    "Please deny e-mail delivery traffic from guest_net to the company e-mail server."
+  ]},
+  {"id": "T3-013", "niyetler": [
+    "Guests shouldn't reach the file server over HTTPS.",
+    "Please block HTTPS access from the visitor Wi-Fi network to file_server."
+  ]},
+  {"id": "T3-014", "niyetler": [
+    "Block HTTPS from the lab to accounting.",
+    "Please deny secure web access from lab_net to the accounting department server."
+  ]},
+  {"id": "T3-015", "niyetler": [
+    "mgmt_net shouldn't use HTTPS on the file server.",
+    "Please block HTTPS connections from the IT management network to the internal file sharing server."
+  ]}
+]

@@ -54,6 +54,9 @@
 						<!-- Bağdaştırıcı test vakası dosyaları ve test raporunun yazılacağı klasör -->
 						<bagdastirici.veri.dizini>${project.basedir}/../datasets/bagdastirici</bagdastirici.veri.dizini>
 						<bagdastirici.rapor.dizini>${project.build.directory}/bagdastirici-raporu</bagdastirici.rapor.dizini>
+						<!-- Çeviri test kümesi (YB-07 deneyi) ve raporunun yazılacağı klasör -->
+						<ceviri.veri.dizini>${project.basedir}/../datasets</ceviri.veri.dizini>
+						<ceviri.rapor.dizini>${project.build.directory}/ceviri-raporu</ceviri.rapor.dizini>
 					</systemPropertyVariables>
 					<!--
 						 Çok modüllü derlemede "-Dtest=XTest" verildiğinde, o testi içermeyen modül

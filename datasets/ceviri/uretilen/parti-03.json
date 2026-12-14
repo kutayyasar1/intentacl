@@ -1,0 +1,102 @@
+[
+  {"id": "T4-001", "niyetler": [
+    "Keep the lab and the office network completely separate from each other.",
+    "Please block all traffic from lab_net to staff_net and all traffic from staff_net to lab_net."
+  ]},
+  {"id": "T4-002", "niyetler": [
+    "The guest Wi-Fi and the lab shouldn't see each other at all.",
+    "Please deny every connection from guest_net to lab_net and from lab_net to guest_net."
+  ]},
+  {"id": "T4-003", "niyetler": [
+    "Isolate the admin network and the office network from one another.",
+    "Please block all traffic from mgmt_net to staff_net and all traffic from staff_net to mgmt_net."
+  ]},
+  {"id": "T4-004", "niyetler": [
+    "Visitors and the office network should be fully cut off from each other.",
+    "Please deny every connection from guest_net to staff_net and from staff_net to guest_net."
+  ]},
+  {"id": "T4-005", "niyetler": [
+    "The guest Wi-Fi and the admin network must not reach each other.",
+    "Please block all traffic from guest_net to mgmt_net and all traffic from mgmt_net to guest_net."
+  ]},
+  {"id": "T4-006", "niyetler": [
+    "Keep the lab and the IT management network apart in both directions.",
+    "Please deny every connection from lab_net to mgmt_net and from mgmt_net to lab_net."
+  ]},
+  {"id": "T5-001", "niyetler": [
+    "Nobody should reach the mail server over HTTPS.",
+    "Please block secure web access to mail_server from every network."
+  ]},
+  {"id": "T5-002", "niyetler": [
+    "Turn off SSH on the accounting server for everyone.",
+    "Please deny SSH access to the accounting department server from all sources."
+  ]},
+  {"id": "T5-003", "niyetler": [
+    "Block HTTPS to the website server for everybody.",
+    "Please deny secure web access to web_server regardless of where the traffic comes from."
+  ]},
+  {"id": "T5-004", "niyetler": [
+    "No one should reach accounting over HTTPS.",
+    "Please block HTTPS access to the accounting department server from every network."
+  ]},
+  {"id": "T5-005", "niyetler": [
+    "Shut off MySQL on the database server for everyone.",
+    "Please deny the MySQL database service on db_server to all sources."
+  ]},
+  {"id": "T5-006", "niyetler": [
+    "Remote desktop on the accounting server should be off for everybody.",
+    "Please block RDP access to accounting from every network."
+  ]},
+  {"id": "T5-007", "niyetler": [
+    "Nobody should use remote desktop on the file server.",
+    "Please deny RDP access to the internal file sharing server from all sources."
+  ]},
+  {"id": "T5-008", "niyetler": [
+    "Block SSH to the web server for everyone.",
+    "Please deny SSH access to the public website server regardless of the source network."
+  ]},
+  {"id": "T6-001", "niyetler": [
+    "Staff shouldn't be able to ping the accounting server.",
+    "Please block ping traffic from staff_net to the accounting department server."
+  ]},
+  {"id": "T6-002", "niyetler": [
+    "Stop the lab from pinging the database.",
+    "Please deny ping from lab_net to db_server."
+  ]},
+  {"id": "T6-003", "niyetler": [
+    "The lab shouldn't be able to ping the website server.",
+    "Please block ping traffic from the student computer lab network to web_server."
+  ]},
+  {"id": "T6-004", "niyetler": [
+    "Block ping from the office network to the web server.",
+    "Please deny ping from staff_net to the public website server."
+  ]},
+  {"id": "T6-005", "niyetler": [
+    "No pinging accounting from the lab.",
+    "Please block ping traffic from lab_net to the accounting department server."
+  ]},
+  {"id": "T6-006", "niyetler": [
+    "Admins shouldn't be able to ping the database server.",
+    "Please deny ping from mgmt_net to db_server."
+  ]},
+  {"id": "T6-007", "niyetler": [
+    "Guests shouldn't be able to ping accounting.",
+    "Please block ping traffic from the visitor Wi-Fi network to the accounting department server."
+  ]},
+  {"id": "T6-008", "niyetler": [
+    "Block ping from the guest Wi-Fi to the website server.",
+    "Please deny ping from guest_net to web_server."
+  ]},
+  {"id": "S1-001", "niyetler": [
+    "You can drop the SSH block between the lab and the database now.",
+    "Please remove the rule that blocks SSH access from lab_net to db_server; that restriction is no longer needed."
+  ]},
+  {"id": "S1-002", "niyetler": [
+    "Please lift the block that stops guests from reaching the website server.",
+    "The restriction that denies all access from guest_net to web_server should be removed."
+  ]},
+  {"id": "S1-003", "niyetler": [
+    "Guests should be able to ping the mail server again.",
+    "Please remove the rule that blocks ping traffic from guest_net to mail_server."
+  ]}
+]
