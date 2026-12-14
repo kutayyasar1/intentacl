@@ -1,5 +1,6 @@
 package com.intentacl.translation.dataset;
 
+import com.intentacl.conflict.MatchSpace;
 import com.intentacl.context.Inventory;
 import com.intentacl.rule.AclRule;
 import com.intentacl.translation.TranslationResult;
@@ -7,21 +8,23 @@ import com.intentacl.validation.CandidateRule;
 import com.intentacl.validation.IrValidator;
 import com.intentacl.validation.ValidationResult;
 
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 
 /**
  * Çeviri çıktısını beklenen çıktıyla karşılaştırır.
  *
  * <p>Karşılaştırma {@code beklenen-v1.json} dosyasının kendi koyduğu iki kurala uyar:
  * <ul>
- *   <li><b>Öncelik değerleri yalnızca göreli sıra olarak karşılaştırılır.</b> Kurallar önceliğe
- *       göre azalan biçimde kuşaklara ayrılır; sayıların kendisi değil, hangi kuralın hangi
- *       kuşakta olduğu karşılaştırılır. Böylece 1100/1000 ile 3000/2000 aynı sayılır, ama iki
- *       kuralı aynı önceliğe koymak farklı sayılır (o durumda değerlendirme sırası belirsizdir).</li>
+ *   <li><b>Öncelik değerleri yalnızca göreli sıra olarak karşılaştırılır</b> ve yalnızca
+ *       <b>eşleşme alanları kesişen</b> kural çiftleri için. Sayıların kendisi karşılaştırılmaz:
+ *       1100/1000 ile 3000/2000 aynıdır. Kesişmeyen kurallarda sıra hiç karşılaştırılmaz, çünkü
+ *       anlamı yoktur: A→B ile B→A hiçbir paketle birlikte eşleşmez, hangisinin önce
+ *       değerlendirildiği ağdaki davranışı değiştirmez. Kesişen çiftlerde ise sıra anlamlıdır ve
+ *       ikisini aynı önceliğe koymak yanlıştır — o durumda değerlendirme sırası belirsiz kalır.
+ *       Kesişim ölçütü, çakışma denetleyicisinin kendi ölçütüdür
+ *       ({@link MatchSpace#intersects}, SDD 5.5); ölçüm aracı kendi tanımını uydurmaz.</li>
  *   <li><b>Gerekçe ve soru metinleri karşılaştırılmaz.</b></li>
  * </ul>
  *
@@ -97,13 +100,12 @@ public final class TranslationScorer {
                     "kural beklenirken belirsiz döndü: " + result.question(), result);
         }
 
-        List<List<String>> expected = bandsOf(resolveExpected(testCase, inventory));
-        List<List<String>> actual = bandsOf(result.rules());
-        if (expected.equals(actual)) {
+        String mismatch = compare(resolveExpected(testCase, inventory), result.rules());
+        if (mismatch == null) {
             return correct(intentId, testCase, intent, result);
         }
-        return new CaseScore(intentId, testCase.id(), testCase.pattern(), intent, Outcome.YANLIS_KURAL,
-                "beklenen " + expected + ", gelen " + actual, result);
+        return new CaseScore(intentId, testCase.id(), testCase.pattern(), intent,
+                Outcome.YANLIS_KURAL, mismatch, result);
     }
 
     private static CaseScore correct(String intentId, TranslationCase testCase, String intent,
@@ -129,21 +131,61 @@ public final class TranslationScorer {
     }
 
     /**
-     * Kuralları önceliğe göre azalan kuşaklara ayırır. Her kuşak, o öncelikteki kuralların
-     * imzalarının sıralı listesidir; böylece karşılaştırma yalnızca göreli sıraya bakar.
+     * İki kural kümesini karşılaştırır. Uyuşuyorlarsa {@code null}, uyuşmuyorlarsa farkın
+     * açıklaması döner.
+     *
+     * <p>Önce kuralların kendileri (anlamsal imzaları) çoklu küme olarak karşılaştırılır; sonra
+     * yalnızca <em>kesişen</em> çiftlerin göreli öncelik sırası denetlenir.
      */
-    static List<List<String>> bandsOf(List<CandidateRule> rules) {
-        TreeMap<Integer, List<String>> byPriority = new TreeMap<>(java.util.Comparator.reverseOrder());
-        for (CandidateRule candidate : rules) {
-            byPriority.computeIfAbsent(candidate.rule().priority(), k -> new ArrayList<>())
-                    .add(signature(candidate.rule()));
+    static String compare(List<CandidateRule> expected, List<CandidateRule> actual) {
+        List<String> expectedSignatures = signaturesOf(expected);
+        List<String> actualSignatures = signaturesOf(actual);
+        if (!expectedSignatures.equals(actualSignatures)) {
+            return "kurallar farklı: beklenen " + expectedSignatures + ", gelen " + actualSignatures;
         }
-        List<List<String>> bands = new ArrayList<>();
-        for (List<String> band : byPriority.values()) {
-            band.sort(null);
-            bands.add(List.copyOf(band));
+
+        List<AclRule> expectedRules = pairBySignature(expected);
+        List<AclRule> actualRules = pairBySignature(actual);
+        for (int i = 0; i < expectedRules.size(); i++) {
+            for (int j = i + 1; j < expectedRules.size(); j++) {
+                AclRule a = expectedRules.get(i);
+                AclRule b = expectedRules.get(j);
+                if (!MatchSpace.of(a).intersects(MatchSpace.of(b))) {
+                    continue; // kesişmiyorlar: sıra anlamsız
+                }
+                int expectedOrder = Integer.signum(a.priority() - b.priority());
+                int actualOrder = Integer.signum(
+                        actualRules.get(i).priority() - actualRules.get(j).priority());
+                if (expectedOrder != actualOrder) {
+                    return "kesişen kuralların sırası yanlış: " + signature(a) + " ile "
+                            + signature(b) + " arasında beklenen " + describeOrder(expectedOrder)
+                            + ", gelen " + describeOrder(actualOrder);
+                }
+            }
         }
-        return List.copyOf(bands);
+        return null;
+    }
+
+    private static String describeOrder(int order) {
+        return switch (order) {
+            case 1 -> "ilki önce";
+            case -1 -> "ikincisi önce";
+            default -> "aynı öncelik (sıra belirsiz)";
+        };
+    }
+
+    /** Kuralların anlamsal imzaları, karşılaştırılabilmesi için sıralanmış olarak. */
+    static List<String> signaturesOf(List<CandidateRule> rules) {
+        return rules.stream().map(c -> signature(c.rule())).sorted().toList();
+    }
+
+    /**
+     * Kuralları imzalarına göre sıralar; iki kümenin aynı sıradaki öğeleri böylece birbirine
+     * karşılık gelir ve önceliklerini çift çift karşılaştırmak anlamlı olur.
+     */
+    private static List<AclRule> pairBySignature(List<CandidateRule> rules) {
+        return rules.stream().map(CandidateRule::rule)
+                .sorted(java.util.Comparator.comparing(TranslationScorer::signature)).toList();
     }
 
     /** Bir kuralın anlamsal imzası: kimlik, öncelik ve gerekçe dışındaki her şey. */

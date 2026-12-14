@@ -143,6 +143,49 @@ class TranslationScorerTest {
                 .isEqualTo(TranslationScorer.Outcome.DOGRU);
     }
 
+    @Test
+    @DisplayName("Kesişmeyen kurallarda öncelik sırası karşılaştırılmaz: A→B ile B→A")
+    void orderIsIgnoredForDisjointRules() {
+        // İki yönlü engelleme: iki kural hiçbir paketle birlikte eşleşmez, sıra ağdaki davranışı
+        // değiştirmez. Veri kümesi ikisini aynı önceliğe koyar, istem ise "her ek kural için 100
+        // artır" der; ikisi de doğrudur ve puanlayıcı ikisini de kabul etmelidir.
+        TranslationCase twoWay = addCase("T4-900", "iki_yonlu_engelleme", List.of(
+                rule(1000, "ret", "lab_net", "staff_net", "any", "any"),
+                rule(1000, "ret", "staff_net", "lab_net", "any", "any")));
+
+        String stepped = """
+                {"durum":"tamam","kurallar":[\
+                {"oncelik":1000,"eylem":"ret","kaynak":"lab_net","hedef":"staff_net",\
+                "protokol":"any","hedef_port":"any","gerekce":"g"},\
+                {"oncelik":1100,"eylem":"ret","kaynak":"staff_net","hedef":"lab_net",\
+                "protokol":"any","hedef_port":"any","gerekce":"g"}]}""";
+        assertThat(score(twoWay, stepped).outcome()).isEqualTo(TranslationScorer.Outcome.DOGRU);
+
+        String reversed = """
+                {"durum":"tamam","kurallar":[\
+                {"oncelik":1100,"eylem":"ret","kaynak":"lab_net","hedef":"staff_net",\
+                "protokol":"any","hedef_port":"any","gerekce":"g"},\
+                {"oncelik":1000,"eylem":"ret","kaynak":"staff_net","hedef":"lab_net",\
+                "protokol":"any","hedef_port":"any","gerekce":"g"}]}""";
+        assertThat(score(twoWay, reversed).outcome()).isEqualTo(TranslationScorer.Outcome.DOGRU);
+    }
+
+    @Test
+    @DisplayName("Eksik ya da fazla kural, kesişimden bağımsız olarak yanlıştır")
+    void ruleSetItselfIsAlwaysCompared() {
+        TranslationCase twoWay = addCase("T4-901", "iki_yonlu_engelleme", List.of(
+                rule(1000, "ret", "lab_net", "staff_net", "any", "any"),
+                rule(1000, "ret", "staff_net", "lab_net", "any", "any")));
+
+        String oneDirection = """
+                {"durum":"tamam","kurallar":[{"oncelik":1000,"eylem":"ret","kaynak":"lab_net",\
+                "hedef":"staff_net","protokol":"any","hedef_port":"any","gerekce":"g"}]}""";
+
+        TranslationScorer.CaseScore score = score(twoWay, oneDirection);
+        assertThat(score.outcome()).isEqualTo(TranslationScorer.Outcome.YANLIS_KURAL);
+        assertThat(score.detail()).contains("kurallar farklı");
+    }
+
     // ------------------------------------------------------------------ yanlış sayılanlar
 
     @Test
@@ -157,7 +200,7 @@ class TranslationScorerTest {
 
         TranslationScorer.CaseScore score = score(onlyViaServiceCase(), output);
         assertThat(score.outcome()).isEqualTo(TranslationScorer.Outcome.YANLIS_KURAL);
-        assertThat(score.detail()).contains("beklenen").contains("gelen");
+        assertThat(score.detail()).contains("kesişen kuralların sırası yanlış");
     }
 
     @Test
