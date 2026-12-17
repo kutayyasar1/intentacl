@@ -24,9 +24,8 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
-/** Veritabanı deposu (YB-17): kayıtların kalıcılığı, durum geçmişi ve biçim denetimi. */
+/** Veritabanı deposu (YB-17, SQLite): kayıtların kalıcılığı, durum geçmişi, biçim ve SRS DB gereksinimleri. */
 class JdbcChangeSetRepositoryTest {
 
     // Nanosaniyeli zamanlar: JSON'daki ve sütundaki değer aynı kalmalı
@@ -75,31 +74,16 @@ class JdbcChangeSetRepositoryTest {
     }
 
     @Test
-    void recordsSurviveARestartOfTheDatabaseFile(@TempDir Path dir) {
-        String url = "jdbc:h2:file:" + dir.resolve("intentacl").toAbsolutePath();
-        // Bağlantı havuzu yok: her işlemden sonra bağlantı kapanır, H2 dosyayı kapatır
-        ChangeSet first = new JdbcChangeSetRepository(new DriverManagerDataSource(url, "sa", ""))
+    void recordsSurviveReopeningTheDatabaseFile(@TempDir Path dir) {
+        Path file = dir.resolve("intentacl.db");
+        ChangeSet first = new JdbcChangeSetRepository(TestDatabases.at(file))
                 .save(sample(ChangeSetStatus.PENDING_APPROVAL, null, List.of()));
 
-        JdbcChangeSetRepository reopened = new JdbcChangeSetRepository(new DriverManagerDataSource(url, "sa", ""));
+        JdbcChangeSetRepository reopened = new JdbcChangeSetRepository(TestDatabases.at(file));
         assertThat(reopened.find(first.id())).contains(first);
         assertThat(reopened.save(sample(ChangeSetStatus.BLOCKED, null, List.of())).id()).isEqualTo(first.id() + 1);
         assertThat(reopened.findAll()).extracting(ChangeSet::id).containsExactly(2L, 1L);
         assertThat(reopened.history(first.id())).hasSize(1);
-    }
-
-    @Test
-    void idsContinueWithoutGapsAfterACrash(@TempDir Path dir) {
-        String url = "jdbc:h2:file:" + dir.resolve("intentacl").toAbsolutePath() + ";DB_CLOSE_DELAY=-1;WRITE_DELAY=0";
-        DataSource before = new DriverManagerDataSource(url, "sa", "");
-        JdbcChangeSetRepository first = new JdbcChangeSetRepository(before);
-        first.save(sample(ChangeSetStatus.PENDING_APPROVAL, null, List.of()));
-        first.save(sample(ChangeSetStatus.PENDING_APPROVAL, null, List.of()));
-        // Süreç öldürülmüş gibi: veritabanı düzgün kapatılmadan bırakılır
-        JdbcClient.create(before).sql("SHUTDOWN IMMEDIATELY").update();
-
-        JdbcChangeSetRepository after = new JdbcChangeSetRepository(new DriverManagerDataSource(url, "sa", ""));
-        assertThat(after.save(sample(ChangeSetStatus.PENDING_APPROVAL, null, List.of())).id()).isEqualTo(3);
     }
 
     @Test
@@ -124,7 +108,7 @@ class JdbcChangeSetRepositoryTest {
 
         assertThatThrownBy(() -> repo.save(ghost)).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("#7");
         assertThat(repo.findAll()).isEmpty();
-        assertThat(repo.history(7)).isEmpty();
+        assertThat(JdbcClient.create(db).sql("SELECT COUNT(*) FROM durum_gecmisi").query(Integer.class).single()).isZero();
     }
 
     @Test
@@ -165,6 +149,7 @@ class JdbcChangeSetRepositoryTest {
 
     @Test
     void schemaIsVersionedByMigrations() {
+        // SRS DB-04
         JdbcClient jdbc = JdbcClient.create(db);
         assertThat(jdbc.sql("SELECT \"version\" FROM \"flyway_schema_history\" WHERE \"success\" AND \"version\" IS NOT NULL")
                 .query(String.class).list()).containsExactly("1");
@@ -172,26 +157,57 @@ class JdbcChangeSetRepositoryTest {
 
     @Test
     void historyRowsMustBelongToAChangeSet() {
+        // SRS DB-01
         assertThatThrownBy(() -> JdbcClient.create(db).sql("""
                         INSERT INTO durum_gecmisi (degisiklik_kumesi_id, durum, yapan, zaman, aciklama)
-                        VALUES (42, 'APPLIED', 'x', CURRENT_TIMESTAMP, 'x')""").update())
-                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+                        VALUES (42, 'APPLIED', 'x', '2026-12-17T10:00:00Z', 'x')""").update())
+                .hasMessageContaining("FOREIGN KEY");
     }
 
     @Test
-    void backupIsOneCommandAndRestoresEverything(@TempDir Path dir) {
-        // SRS DB-06; README'deki yedek alma ve geri yükleme komutlarının yaptığı iş
+    void recordsCannotBeDeletedAndHistoryCannotBeRewritten() {
+        // SRS DB-05: ret ve iptal yalnızca durum alanıyla; denetim izi değişmez
+        repo.save(sample(ChangeSetStatus.PENDING_APPROVAL, null, List.of()));
+        JdbcClient jdbc = JdbcClient.create(db);
+
+        assertThatThrownBy(() -> jdbc.sql("DELETE FROM degisiklik_kumesi WHERE id = 1").update())
+                .hasMessageContaining("silinemez");
+        assertThatThrownBy(() -> jdbc.sql("DELETE FROM durum_gecmisi").update()).hasMessageContaining("silinemez");
+        assertThatThrownBy(() -> jdbc.sql("UPDATE durum_gecmisi SET yapan = 'başkası'").update())
+                .hasMessageContaining("değiştirilemez");
+        assertThatThrownBy(() -> jdbc.sql("""
+                        INSERT OR REPLACE INTO durum_gecmisi (id, degisiklik_kumesi_id, durum, yapan, zaman, aciklama)
+                        VALUES (1, 1, 'APPLIED', 'başkası', '2026-12-17T10:00:00Z', 'x')""").update())
+                .hasMessageContaining("silinemez");
+        assertThat(repo.history(1)).singleElement().extracting(StatusEvent::actor).isEqualTo("uzman");
+    }
+
+    @Test
+    void foreignKeysMustBeSwitchedOnInTheConnection(@TempDir Path dir) {
+        String plain = "jdbc:sqlite:" + dir.resolve("x.db").toAbsolutePath().toString().replace('\\', '/');
+        assertThatThrownBy(() -> new JdbcChangeSetRepository(new org.springframework.jdbc.datasource.DriverManagerDataSource(plain)))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("foreign_keys=true");
+        String noRecursive = plain + "?foreign_keys=true";
+        assertThatThrownBy(() -> new JdbcChangeSetRepository(new org.springframework.jdbc.datasource.DriverManagerDataSource(noRecursive)))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("recursive_triggers");
+    }
+
+    @Test
+    void backupIsOneCallAndRestoresEverything(@TempDir Path dir) {
+        // SRS DB-06; POST /api/admin/backup bunu çağırır
         ChangeSet cs = repo.save(sample(ChangeSetStatus.APPLIED, new Decision(true, "onaylayan", null, T1),
                 List.of("eklendi: x")));
-        String file = dir.resolve("yedek.zip").toAbsolutePath().toString().replace('\\', '/');
-        JdbcClient.create(db).sql("SCRIPT TO '" + file + "' COMPRESSION ZIP").query().listOfRows();
+        Path copy = dir.resolve("yedek.db");
+        repo.backupTo(copy);
 
-        DataSource restored = TestDatabases.fresh();
-        JdbcClient.create(restored).sql("RUNSCRIPT FROM '" + file + "' COMPRESSION ZIP").update();
-
-        JdbcChangeSetRepository again = new JdbcChangeSetRepository(restored);
-        assertThat(again.find(cs.id())).contains(cs);
-        assertThat(again.history(cs.id())).isEqualTo(repo.history(cs.id()));
-        assertThat(again.save(sample(ChangeSetStatus.PENDING_APPROVAL, null, List.of())).id()).isEqualTo(2);
+        JdbcChangeSetRepository restored = new JdbcChangeSetRepository(TestDatabases.at(copy));
+        assertThat(restored.find(cs.id())).contains(cs);
+        assertThat(restored.history(cs.id())).isEqualTo(repo.history(cs.id()));
+        assertThat(restored.save(sample(ChangeSetStatus.PENDING_APPROVAL, null, List.of())).id()).isEqualTo(2);
+        assertThatThrownBy(() -> repo.backupTo(copy)).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("zaten var");
+        assertThat(dir.resolve("yedek.db.yaziliyor")).doesNotExist();
+        assertThatThrownBy(() -> repo.backupTo(dir.resolve("yok/yedek.db"))).isInstanceOf(RuntimeException.class);
+        assertThat(dir.resolve("yok")).doesNotExist();
     }
 }

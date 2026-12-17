@@ -36,5 +36,6 @@ datasets/ceviri/istemler/
 
 # Yerel H2 veritabanı (YB-17): değişiklik kümeleri
 backend/data/
-*.mv.db
-*.trace.db
+*.db
+*.db-wal
+*.db-shm

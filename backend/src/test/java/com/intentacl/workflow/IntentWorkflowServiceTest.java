@@ -620,6 +620,10 @@ class IntentWorkflowServiceTest {
         assertThatThrownBy(() -> service.approve(cs.id(), tooLong, null)).isInstanceOf(WorkflowException.InvalidInput.class);
         assertThatThrownBy(() -> service.reject(cs.id(), tooLong, "neden")).isInstanceOf(WorkflowException.InvalidInput.class);
         assertThat(service.get(cs.id()).status()).isEqualTo(ChangeSetStatus.PENDING_APPROVAL);
+        // Veritabanı NUL'da keser: "\0abc" uzunluk denetimini geçip kaydı bozardı
+        assertThatThrownBy(() -> service.submit("deneme", "\0uzman")).isInstanceOf(WorkflowException.InvalidInput.class)
+                .hasMessageContaining("NUL");
+        assertThatThrownBy(() -> service.submit("guest\0 web", "uzman")).isInstanceOf(WorkflowException.InvalidInput.class);
     }
 
     @Test

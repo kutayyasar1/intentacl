@@ -25,15 +25,14 @@
 			<artifactId>spring-boot-starter-webmvc</artifactId>
 		</dependency>
 
-		<!-- Kalıcılık (YB-17): değişiklik kümeleri ve durum geçmişi H2 veritabanında -->
+		<!-- Kalıcılık (YB-17): değişiklik kümeleri ve durum geçmişi SQLite veritabanında (SRS 2.4) -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-jdbc</artifactId>
 		</dependency>
 		<dependency>
-			<groupId>com.h2database</groupId>
-			<artifactId>h2</artifactId>
-			<scope>runtime</scope>
+			<groupId>org.xerial</groupId>
+			<artifactId>sqlite-jdbc</artifactId>
 		</dependency>
 		<!-- Şema göçleri (SRS DB-04): backend/src/main/resources/db/migration -->
 		<dependency>

@@ -38,6 +38,31 @@ class WorkflowConfigTest {
     }
 
     @Test
+    void sqliteDirectoryIsCreatedOnlyForSqliteFiles(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) {
+        java.nio.file.Path db = dir.resolve("a/b/intentacl.db");
+        WorkflowConfig.createSqliteDirectory("jdbc:sqlite:" + db + "?foreign_keys=true");
+        assertThat(db.getParent()).isDirectory();
+
+        WorkflowConfig.createSqliteDirectory("jdbc:sqlite::memory:");
+        WorkflowConfig.createSqliteDirectory("jdbc:sqlite:file:x.db?mode=memory");
+        java.nio.file.Path uri = dir.resolve("c/intentacl.db");
+        WorkflowConfig.createSqliteDirectory("jdbc:sqlite:file:" + uri.toString().replace('\\', '/') + "?foreign_keys=true");
+        assertThat(uri.getParent()).isDirectory();
+        java.nio.file.Path uri2 = dir.resolve("d/intentacl.db");
+        WorkflowConfig.createSqliteDirectory("jdbc:sqlite:file:///" + uri2.toString().replace('\\', '/'));
+        assertThat(uri2.getParent()).isDirectory();
+        WorkflowConfig.createSqliteDirectory("jdbc:postgresql://localhost/intentacl");
+        java.nio.file.Path underFile = dir.resolve("duz.txt");
+        try {
+            java.nio.file.Files.writeString(underFile, "x");
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        assertThatThrownBy(() -> WorkflowConfig.createSqliteDirectory("jdbc:sqlite:" + underFile.resolve("x.db")))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("klasörü");
+    }
+
+    @Test
     void storeIsTheDatabaseByDefaultAndCanBeMemory() {
         DefaultListableBeanFactory beans = new DefaultListableBeanFactory();
         beans.registerSingleton("dataSource", TestDatabases.fresh());

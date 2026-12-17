@@ -34,7 +34,7 @@ public abstract sealed class WorkflowException extends RuntimeException
     public static final class InvalidTransition extends WorkflowException {
         private static final long serialVersionUID = 1L;
 
-        InvalidTransition(String message) {
+        public InvalidTransition(String message) {
             super(message);
         }
     }

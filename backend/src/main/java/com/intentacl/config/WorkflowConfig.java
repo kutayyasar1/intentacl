@@ -8,6 +8,8 @@ import com.intentacl.translation.TranslationService;
 import com.intentacl.workflow.ChangeSetRepository;
 import com.intentacl.workflow.InMemoryChangeSetRepository;
 import com.intentacl.workflow.IntentWorkflowService;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import javax.sql.DataSource;
@@ -57,12 +59,45 @@ public class WorkflowConfig {
      */
     @Bean
     public ChangeSetRepository changeSetRepository(Environment environment, ObjectProvider<DataSource> dataSource) {
-        String store = Binder.get(environment).bind(STORE, String.class).orElse("jdbc").strip();
+        Binder binder = Binder.get(environment);
+        String store = binder.bind(STORE, String.class).orElse("jdbc").strip();
         return switch (store) {
-            case "jdbc" -> new JdbcChangeSetRepository(dataSource.getObject());
+            case "jdbc" -> {
+                binder.bind("spring.datasource.url", String.class).ifBound(WorkflowConfig::createSqliteDirectory);
+                yield new JdbcChangeSetRepository(dataSource.getObject());
+            }
             case "memory" -> new InMemoryChangeSetRepository();
             default -> throw new IllegalStateException(STORE + " ayarı \"jdbc\" ya da \"memory\" olmalı: \"" + store + "\"");
         };
+    }
+
+    /** SQLite veritabanı dosyasını oluşturur ama klasörünü oluşturmaz; ilk açılışta klasör yoksa oluşturulur. */
+    static void createSqliteDirectory(String url) {
+        if (!url.startsWith("jdbc:sqlite:")) {
+            return;
+        }
+        String file = url.substring("jdbc:sqlite:".length());
+        int query = file.indexOf('?');
+        String options = query < 0 ? "" : file.substring(query);
+        file = query < 0 ? file : file.substring(0, query);
+        if (file.startsWith("file:")) {
+            file = file.substring("file:".length());
+            if (file.startsWith("//")) {
+                file = file.substring(2);
+            }
+            if (file.matches("/[A-Za-z]:.*")) {
+                file = file.substring(1);
+            }
+        }
+        if (file.isBlank() || file.startsWith(":memory:") || options.contains("mode=memory")) {
+            return;
+        }
+        Path parent = Path.of(file).toAbsolutePath().getParent();
+        try {
+            Files.createDirectories(parent);
+        } catch (IOException e) {
+            throw new IllegalStateException("Veritabanı klasörü oluşturulamadı: " + parent, e);
+        }
     }
 
     @Bean

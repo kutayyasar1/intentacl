@@ -206,9 +206,10 @@ public class IntentWorkflowService {
             for (ChangeSet cs : interrupted) {
                 repository.save(cs.withApplyLog(List.of("KESİNTİ: IntentACL bu küme uygulanırken kapandı"))
                         .transition(ChangeSetStatus.APPLY_FAILED, INTERRUPTED_DETAIL
-                                + " Uygulama kaydındaki adımlar yapıldı; kayıttaki son adımdan sonraki adım kısmen "
-                                + "yapılmış olabilir (ör. port aralığı denetleyicide birden çok kurala bölünür), "
-                                + "sonrakiler yapılmadı. Ağ elle denetlenmeli.", now));
+                                + " Uygulama kaydındaki adımlar yapıldı. Kayıtta olmayan adımların yapılıp yapılmadığı "
+                                + "bilinmiyor: kayıttaki son adımdan sonraki adım kısmen yapılmış olabilir (ör. port "
+                                + "aralığı denetleyicide birden çok kurala bölünür), bir adım kaydedilemediyse "
+                                + "sonrakiler de yapılmış olabilir. Ağ elle denetlenmeli.", now));
             }
             return interrupted.size();
         }
@@ -519,6 +520,10 @@ public class IntentWorkflowService {
     private static String required(String value, String what) {
         if (value == null || value.isBlank()) {
             throw new WorkflowException.InvalidInput(what + " boş olamaz");
+        }
+        if (value.indexOf('\0') >= 0) {
+            // Veritabanı metni NUL karakterinde keser; uzunluk denetimi şaşar ve kayıt yarım kalırdı
+            throw new WorkflowException.InvalidInput(what + " NUL karakteri içeremez");
         }
         return value.strip();
     }

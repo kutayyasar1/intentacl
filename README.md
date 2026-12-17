@@ -28,14 +28,15 @@ Doğal dilde ifade edilen erişim niyetlerini ACL kurallarına çeviren, kuralla
 | YB-08 Şema ve Anlam Doğrulayıcı (`com.intentacl.validation`) | Tamamlandı, testli; şema: `backend/src/main/resources/schema/ara-temsil-v1.schema.json` (SDD Ek A). Silme isteklerinin (`"islem": "sil"`) ağdaki karşılığını bulur; karşılığı yoksa model yeniden denetilir |
 | YB-05 Ağ envanteri ve ad çözümleme (`com.intentacl.context`) | Tamamlandı, testli; envanter (`datasets/envanter.json`) ve korunan akışlar (`datasets/korunan-akislar.json`) dosyadan okunur, envanter çeviri istemine verilir |
 | YB-04 Niyet ve iş akışı yöneticisi (`com.intentacl.workflow`) | Tamamlandı, testli; niyet → çeviri → anahtar başına çakışma denetimi → onay kuyruğu → onayda ağ yeniden okunup denetim yinelenir → uygulama (hata hâlinde geri alma ve ağı yeniden okuyarak doğrulama). Ağa yazmadan önce `APPLYING` kaydedilir; uygulama yarıda kapanırsa açılışta fark edilir |
-| YB-17 Kalıcılık (`com.intentacl.persistence`) | Tamamlandı, testli; değişiklik kümeleri ve durum geçmişi (denetim izi) H2 veritabanında (`backend/data/`), şema Flyway göçleriyle. Uygulama yeniden başlatılınca onay bekleyen kümeler kaybolmaz |
+| YB-17 Kalıcılık (`com.intentacl.persistence`) | Tamamlandı, testli; değişiklik kümeleri ve durum geçmişi (denetim izi) SQLite veritabanında (`backend/data/intentacl.db`), şema Flyway göçleriyle, çalışırken tek çağrıyla yedek. Süreç öldürülse de onaylanmış kayıtlar kaybolmaz (ayrı JVM ile çökme testi) |
 | YB-02 REST API (`com.intentacl.api`) | Tamamlandı, testli; uç noktalar aşağıda, hatalar RFC 9457 biçiminde. Kullanıcı/rol yok (YB-03): karar verenin adı istekte yazılır |
 | YB-12 Ryu bağdaştırıcısı (`com.intentacl.adapter`) | Tamamlandı, testli; 34 vakalık test kümesi (`datasets/bagdastirici/`), her REST çağrısı kaydediliyor, kapsam ≥ %80 denetimi. gerçek Ryu'ya karşı entegrasyon testi sanal makinede geçti (10.12.2026) |
 | YB-06 LLM sağlayıcı katmanı (`com.intentacl.llm`) | Tamamlandı, testli; Ollama ve OpenAI uyumlu API ortak arayüz arkasında (SDD tasarım kararı), sağlayıcı kod değişmeden ayarla seçilir (FR-08) |
 | YB-07 Çeviri hizmeti (`com.intentacl.translation`) | Tamamlandı, testli; şema hatasında en fazla iki yeniden deneme, belirsiz niyette soru döndürür, her deneme kaydedilir (FR-13) |
 | Çeviri test kümesi (`datasets/ceviri/`) | 100 vaka / 200 niyet cümlesi. Deney yerel `qwen2.5:7b-instruct` ile yürütüldü: istem v4 ile **%73,5 doğruluk** (147/200; v2'de %68,5), hata payı ±%1,5. Sonuçlar ve çözümleme: `datasets/ceviri/sonuclar/` |
 | Ryu + Mininet ortamı | Elle doğrulandı (bkz. `docs/ryu-deneme-notlari.md`) |
-| Diğer birimler (YB-01 arayüz, YB-03 roller, YB-10 ayrı onay hizmeti, ...) | Paketler oluşturuldu, gerçekleştirilmedi. YB-10'un onay/ret işi şimdilik YB-04 içinde |
+| YB-01 Web arayüzü (`backend/src/main/resources/static/`) | İlk sürüm: niyet girişi, değişiklik kümeleri (onay kuyruğu ve ayrıntı) ve ağ ekranları. Arka uç sunar (`http://localhost:8081/`); ayrı derleme yok. Giriş ekranı, envanter düzenleme, ayarlar ve deney ekranları yok |
+| Diğer birimler (YB-03 roller, YB-10 ayrı onay hizmeti, ...) | Paketler oluşturuldu, gerçekleştirilmedi. YB-10'un onay/ret işi şimdilik YB-04 içinde |
 
 ## Derleme, test ve çalıştırma
 
@@ -75,6 +76,24 @@ Proje çok modüllüdür (`core`, `backend`); komutlar **proje kökünde** çal�
 Çakışma ciddiyetleri `backend/src/main/resources/application.properties` dosyasından değiştirilebilir
 (ör. `intentacl.conflict.severity.CORRELATION=BLOCKING`).
 
+## Web arayüzü (YB-01)
+
+Arka uç açıkken tarayıcıda `http://localhost:8081/` adresine gidin. Üst çubuktaki **Kullanıcı**
+alanına adınızı yazın (kullanıcı ve rol birimi YB-03 gelene kadar karar veren adı buradan alınır).
+
+| Ekran | Ne gösterir | SRS |
+|---|---|---|
+| Niyet | Niyet metni, örnek niyetler, envanterdeki adlar; “Çevir” sonrası önerilen kurallar ve çakışmalar. Model soru sorarsa yanıt yazılıp niyet yeniden çevrilir | UI-02, UI-05, UI-12 |
+| Değişiklik kümeleri | Durumlara göre süzülen liste: giren, tarih, en yüksek çakışma ciddiyeti. Ayrıntıda kurallar tablosu, ciddiyete göre renkli çakışmalar, “Onayla ve ağa uygula” ve gerekçeli “Reddet”, uygulama kaydı, modelin her denemesi ve ham çıktısı, durum geçmişi | UI-03, UI-04, UI-06 |
+| Ağ | Denetleyiciden o an okunan kurallar (öncelik sırasıyla, süzülebilir), envanter ve korunan akışlar | UI-07 (kısmen) |
+
+Zamanlar UTC saklanır, arayüzde İstanbul saatiyle gösterilir (SRS DB-03). Sunucudan gelen metinler
+(niyet, model çıktısı, açıklamalar) hiçbir yerde HTML olarak yorumlanmaz.
+
+Henüz yok: giriş ekranı ve roller (UI-01, YB-03), “Düzeltme iste” düğmesi, sağlayıcı/model seçimi,
+aktif kuraldan kaynak niyete bağlantı, envanter düzenleme (UI-08), denetim kaydı ekranı (UI-09),
+ayarlar ve deney ekranları (UI-10, UI-11).
+
 ## REST API ile uçtan uca kullanım (YB-02, YB-04)
 
 Arka uç **8081** portunda açılır (Ryu 8080'i kullandığı için). Ollama ve Ryu açık olmalıdır;
@@ -91,6 +110,7 @@ adresler `application.properties` dosyasındadır. Uygulama `backend/` klasörü
 | `POST /api/change-sets/{id}/reject` `{"actor": "...", "note": "gerekçe"}` | Gerekçeyle reddeder (gerekçe zorunlu) |
 | `GET /api/network/rules` | Denetleyicide duran kurallar, envanter adlarıyla |
 | `GET /api/network/inventory`, `GET /api/network/protected-flows` | Envanter ve korunan akışlar |
+| `POST /api/admin/backup` | Veritabanının tutarlı bir kopyasını `backend/data/yedekler/` altına yazar |
 
 Durumlar: `PENDING_APPROVAL` (onay bekliyor), `BLOCKED` (engelleyici çakışma; onaylanamaz, yalnızca
 reddedilir), `NEEDS_CLARIFICATION` (model soru sordu), `TRANSLATION_FAILED`, `REJECTED`, `APPLIED`,
@@ -110,49 +130,56 @@ curl -X POST http://localhost:8081/api/change-sets/1/approve -H "Content-Type: a
 
 17.12.2026'da gerçek Ryu ve Ollama'ya karşı denendi: ekleme niyeti onaylanıp ağa yazıldı, ardından
 silme niyetiyle aynı kural kaldırıldı; korunan akışı (yönetim ağından SSH) kesen bir niyet `BLOCKED`
-oldu ve onay isteği 409 ile reddedildi. Kalıcılık geldikten sonra: onay bekleyen bir küme uygulama
-kapatılıp açıldıktan sonra onaylandı ve Ryu'ya yazıldı; süreç zorla öldürüldükten sonra da kayıtlar
-duruyordu ve küme numaraları atlamadan devam etti.
+oldu ve onay isteği 409 ile reddedildi. Kalıcılık geldikten sonra: süreç iki kez zorla öldürülüp
+açıldı, onay bekleyen kümeler duruyordu; ardından onaylanıp Ryu'ya yazıldı ve silme niyetiyle
+kaldırıldı. Aynı denemeler 17.12.2026'da web arayüzünden de yapıldı.
 
 ## Kalıcılık (YB-17)
 
-Değişiklik kümeleri ve durum geçmişleri H2 veritabanında, dosya kipinde saklanır:
-`backend/data/intentacl.mv.db` (uygulamanın çalıştığı klasörün altındaki `data/`; depoya girmez).
-Tablolar ilk açılışta Flyway göçleriyle kurulur (`backend/src/main/resources/db/migration/`).
-Kayıtları sıfırlamak için uygulama kapalıyken `backend/data/` klasörünü silin. Veritabanı
-istenmiyorsa `intentacl.store=memory` ile kümeler bellekte tutulur.
+Değişiklik kümeleri ve durum geçmişleri SQLite veritabanında saklanır (SRS 2.4: geliştirme ortamında
+SQLite): `backend/data/intentacl.db` (uygulamanın çalıştığı klasörün altındaki `data/`; depoya girmez,
+klasör yoksa oluşturulur). Tablolar ilk açılışta Flyway göçleriyle kurulur
+(`backend/src/main/resources/db/migration/`). Kayıtları sıfırlamak için uygulama kapalıyken
+`backend/data/intentacl.db`, `intentacl.db-wal` ve `intentacl.db-shm` dosyalarını silin
+(`data/yedekler/` klasörüne dokunmayın). Veritabanı istenmiyorsa `intentacl.store=memory` ile kümeler
+bellekte tutulur.
 
 | Tablo | İçerik |
 |---|---|
 | `degisiklik_kumesi` | Her küme bir satır: durum, giren, zamanlar, niyet; kümenin tamamı (denemeler, kurallar, çakışmalar, karar, uygulama kaydı) `govde` sütununda JSON |
-| `durum_gecmisi` | Denetim izi: küme ilk kaydedildiğinde ve durumu her değiştiğinde bir satır; satırlar güncellenmez ve silinmez |
+| `durum_gecmisi` | Denetim izi: küme ilk kaydedildiğinde ve durumu her değiştiğinde bir satır; satırlar güncellenemez ve silinemez (tetikleyicilerle) |
 
-Yedek alma ve geri yükleme (uygulama kapalıyken, `backend/` klasöründe; H2 sürümü `pom.xml`'deki
-Spring Boot sürümüne bağlıdır, `~/.m2/repository/com/h2database/h2/` altındakini kullanın):
+**Yedek** (uygulama çalışırken, tek çağrı):
 
 ```bash
-H2=~/.m2/repository/com/h2database/h2/2.5.252/h2-2.5.252.jar
-java -cp $H2 org.h2.tools.Script    -url jdbc:h2:file:./data/intentacl -user sa -script yedek.zip -options compression zip
-# geri yükleme: önce data/intentacl.mv.db dosyasını kaldırın, sonra
-java -cp $H2 org.h2.tools.RunScript -url jdbc:h2:file:./data/intentacl -user sa -script yedek.zip -options compression zip
+curl -X POST http://localhost:8081/api/admin/backup
+# {"file":".../backend/data/yedekler/intentacl-20261217-163653-404.db","bytes":36864,"at":"..."}
 ```
 
-Ağa yazarken uygulama kapanırsa (süreç öldürülürse) küme `APPLYING` durumunda kalır; bir sonraki
-açılışta `APPLY_FAILED` yapılır ve ağın elle denetlenmesi istenir. Uygulama kaydı her adımdan sonra
-yazıldığı için hangi adımların yapıldığı kayıttadır. Bunun çalışması için H2'nin yazmaları diske hemen
-işlemesi gerekir; bağlantı adresindeki `WRITE_DELAY=0` bu yüzdendir (varsayılanda son yarım saniyenin
-yazmaları kaybolabiliyordu).
+Yedek önce `.yaziliyor` uzantılı geçici dosyaya yazılır, bitince adı verilir; yarım kalan bir yedek
+geçerli yedek adıyla görünmez. Geri yükleme: uygulamayı kapatın, `backend/data/intentacl.db` dosyasını (yanındaki `-wal` ve `-shm`
+dosyalarıyla birlikte) kaldırın, yedeği `backend/data/intentacl.db` adıyla yerine koyun.
+
+**Çökmeye dayanıklılık.** Bağlantı adresi `synchronous=FULL` ve `journal_mode=WAL` içerir: onaylanan
+her yazma diske işlenir. Ağa yazarken uygulama kapanırsa (süreç öldürülürse) küme `APPLYING`
+durumunda kalır; bir sonraki açılışta `APPLY_FAILED` yapılır ve ağın elle denetlenmesi istenir.
+Uygulama kaydı her adımdan sonra yazıldığı için hangi adımların yapıldığı kayıttadır.
+
+İlk sürüm H2 kullanıyordu; gerçek ortamda süreç birkaç kez öldürülüp yeniden açılınca onaylanmış
+kayıtlar kayboldu ve yabancı anahtar dizini tablodan ayrıştı. `CrashDurabilityTest` bu durumu
+yeniden üretir (ayrı bir JVM kayıt yazar ve `Runtime.halt` ile kendini durdurur, üç tur); SQLite
+ile geçer.
 
 SRS veritabanı gereksinimleri (Çizelge 2.24):
 
 | Kimlik | Durum |
 |---|---|
-| DB-01 yabancı anahtarlar | Karşılandı: `durum_gecmisi` → `degisiklik_kumesi` |
+| DB-01 yabancı anahtarlar | Karşılandı: `durum_gecmisi` → `degisiklik_kumesi`; SQLite'ta bağlantı başına açılır (`foreign_keys=true`), açılışta denetlenir |
 | DB-02 onay ve uygulama tek işlemde | **Bilerek farklı:** ağa yazma veritabanı işleminin içine alınamaz (denetleyici geri alınamaz). Bunun yerine her kayıt (küme + geçmiş satırı) tek işlemde yazılır, ağa yazmadan önce `APPLYING` kaydedilir ve yarıda kalan küme açılışta yakalanır |
-| DB-03 zamanlar UTC | Saklamada karşılandı (`TIMESTAMP WITH TIME ZONE`, UTC). Arayüzde yerel saate çevirme YB-01 ile gelecek |
+| DB-03 zamanlar UTC | Karşılandı: UTC ISO-8601 metin olarak saklanır; arayüz İstanbul saatiyle gösterir |
 | DB-04 göç aracı | Karşılandı: Flyway |
-| DB-05 fiziksel silme yok | Karşılandı: hiçbir kayıt silinmez; ret ve iptal durum alanıyla |
-| DB-06 tek komutla yedek | Karşılandı: yukarıdaki komutlar; `JdbcChangeSetRepositoryTest` yedekten geri dönüşü sınar |
+| DB-05 fiziksel silme yok | Karşılandı: kayıt silinmez, geçmiş değiştirilemez (veritabanı tetikleyicileri); ret ve iptal durum alanıyla |
+| DB-06 tek komutla yedek | Karşılandı: `POST /api/admin/backup` (SQLite `VACUUM INTO`, çalışırken tutarlı kopya) |
 
 SRS Çizelge 2.23'teki diğer varlıklar (kullanıcı, çeviri denemesi, aday kural, çakışma, onay)
 ayrı tablolar yerine kümenin JSON gövdesinde durur; yalnızca uygulama kaydı (`uygulama_kaydi`,
