@@ -148,3 +148,4 @@ ol.log li, ul.timeline li { margin: 3px 0; }
 .check { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; cursor: pointer; }
 input.small { width: 130px; padding: 4px 6px; }
 button.small { padding: 4px 8px; font-size: 12px; }
+.summary { margin: 4px 0 2px; }

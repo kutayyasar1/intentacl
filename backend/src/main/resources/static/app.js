@@ -565,6 +565,18 @@ function translationDetails(t) {
 
 // ------------------------------------------------------------------ ağ ekranı (UI-07)
 
+let networkFilter = ''; // "Yenile"den sonra süzgeç kaybolmasın
+
+/** Kuralı ağa koyan değişiklik kümesi; yoksa kural IntentACL dışından konmuştur. */
+function originCell(o) {
+  if (!o) return h('td', { class: 'muted small' }, 'IntentACL dışından (elle ya da başka araçla)');
+  const intent = o.intent.length > 90 ? o.intent.slice(0, 90) + '…' : o.intent;
+  return h('td', { class: 'small' },
+    h('a', { href: '#/kume/' + o.changeSetId }, 'Küme #' + o.changeSetId), ' ',
+    h('span', {}, '“' + intent + '”'),
+    h('div', { class: 'muted' }, o.submittedBy + ' girdi · ' + (o.approvedBy ? o.approvedBy + ' onayladı · ' : '') + when(o.appliedAt)));
+}
+
 async function showNetwork() {
   const [rules, inventory, flows] = await Promise.all([
     api('/network/rules').catch((e) => e), api('/network/inventory'), api('/network/protected-flows')]);
@@ -575,12 +587,16 @@ async function showNetwork() {
     rulesPanel.append(h('p', { class: 'notice bad' }, 'Denetleyiciden okunamadı: ' + rules.message));
   } else {
     const sorted = [...rules].sort((a, b) => b.priority - a.priority || a.switchId.localeCompare(b.switchId));
-    const filter = h('input', { type: 'text', id: 'rule-filter', placeholder: 'ad, adres, eylem, protokol…' });
+    const filter = h('input', { type: 'text', id: 'rule-filter', placeholder: 'ad, adres, eylem, protokol, niyet, küme…' });
+    filter.value = networkFilter;
     const tbody = h('tbody', {});
     const fill = () => {
+      networkFilter = filter.value;
       const q = filter.value.trim().toLowerCase();
       const shown = sorted.filter((r) => !q || [r.action, r.protocol, r.source.name, r.source.value, r.destination.name,
-        r.destination.value, r.port.name, r.port.value, r.controllerId].join(' ').toLowerCase().includes(q));
+        r.destination.value, r.port.name, r.port.value, r.controllerId,
+        r.origin ? '#' + r.origin.changeSetId + ' ' + r.origin.intent + ' ' + r.origin.submittedBy + ' ' + (r.origin.approvedBy || '')
+          : 'dışından elle'].join(' ').toLowerCase().includes(q));
       tbody.replaceChildren(...shown.map((r) => h('tr', {},
         h('td', { class: 'mono small' }, r.controllerId),
         h('td', { class: 'num' }, r.priority),
@@ -588,15 +604,26 @@ async function showNetwork() {
         h('td', {}, named(r.source)),
         h('td', {}, named(r.destination)),
         h('td', { class: 'mono' }, r.protocol),
-        h('td', {}, named(r.port)))));
-      if (!shown.length) tbody.append(h('tr', {}, h('td', { colspan: 7, class: 'empty' }, sorted.length ? 'Eşleşen kural yok.'
+        h('td', {}, named(r.port)),
+        originCell(r.origin))));
+      if (!shown.length) tbody.append(h('tr', {}, h('td', { colspan: 8, class: 'empty' }, sorted.length ? 'Eşleşen kural yok.'
         : 'Denetleyici kullanıcı kuralı döndürmedi. (Varsayılan politika, öncelik 1, bu listede hiç gösterilmez.)')));
     };
     filter.addEventListener('input', fill);
     fill();
-    rulesPanel.append(h('p', { class: 'muted small' }, 'Denetleyiciden şimdi okundu. Büyük öncelik önce uygulanır; varsayılan politika gösterilmez.'),
+    const switches = new Set(sorted.map((r) => r.switchId)).size;
+    const fromIntents = sorted.filter((r) => r.origin).length;
+    const denies = sorted.filter((r) => r.action === 'ret').length;
+    const refresh = h('button', { type: 'button', class: 'small' }, 'Yenile');
+    refresh.addEventListener('click', route);
+    rulesPanel.append(
+      h('p', { class: 'summary' }, h('strong', {}, sorted.length + ' kural'), ' · ' + switches + ' anahtar · '
+        + denies + ' ret, ' + (sorted.length - denies) + ' izin · ' + fromIntents + ' tanesi IntentACL değişiklik kümelerinden'
+        + (sorted.length > fromIntents ? ', ' + (sorted.length - fromIntents) + ' tanesi dışarıdan' : '')),
+      h('p', { class: 'muted small' }, 'Denetleyiciden ' + DATE.format(new Date()) + ' anında okundu. ', refresh,
+        h('br', {}), 'Büyük öncelik önce uygulanır; varsayılan politika gösterilmez. “Geldiği niyet”, kuralı ağa koyan değişiklik kümesidir.'),
       h('label', { class: 'field', for: 'rule-filter' }, h('span', {}, 'Süz'), filter),
-      h('table', {}, h('thead', {}, h('tr', {}, ['Denetleyici kimliği', 'Öncelik', 'Eylem', 'Kaynak', 'Hedef', 'Protokol', 'Port'].map((t) => h('th', {}, t)))), tbody));
+      h('table', {}, h('thead', {}, h('tr', {}, ['Denetleyici kimliği', 'Öncelik', 'Eylem', 'Kaynak', 'Hedef', 'Protokol', 'Port', 'Geldiği niyet'].map((t) => h('th', {}, t)))), tbody));
   }
 
   const invPanel = h('div', { class: 'panel' }, h('h2', { style: 'margin-top:0' }, 'Envanter'),

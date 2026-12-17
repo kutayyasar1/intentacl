@@ -106,17 +106,33 @@ public final class ApiViews {
     }
 
     /** Ağda duran bir kural. */
+    /**
+     * Ağdaki bir kural.
+     *
+     * @param origin kuralı koyan değişiklik kümesi; kural IntentACL dışından konduysa {@code null}
+     */
     public record NetworkRuleView(String controllerId, String switchId, int priority, String action, Named source,
-                                  Named destination, String protocol, Named port) {
+                                  Named destination, String protocol, Named port, RuleOriginView origin) {
 
-        static NetworkRuleView of(ControllerRule cr, Inventory inventory) {
+        static NetworkRuleView of(ControllerRule cr, Inventory inventory, ChangeSet origin) {
             AclRule r = cr.rule();
             return new NetworkRuleView(cr.controllerId(), cr.switchId(), r.priority(), r.action().irValue(),
                     new Named(NetworkSnapshot.nameOf(r.source(), inventory), r.source().toString()),
                     new Named(NetworkSnapshot.nameOf(r.destination(), inventory), r.destination().toString()),
                     r.protocol().irValue(),
                     new Named(NetworkSnapshot.portNameOf(r.protocol(), r.destinationPort(), inventory),
-                            r.destinationPort().toString()));
+                            r.destinationPort().toString()),
+                    origin == null ? null : RuleOriginView.of(origin));
+        }
+    }
+
+    /** Kuralı ağa koyan değişiklik kümesi: niyet, giren, onaylayan ve uygulanma zamanı. */
+    public record RuleOriginView(long changeSetId, String intent, String submittedBy, String approvedBy,
+                                 Instant appliedAt) {
+
+        static RuleOriginView of(ChangeSet cs) {
+            return new RuleOriginView(cs.id(), cs.intent(), cs.submittedBy(),
+                    cs.decision() == null ? null : cs.decision().actor(), cs.updatedAt());
         }
     }
 

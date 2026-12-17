@@ -340,6 +340,31 @@ public class IntentWorkflowService {
         return status == null ? repository.findAll() : repository.findByStatus(status);
     }
 
+    /**
+     * Ağdaki kuralların kaynağı: hangi değişiklik kümesi koydu. Anahtar kuralın içeriğidir
+     * ({@link RyuRuleMapper#contentKey}); denetleyici numaraları Ryu yeniden başlayınca sıfırlandığı için
+     * numaraya bakılmaz. Uygulanmış kümeler uygulanma sırasıyla izlenir: kuralı ilk ekleyen küme kaynak
+     * sayılır (sonraki bir küme aynısını istediyse kural zaten ağdaydı), bir küme kuralı silince kaynak
+     * kalkar ve yeniden ekleyen küme yeni kaynak olur. Burada olmayan bir ağ kuralı IntentACL dışından
+     * (elle ya da başka bir araçla) konmuştur.
+     */
+    public Map<String, ChangeSet> ruleOrigins() {
+        List<ChangeSet> applied = new ArrayList<>(repository.findByStatus(ChangeSetStatus.APPLIED));
+        applied.sort(java.util.Comparator.comparing(ChangeSet::updatedAt).thenComparingLong(ChangeSet::id));
+        Map<String, ChangeSet> origins = new java.util.HashMap<>();
+        for (ChangeSet cs : applied) {
+            for (PlannedChange c : cs.changes()) {
+                String key = RyuRuleMapper.contentKey(c.rule());
+                if (c.isDelete()) {
+                    origins.remove(key);
+                } else {
+                    origins.putIfAbsent(key, cs);
+                }
+            }
+        }
+        return origins;
+    }
+
     /** Ağdaki kurallar, şu an denetleyiciden okunarak. */
     public NetworkSnapshot network() {
         return NetworkSnapshot.of(controller.listRules());

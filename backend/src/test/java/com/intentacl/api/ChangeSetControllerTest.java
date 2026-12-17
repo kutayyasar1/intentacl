@@ -2,6 +2,7 @@ package com.intentacl.api;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -199,6 +200,13 @@ class ChangeSetControllerTest {
         postJson("/api/change-sets/2/revise", "{}").andExpect(status().isBadRequest());
         mvc.perform(post("/api/change-sets/2/approve").principal(new UsernamePasswordAuthenticationToken("uzman", null,
                 List.of()))).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APPLIED"));
+        // Ağ ekranı kuralın hangi kümeden geldiğini gösterir
+        mvc.perform(get("/api/network/rules")).andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].origin.changeSetId").value(2))
+                .andExpect(jsonPath("$[0].origin.submittedBy").value("ayse"))
+                .andExpect(jsonPath("$[0].origin.approvedBy").value("uzman"))
+                .andExpect(jsonPath("$[0].origin.intent").isNotEmpty())
+                .andExpect(jsonPath("$[0].origin.appliedAt").isNotEmpty());
     }
 
     @Test
@@ -249,7 +257,8 @@ class ChangeSetControllerTest {
                 .andExpect(jsonPath("$[0].source.name").value("guest_net"))
                 .andExpect(jsonPath("$[0].destination.name").value("web_server"))
                 .andExpect(jsonPath("$[0].port.name").value("https"))
-                .andExpect(jsonPath("$[0].port.value").value("443"));
+                .andExpect(jsonPath("$[0].port.value").value("443"))
+                .andExpect(jsonPath("$[0].origin").value(nullValue())); // IntentACL dışından konmuş
         mvc.perform(get("/api/network/inventory")).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name").value("guest_net"))
                 .andExpect(jsonPath("$[0].type").value("alt_ag"));

@@ -13,7 +13,7 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 
 | Ölçüt | Değer |
 |---|---|
-| Toplam otomatik test | **647** |
+| Toplam otomatik test | **649** |
 | Kalan (başarısız) | **0** |
 | Atlanan | 6 (sanal makine ya da gerçek LLM gerektirdiği için atlanan sınamalar) |
 | Dosya tabanlı test vakası | **267** (233 çakışma + 34 bağdaştırıcı) |
@@ -23,10 +23,10 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 | Kapsam eşiği | %80 satır ve dal, `verify` aşamasında **zorunlu** (SRS NFR-MNT-05) |
 
 **Sayım notu:** Dosya tabanlı 267 vaka ve 3 entegrasyon sınaması, JUnit dinamik testleri olarak
-647 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Çeviri test kümesinin 200 cümlesi
-647'nin **dışındadır**: yürütmesi gerçek bir LLM gerektirdiği için varsayılan derlemede atlanır
+649 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Çeviri test kümesinin 200 cümlesi
+649'un **dışındadır**: yürütmesi gerçek bir LLM gerektirdiği için varsayılan derlemede atlanır
 (bkz. 5. madde). Otomatik sayımın dışında kalan diğer şey elle yürütülen 20 ağ denetimidir —
-LLM gerektirmeyen ayrı denetim toplamı **667**'dir.
+LLM gerektirmeyen ayrı denetim toplamı **669**'dur.
 
 ## 2. Birim bazında test sayısı ve kapsam
 
@@ -39,9 +39,9 @@ LLM gerektirmeyen ayrı denetim toplamı **667**'dir.
 | Çeviri test kümesi ve puanlayıcı (test aracı) | 27 (1 atlanan) | — | — |
 | YB-08 Şema ve Anlam Doğrulayıcı | 37 | %98,1 | %86,8 |
 | Kural modeli (YB-09/YB-12 altyapısı) | 12 | %96,1 | %88,2 |
-| YB-04 Niyet ve İş Akışı Yöneticisi (düzeltme iste ve görevler ayrılığı dahil) | 43 | %99,1 | %95,0 |
-| YB-17 Kalıcılık | 55 (13 küme deposu + 3 kullanıcı deposu + 1 çökme + 38 iş akışı senaryosu veritabanıyla) | %96,2 | %83,3 |
-| YB-02 REST API | 9 (7 küme/ağ + 2 yedek) | %98,9 | %90,0 |
+| YB-04 Niyet ve İş Akışı Yöneticisi (düzeltme iste, görevler ayrılığı ve kuralların kaynağı dahil) | 44 | %99,1 | %95,1 |
+| YB-17 Kalıcılık | 56 (13 küme deposu + 3 kullanıcı deposu + 1 çökme + 39 iş akışı senaryosu veritabanıyla) | %96,2 | %83,3 |
+| YB-02 REST API | 9 (7 küme/ağ + 2 yedek) | %98,9 | %88,2 |
 | YB-03 Kimlik Doğrulama ve Yetkilendirme | 13 (6 kullanıcı hizmeti + 7 uçtan uca güvenlik) | %100 | %93,9 |
 | YB-18 Yapılandırma (güvenlik yapılandırması dahil) | 16 | %97,8 | %82,0 |
 | YB-05 Bağlam ve Envanter | 7 | %96,6 | %86,4 |
@@ -300,6 +300,8 @@ yürütülmüş kabul denemeleridir.
 | 13 | İki rolü olan kullanıcı (`ikisi`) iki kuralı kaldıran silme niyetini girdi ve kendisi onaylamaya çalıştı | Arayüzde onay düğmesi yerine görevler ayrılığı uyarısı; API'den denemesi 403 |
 | 14 | Başka bir uzman onayladı | İki kural silindi; Ryu'da yalnızca varsayılan kural kaldı |
 | 15 | Yönetici rolüyle Kullanıcılar ekranı açıldı; çıkış yapıldı | Roller, durum, parola belirleme görünür; çıkıştan sonra giriş ekranı, API 401 |
+| 16 | (Ağ ekranı) “Block all traffic from the guest network to the database server.” onaylandı; ayrıca Ryu'ya `curl` ile elle bir kural eklendi | Özet “2 kural · 1 anahtar · 1 tanesi IntentACL değişiklik kümelerinden, 1 tanesi dışarıdan”; uygulamanın kuralında “Küme #1”, niyet metni, giren (ayse) ve onaylayan (uzman); elle eklenende “IntentACL dışından”. Süzgeç “Yenile”den sonra korunur |
+| 17 | Elle eklenen kural silindi; uygulamanın kuralı silme niyetiyle kaldırıldı | Ağ ekranı boş; Ryu'da yalnızca varsayılan kural |
 
 7.2 ile 7.3 karşılaştırmalıdır: aynı komutlar, tek değişken kuralın ağda olup olmaması. 7.4'te
 altı hatalı senaryonun hiçbirinde denetleyiciye kural yazılmamıştır.

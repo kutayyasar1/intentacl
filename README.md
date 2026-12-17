@@ -71,7 +71,7 @@ Proje çok modüllüdür (`core`, `backend`); komutlar **proje kökünde** çal�
 - Bağdaştırıcı test raporu: `backend/target/bagdastirici-raporu/rapor.md` ve `rapor.json`
 - Kod kapsamı (SRS NFR-MNT-05): `core/target/site/jacoco/index.html` ve
   `backend/target/site/jacoco/index.html`. `verify`, core'da `rule` ve `conflict`, backend'de
-  `adapter`, `validation`, `llm`, `translation`, `context`, `workflow`, `api` ve `persistence` paketlerinde satır
+  `adapter`, `validation`, `llm`, `translation`, `context`, `workflow`, `api`, `persistence` ve `auth` paketlerinde satır
   veya dal kapsamı %80'in altına düşerse başarısız olur.
 
 Çakışma ciddiyetleri `backend/src/main/resources/application.properties` dosyasından değiştirilebilir
@@ -87,7 +87,7 @@ için aşağıdaki “Kullanıcılar ve roller” bölümüne bakın). Ekranlar 
 | Oturum aç | Kullanıcı adı ve parola; üst çubukta kullanıcı, rolleri, parola değiştirme ve çıkış | UI-01 |
 | Niyet | Niyet metni, örnek niyetler, envanterdeki adlar; “Çevir” sonrası önerilen kurallar ve çakışmalar. Model soru sorarsa yanıt yazılıp niyet yeniden çevrilir | UI-02, UI-05, UI-12 |
 | Değişiklik kümeleri | Durumlara göre süzülen liste: giren, tarih, en yüksek çakışma ciddiyeti. Ayrıntıda kurallar tablosu, ciddiyete göre renkli çakışmalar, “Onayla ve ağa uygula”, gerekçeli “Reddet” ve “Düzeltme iste” (yalnızca Ağ Uzmanı), uygulama kaydı, modelin her denemesi ve ham çıktısı, durum geçmişi, düzeltilen kümeler arasında bağlantı | UI-03, UI-04, UI-06 |
-| Ağ | Denetleyiciden o an okunan kurallar (öncelik sırasıyla, süzülebilir), envanter ve korunan akışlar | UI-07 (kısmen) |
+| Ağ | Denetleyiciden o an okunan kurallar (öncelik sırasıyla, süzülebilir, “Yenile” düğmesiyle), özet (kural, anahtar, ret/izin sayısı) ve her kuralın **geldiği niyet**: kuralı ağa koyan değişiklik kümesine bağlantı, niyet metni, giren, onaylayan ve uygulanma zamanı. IntentACL dışından konan kurallar ayrıca belirtilir. Altta envanter ve korunan akışlar | UI-07 (kısmen) |
 | Kullanıcılar (yalnızca Yönetici) | Kullanıcı oluşturma, rol atama, devre dışı bırakma, parola belirleme; veritabanı yedeği | FR-49 |
 
 Zamanlar UTC saklanır, arayüzde İstanbul saatiyle gösterilir (SRS DB-03). Sunucudan gelen metinler
@@ -99,7 +99,11 @@ verilir ve niyet yeniden çevrilir. Yeni bir küme oluşur (niyeti giren aynı k
 istendi” (`REVISED`) olur ve iki küme birbirine bağlanır. Model gerekçeyi dikkate almazsa uzman yine
 reddedebilir ya da yeniden düzeltme isteyebilir.
 
-Henüz yok: sağlayıcı/model seçimi, aktif kuraldan kaynak niyete bağlantı, envanter düzenleme (UI-08),
+Kuralın geldiği niyet, denetleyici numarasına göre değil içeriğe göre bulunur (Ryu yeniden başlayınca
+numaralar sıfırlanır): uygulanmış kümeler uygulanma sırasıyla izlenir, kuralı ilk ekleyen küme kaynak
+sayılır, bir küme kuralı silince bağlantı kalkar ve yeniden ekleyen küme yeni kaynak olur.
+
+Henüz yok: sağlayıcı/model seçimi, envanter düzenleme (UI-08),
 denetim kaydı ekranı (UI-09), ayarlar ve deney ekranları (UI-10, UI-11).
 
 ## Kullanıcılar ve roller (YB-03)
@@ -147,7 +151,7 @@ adresler `application.properties` dosyasındadır. Uygulama `backend/` klasörü
 | `POST /api/change-sets/{id}/approve` `{"note": "..."}` (gövde isteğe bağlı) | **Ağ Uzmanı.** Ağı yeniden okur, denetimi yineler, ağa uygular |
 | `POST /api/change-sets/{id}/reject` `{"note": "gerekçe"}` | **Ağ Uzmanı.** Gerekçeyle reddeder (gerekçe zorunlu) |
 | `POST /api/change-sets/{id}/revise` `{"note": "gerekçe"}` | **Ağ Uzmanı.** Düzeltme ister: gerekçe modele verilir, niyet yeniden çevrilir, yeni küme döner (201) |
-| `GET /api/network/rules` | Denetleyicide duran kurallar, envanter adlarıyla |
+| `GET /api/network/rules` | Denetleyicide duran kurallar, envanter adlarıyla; her birinin `origin` alanı kuralı koyan küme (IntentACL dışından konduysa `null`) |
 | `GET /api/network/inventory`, `GET /api/network/protected-flows` | Envanter ve korunan akışlar |
 | `POST /api/admin/backup` | **Yönetici.** Veritabanının tutarlı bir kopyasını `backend/data/yedekler/` altına yazar |
 | `GET /api/users`, `POST /api/users` `{"username", "password", "roles": [...]}` | **Yönetici.** Kullanıcılar; yeni kullanıcı (201) |

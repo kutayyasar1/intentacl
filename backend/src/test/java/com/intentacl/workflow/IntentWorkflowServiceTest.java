@@ -74,6 +74,33 @@ class IntentWorkflowServiceTest {
         return service.submit("deneme niyeti", "uzman");
     }
 
+    // ------------------------------------------------------------------ ağdaki kuralların kaynağı
+
+    @Test
+    void ruleOriginsFollowAddsAndDeletesInTheOrderTheyWereApplied() {
+        String key = com.intentacl.adapter.RyuRuleMapper.contentKey(GUEST_WEB_ICMP);
+        controller.seed(MGMT_WEB_SSH); // IntentACL dışından konmuş kural
+        ChangeSet rejected = submit(ir(rule(1000, "ret", "guest_net", "web_server", "icmp", "any")));
+        service.reject(rejected.id(), "uzman", "gerek yok");
+        assertThat(service.ruleOrigins()).isEmpty();
+
+        ChangeSet added = service.approve(submit(ir(rule(1000, "ret", "guest_net", "web_server", "icmp", "any"))).id(),
+                "uzman", null);
+        assertThat(added.status()).isEqualTo(ChangeSetStatus.APPLIED);
+        assertThat(service.ruleOrigins()).containsOnlyKeys(key);
+        assertThat(service.ruleOrigins().get(key).id()).isEqualTo(added.id());
+        assertThat(service.ruleOrigins()).doesNotContainKey(com.intentacl.adapter.RyuRuleMapper.contentKey(MGMT_WEB_SSH));
+
+        ChangeSet deleted = service.approve(
+                submit(ir(rule(1000, "ret", "guest_net", "web_server", "icmp", "any", "sil"))).id(), "uzman", null);
+        assertThat(deleted.status()).isEqualTo(ChangeSetStatus.APPLIED);
+        assertThat(service.ruleOrigins()).isEmpty();
+
+        ChangeSet again = service.approve(submit(ir(rule(1000, "ret", "guest_net", "web_server", "icmp", "any"))).id(),
+                "uzman", null);
+        assertThat(service.ruleOrigins().get(key).id()).isEqualTo(again.id());
+    }
+
     // ------------------------------------------------------------------ düzeltme isteği ve görevler ayrılığı
 
     @Test
