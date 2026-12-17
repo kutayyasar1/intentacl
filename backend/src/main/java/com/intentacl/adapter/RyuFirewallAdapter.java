@@ -180,12 +180,18 @@ public class RyuFirewallAdapter implements ControllerAdapter {
 
     @Override
     public List<ControllerRule> addRule(AclRule rule) {
+        return addRule(rule, properties.switchId());
+    }
+
+    @Override
+    public List<ControllerRule> addRule(AclRule rule, String switchId) {
         Objects.requireNonNull(rule, "rule");
+        Objects.requireNonNull(switchId, "switchId");
         List<Map<String, Object>> bodies = RyuRuleMapper.toRequests(rule);
         List<ControllerRule> added = new ArrayList<>();
         for (Map<String, Object> body : bodies) {
             try {
-                added.addAll(postRule(rule, body));
+                added.addAll(postRule(rule, body, switchId));
             } catch (ControllerException e) {
                 // Aynı ara temsil kuralından bu isteğe kadar eklenenler yarım kalmasın
                 // (SRS FR-33); geri alıp hatayı yukarı veriyoruz.
@@ -196,8 +202,7 @@ public class RyuFirewallAdapter implements ControllerAdapter {
         return List.copyOf(added);
     }
 
-    private List<ControllerRule> postRule(AclRule rule, Map<String, Object> body) {
-        String switchId = properties.switchId();
+    private List<ControllerRule> postRule(AclRule rule, Map<String, Object> body, String switchId) {
         Response response = send("POST", RULES_PATH + switchId, body, switchId);
         if (response.body() == null) {
             // HTTP 200 dışı yanıt ya da okunamayan gövde: hiçbir anahtara kural eklenmedi.

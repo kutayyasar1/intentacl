@@ -1,0 +1,71 @@
+package com.intentacl.api;
+
+import com.intentacl.adapter.ControllerException;
+import com.intentacl.workflow.WorkflowException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+/**
+ * Standart hata biçimi (RFC 9457 "problem details"): {@code type}, {@code title}, {@code status},
+ * {@code detail}. Çerçevenin kendi hataları (bozuk JSON, eksik gövde, yanlış yöntem) da aynı
+ * biçimde döner.
+ */
+@RestControllerAdvice
+public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+    @ExceptionHandler(WorkflowException.NotFound.class)
+    ProblemDetail notFound(WorkflowException e) {
+        return problem(HttpStatus.NOT_FOUND, "Bulunamadı", e.getMessage());
+    }
+
+    @ExceptionHandler(WorkflowException.InvalidInput.class)
+    ProblemDetail invalidInput(WorkflowException e) {
+        return problem(HttpStatus.BAD_REQUEST, "Geçersiz istek", e.getMessage());
+    }
+
+    @ExceptionHandler(WorkflowException.InvalidTransition.class)
+    ProblemDetail invalidTransition(WorkflowException e) {
+        return problem(HttpStatus.CONFLICT, "Bu durumda yapılamaz", e.getMessage());
+    }
+
+    /**
+     * Denetleyici hatası. Ulaşılamıyorsa 503 (geçici), ulaşılıp hata döndüyse 502. Ağın durumu
+     * bilinmeden çakışma denetimi yapılamayacağı için istek reddedilir.
+     */
+    @ExceptionHandler(ControllerException.class)
+    ProblemDetail controller(ControllerException e) {
+        LOG.warn("Denetleyici hatası: {}", e.getMessage());
+        return e.reachable()
+                ? problem(HttpStatus.BAD_GATEWAY, "Denetleyici hatası", e.getMessage())
+                : problem(HttpStatus.SERVICE_UNAVAILABLE, "Denetleyiciye ulaşılamadı",
+                        e.getMessage() + ". Ağın güncel durumu okunamadan çakışma denetimi yapılamaz.");
+    }
+
+    /** Bozuk ya da UTF-8 olmayan JSON gövdesi: çerçevenin İngilizce iletisi yerine ne yapılacağını söyler. */
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException ex,
+                                                                  HttpHeaders headers, HttpStatusCode status,
+                                                                  WebRequest request) {
+        ProblemDetail p = problem(HttpStatus.BAD_REQUEST, "Geçersiz istek",
+                "İstek gövdesi okunamadı: UTF-8 kodlu geçerli bir JSON nesnesi olmalı.");
+        return handleExceptionInternal(ex, p, headers, HttpStatus.BAD_REQUEST, request);
+    }
+
+    private static ProblemDetail problem(HttpStatus status, String title, String detail) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(status, detail);
+        p.setTitle(title);
+        return p;
+    }
+}

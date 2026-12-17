@@ -101,6 +101,11 @@
 									<includes>
 										<include>com.intentacl.adapter</include>
 										<include>com.intentacl.validation</include>
+										<include>com.intentacl.llm</include>
+										<include>com.intentacl.translation</include>
+										<include>com.intentacl.context</include>
+										<include>com.intentacl.workflow</include>
+										<include>com.intentacl.api</include>
 									</includes>
 									<limits>
 										<limit>

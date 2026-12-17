@@ -45,6 +45,13 @@ public interface ControllerAdapter {
      */
     List<ControllerRule> addRule(AclRule rule);
 
+    /**
+     * Kuralı yalnızca verilen anahtara ekler. Geri almada silinen bir kuralı yalnızca silindiği
+     * anahtara geri koymak için kullanılır; {@link #addRule(AclRule)} ise yapılandırılmış anahtar
+     * kümesine (çoğunlukla "all") yazar.
+     */
+    List<ControllerRule> addRule(AclRule rule, String switchId);
+
     /** Tek bir denetleyici kuralını siler. */
     void deleteRule(ControllerRule rule);
 

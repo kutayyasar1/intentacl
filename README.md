@@ -26,13 +26,15 @@ Doğal dilde ifade edilen erişim niyetlerini ACL kurallarına çeviren, kuralla
 | Ortak kural modeli (`core`, `com.intentacl.rule`) | Tamamlandı, testli |
 | YB-09 Çakışma Denetleyicisi (`core`, `com.intentacl.conflict`) | Tamamlandı, testli; 233 vakalık test kümesi (`datasets/cakisma/`), bağımsız doğrulayıcı, kapsam ≥ %80 denetimi. Backend'de `ConflictDetectorConfig` ile Spring bileşeni |
 | YB-08 Şema ve Anlam Doğrulayıcı (`com.intentacl.validation`) | Tamamlandı, testli; şema: `backend/src/main/resources/schema/ara-temsil-v1.schema.json` (SDD Ek A). Silme isteklerinin (`"islem": "sil"`) ağdaki karşılığını bulur; karşılığı yoksa model yeniden denetilir |
-| YB-05 Ağ envanteri ve ad çözümleme (`com.intentacl.context`) | Tamamlandı, testli; envanter çeviri istemine veriliyor |
+| YB-05 Ağ envanteri ve ad çözümleme (`com.intentacl.context`) | Tamamlandı, testli; envanter (`datasets/envanter.json`) ve korunan akışlar (`datasets/korunan-akislar.json`) dosyadan okunur, envanter çeviri istemine verilir |
+| YB-04 Niyet ve iş akışı yöneticisi (`com.intentacl.workflow`) | Tamamlandı, testli; niyet → çeviri → anahtar başına çakışma denetimi → onay kuyruğu → onayda ağ yeniden okunup denetim yinelenir → uygulama (hata hâlinde geri alma ve ağı yeniden okuyarak doğrulama). Değişiklik kümeleri şimdilik **bellekte** (YB-17 gelince veritabanı) |
+| YB-02 REST API (`com.intentacl.api`) | Tamamlandı, testli; uç noktalar aşağıda, hatalar RFC 9457 biçiminde. Kullanıcı/rol yok (YB-03): karar verenin adı istekte yazılır |
 | YB-12 Ryu bağdaştırıcısı (`com.intentacl.adapter`) | Tamamlandı, testli; 34 vakalık test kümesi (`datasets/bagdastirici/`), her REST çağrısı kaydediliyor, kapsam ≥ %80 denetimi. gerçek Ryu'ya karşı entegrasyon testi sanal makinede geçti (10.12.2026) |
 | YB-06 LLM sağlayıcı katmanı (`com.intentacl.llm`) | Tamamlandı, testli; Ollama ve OpenAI uyumlu API ortak arayüz arkasında (SDD tasarım kararı), sağlayıcı kod değişmeden ayarla seçilir (FR-08) |
 | YB-07 Çeviri hizmeti (`com.intentacl.translation`) | Tamamlandı, testli; şema hatasında en fazla iki yeniden deneme, belirsiz niyette soru döndürür, her deneme kaydedilir (FR-13) |
 | Çeviri test kümesi (`datasets/ceviri/`) | 100 vaka / 200 niyet cümlesi. Deney yerel `qwen2.5:7b-instruct` ile yürütüldü: istem v4 ile **%73,5 doğruluk** (147/200; v2'de %68,5), hata payı ±%1,5. Sonuçlar ve çözümleme: `datasets/ceviri/sonuclar/` |
 | Ryu + Mininet ortamı | Elle doğrulandı (bkz. `docs/ryu-deneme-notlari.md`) |
-| Diğer birimler | Paketler oluşturuldu, gerçekleştirilmedi |
+| Diğer birimler (YB-01 arayüz, YB-03 roller, YB-10 ayrı onay hizmeti, YB-17 kalıcılık, ...) | Paketler oluşturuldu, gerçekleştirilmedi. YB-10'un onay/ret işi şimdilik YB-04 içinde |
 
 ## Derleme, test ve çalıştırma
 
@@ -50,7 +52,8 @@ Proje çok modüllüdür (`core`, `backend`); komutlar **proje kökünde** çal�
                                                 # çakışmayı elle dene (backend/playground/)
 ./mvnw -pl backend -am test -Dtest=CeviriPlaygroundTest "-Dintentacl.deney.adres=http://localhost:11434"
                                                 # niyet cümlesini elle çevirt (Ollama gerekir)
-./mvnw -pl backend -am spring-boot:run          # arka ucu başlat
+./mvnw -DskipTests package && cd backend && java -jar target/backend-0.0.1-SNAPSHOT.jar
+                                                # arka ucu başlat (http://localhost:8081)
 ```
 
 > **PowerShell notu:** içinde nokta geçen `-D` argümanlarını tırnak içine alın
@@ -65,10 +68,46 @@ Proje çok modüllüdür (`core`, `backend`); komutlar **proje kökünde** çal�
 - Bağdaştırıcı test raporu: `backend/target/bagdastirici-raporu/rapor.md` ve `rapor.json`
 - Kod kapsamı (SRS NFR-MNT-05): `core/target/site/jacoco/index.html` ve
   `backend/target/site/jacoco/index.html`. `verify`, core'da `rule` ve `conflict`, backend'de
-  `validation` ve `adapter` paketlerinde satır veya dal kapsamı %80'in altına düşerse başarısız olur.
+  `adapter`, `validation`, `llm`, `translation`, `context`, `workflow` ve `api` paketlerinde satır
+  veya dal kapsamı %80'in altına düşerse başarısız olur.
 
 Çakışma ciddiyetleri `backend/src/main/resources/application.properties` dosyasından değiştirilebilir
 (ör. `intentacl.conflict.severity.CORRELATION=BLOCKING`).
+
+## REST API ile uçtan uca kullanım (YB-02, YB-04)
+
+Arka uç **8081** portunda açılır (Ryu 8080'i kullandığı için). Ollama ve Ryu açık olmalıdır;
+adresler `application.properties` dosyasındadır. Uygulama `backend/` klasöründen başlatılmalıdır,
+çünkü envanter ve korunan akış dosyaları oraya göre `../datasets/` altında aranır.
+
+| Yöntem ve yol | Ne yapar |
+|---|---|
+| `POST /api/intents` `{"text": "...", "submittedBy": "..."}` | Niyeti çevirir, ağdaki kurallarla çakışma denetimi yapar, değişiklik kümesi üretir (201) |
+| `GET /api/change-sets[?status=PENDING_APPROVAL]` | Kümeler, en yeni önce |
+| `GET /api/change-sets/{id}` | Tek küme: kurallar, çakışmalar, modelin her denemesi ve ham çıktısı, karar, uygulama kaydı |
+| `POST /api/change-sets/{id}/approve` `{"actor": "...", "note": "..."}` | Ağı yeniden okur, denetimi yineler, ağa uygular |
+| `POST /api/change-sets/{id}/reject` `{"actor": "...", "note": "gerekçe"}` | Gerekçeyle reddeder (gerekçe zorunlu) |
+| `GET /api/network/rules` | Denetleyicide duran kurallar, envanter adlarıyla |
+| `GET /api/network/inventory`, `GET /api/network/protected-flows` | Envanter ve korunan akışlar |
+
+Durumlar: `PENDING_APPROVAL` (onay bekliyor), `BLOCKED` (engelleyici çakışma; onaylanamaz, yalnızca
+reddedilir), `NEEDS_CLARIFICATION` (model soru sordu), `TRANSLATION_FAILED`, `REJECTED`, `APPLIED`,
+`APPLY_FAILED` (yapılanlar geri alındı), `OUTDATED` (onaydan önce ağ değişti; niyet yeniden girilmeli).
+Hata kodları: 400 geçersiz istek, 404 küme yok, 409 bu durumda yapılamaz, 502/503 denetleyici hatası
+(ağ okunamadan çakışma denetimi yapılmaz).
+
+Örnek (PowerShell'de Türkçe karakterli gövdeyi dosyadan UTF-8 olarak gönderin):
+
+```bash
+curl -X POST http://localhost:8081/api/intents -H "Content-Type: application/json" \
+     -d '{"text":"Block guests from reaching the database server.","submittedBy":"kutay"}'
+curl -X POST http://localhost:8081/api/change-sets/1/approve -H "Content-Type: application/json" \
+     -d '{"actor":"uzman"}'
+```
+
+17.12.2026'da gerçek Ryu ve Ollama'ya karşı denendi: ekleme niyeti onaylanıp ağa yazıldı, ardından
+silme niyetiyle aynı kural kaldırıldı; korunan akışı (yönetim ağından SSH) kesen bir niyet `BLOCKED`
+oldu ve onay isteği 409 ile reddedildi.
 
 ## Ağ ortamı (Ryu + Mininet)
 

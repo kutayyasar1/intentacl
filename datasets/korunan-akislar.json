@@ -1,0 +1,9 @@
+{
+  "surum": "1",
+  "aciklama": "Hiçbir kural değişikliğinin engellememesi gereken trafik (SRS FR-21). Çakışma denetimi her değişiklik kümesinde bu akışları korur. Adlar datasets/envanter.json dosyasındandır.",
+  "akislar": [
+    {"ad": "Yönetim ağından sunuculara SSH", "kaynak": "mgmt_net", "hedef": "server_net", "protokol": "tcp", "hedef_port": "ssh"},
+    {"ad": "Yönetim ağından veritabanına SSH", "kaynak": "mgmt_net", "hedef": "db_server", "protokol": "tcp", "hedef_port": "ssh"},
+    {"ad": "Çalışanlardan e-posta sunucusuna", "kaynak": "staff_net", "hedef": "mail_server", "protokol": "tcp", "hedef_port": "smtp"}
+  ]
+}

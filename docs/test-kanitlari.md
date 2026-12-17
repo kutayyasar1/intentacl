@@ -12,7 +12,7 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 
 | Ölçüt | Değer |
 |---|---|
-| Toplam otomatik test | **518** |
+| Toplam otomatik test | **560** |
 | Kalan (başarısız) | **0** |
 | Atlanan | 6 (sanal makine ya da gerçek LLM gerektirdiği için atlanan sınamalar) |
 | Dosya tabanlı test vakası | **267** (233 çakışma + 34 bağdaştırıcı) |
@@ -22,10 +22,10 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 | Kapsam eşiği | %80 satır ve dal, `verify` aşamasında **zorunlu** (SRS NFR-MNT-05) |
 
 **Sayım notu:** Dosya tabanlı 267 vaka ve 3 entegrasyon sınaması, JUnit dinamik testleri olarak
-518 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Çeviri test kümesinin 200 cümlesi
-518'in **dışındadır**: yürütmesi gerçek bir LLM gerektirdiği için varsayılan derlemede atlanır
+560 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Çeviri test kümesinin 200 cümlesi
+560'ın **dışındadır**: yürütmesi gerçek bir LLM gerektirdiği için varsayılan derlemede atlanır
 (bkz. 5. madde). Otomatik sayımın dışında kalan diğer şey elle yürütülen 20 ağ denetimidir —
-LLM gerektirmeyen ayrı denetim toplamı **538**'dir.
+LLM gerektirmeyen ayrı denetim toplamı **580**'dir.
 
 ## 2. Birim bazında test sayısı ve kapsam
 
@@ -38,16 +38,18 @@ LLM gerektirmeyen ayrı denetim toplamı **538**'dir.
 | Çeviri test kümesi ve puanlayıcı (test aracı) | 25 (1 atlanan) | — | — |
 | YB-08 Şema ve Anlam Doğrulayıcı | 37 | %98,1 | %86,8 |
 | Kural modeli (YB-09/YB-12 altyapısı) | 12 | %96,1 | %88,2 |
-| YB-18 Yapılandırma | 11 | %100 | %100 |
-| YB-05 Bağlam ve Envanter | 4 | %92,5 | %81,0 |
+| YB-04 Niyet ve İş Akışı Yöneticisi | 30 | %98,8 | %96,0 |
+| YB-02 REST API | 6 | %100 | %87,5 |
+| YB-18 Yapılandırma | 14 | %100 | %100 |
+| YB-05 Bağlam ve Envanter | 7 | %96,6 | %86,4 |
 | Deneme araçları (test aracı) | 3 (2 atlanan) | — | — |
 | Uygulama giriş noktası | 1 | %33,3 | — |
 
-Kapsam kapısı `rule`, `conflict`, `validation`, `adapter`, `llm` ve `translation` paketlerinde
-uygulanır; eşiğin altına düşerse derleme başarısız olur. Kanıt: `core/target/site/jacoco/index.html`,
+Kapsam kapısı `rule`, `conflict`, `validation`, `adapter`, `llm`, `translation`, `context`, `workflow`
+ve `api` paketlerinde uygulanır; eşiğin altına düşerse derleme başarısız olur. Kanıt: `core/target/site/jacoco/index.html`,
 `backend/target/site/jacoco/index.html`.
 
-**Not:** YB-05'in test sayısı (4) diğerlerine göre düşüktür; birim yalnızca kısmen
+**Not:** YB-05'in test sayısı (7) diğerlerine göre düşüktür; birim yalnızca kısmen
 gerçekleştirildiği için (ad çözümleme var, envanter yönetim arayüzü yok) test kümesi de kısmidir.
 Kapsamı, çeviri istemi envanteri okuduğu için 14.12.2026'da %88,8'den %91,2'ye çıkmıştır.
 
@@ -265,9 +267,15 @@ Bu ölçümler dışındaki her şey sanal makine olmadan yeniden üretilebilir.
 | 4 | Gereksizlik denetiminde öncelik sınırları dışlayıcı alınmıştı | YB-09 | Düzeltildi |
 | 5 | Aday–aday çiftlerinde rol sırası tutarsızdı | YB-09 | Düzeltildi |
 | 6 | `application.properties` dosyasındaki `intentacl.ryu.*` ayarları **sessizce yok sayılıyordu** | YB-18 | Düzeltildi: ayarlar tek tek okunuyor, gerileme sınaması eklendi |
+| 7 | Arka uç ve Ryu aynı portu (8080) kullanıyordu; ikisi aynı makinede birlikte açılamazdı | YB-18 | Düzeltildi: arka uç 8081'de |
+| 8 | Geri almada bir adım başarısız olunca devam etmek, yeni izni silip eski izni geri koyamadan korunan trafiği kesebiliyordu | YB-04 | Düzeltildi: ilk başarısız adımda durulur, ağ yeniden okunup önceki durumla karşılaştırılır |
+| 9 | Silinen kural geri alınırken bütün anahtarlara ekleniyordu (yalnızca birinde duruyor olsa bile) | YB-04, YB-12 | Düzeltildi: her kopya kendi anahtarına geri konur |
+| 10 | Ağda aynısı duran bir kuralı yeniden eklemek, geri almada eski kuralı da siliyordu | YB-04 | Düzeltildi: aynı içerik ve öncelikli kural eklenmez |
+| 11 | Korunan akış ihlalinin ciddiyeti yapılandırmada düşürülünce ihlal ağa uygulanabiliyordu | YB-04 | Düzeltildi: korunan akış ihlali her zaman engeller |
 
 1–3 bağdaştırıcı yazılırken ve gerçek Ryu'ya karşı ilk koşuda bulundu; 4–5 çakışma denetleyicisinin
-veri kümesi genişletilirken bulundu. Hepsinin ardından ilgili test vakaları eklendi.
+veri kümesi genişletilirken bulundu; 7–11 iş akışı yöneticisinin bağımsız kod incelemesinde (17.12.2026)
+bulundu. Hepsinin ardından ilgili test vakaları eklendi.
 
 **6. hata üzerine not.** LLM katmanının ayarları yazılırken aynı bağlama deseni kullanıldı ve
 çalışmadığı görüldü. Sebep: `Bindable.ofInstance(record)` ile bağlama yapıldığında Spring,
@@ -287,7 +295,7 @@ Bunlar STD'de **açıkça** kapsam dışı bildirilmelidir; gizlenmesi belgenin 
 | Yansız doğruluk tahmini | Ayrı sınama kümesi tutulmadı; istem, üzerinde ölçüldüğü kümeye bakılarak yazıldı (bkz. 5. madde) |
 | FR-13 (maliyet kaydı) | Alan ve hesap vardır; yerel modelde birim fiyat 0 olduğu için gerçek bir maliyet sayısı ölçülmedi |
 | SW-02 (ikinci denetleyici bağdaştırıcısı) | Arayüz (SW-01) tanımlı ve Ryu ile gerçekleştirildi; ONOS gerçekleştirmesi yapılmadı |
-| YB-01, 02, 03, 04, 10, 11, 13, 14, 15, 16, 17 | Gerçekleştirilmedi; test tasarımı yapılabilir, yürütme yapılamaz |
+| YB-01, 03, 10, 11, 13, 14, 15, 16, 17 | Gerçekleştirilmedi; test tasarımı yapılabilir, yürütme yapılamaz. (17.12.2026: YB-02 ve YB-04 gerçekleştirildi; YB-10'un onay/ret ve YB-11'in uygulama sırası şimdilik YB-04 içinde) |
 
 **14.12.2026 değişikliği:** YB-06 ve YB-07 bu listeden çıkmıştır; ikisi de gerçekleştirilmiş ve
 birim testleriyle kapsanmıştır. Kapsam dışı kalan, bu birimlerin **gerçek bir modele karşı
