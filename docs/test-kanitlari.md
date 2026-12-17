@@ -13,7 +13,7 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 
 | Ölçüt | Değer |
 |---|---|
-| Toplam otomatik test | **649** |
+| Toplam otomatik test | **657** |
 | Kalan (başarısız) | **0** |
 | Atlanan | 6 (sanal makine ya da gerçek LLM gerektirdiği için atlanan sınamalar) |
 | Dosya tabanlı test vakası | **267** (233 çakışma + 34 bağdaştırıcı) |
@@ -23,10 +23,10 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 | Kapsam eşiği | %80 satır ve dal, `verify` aşamasında **zorunlu** (SRS NFR-MNT-05) |
 
 **Sayım notu:** Dosya tabanlı 267 vaka ve 3 entegrasyon sınaması, JUnit dinamik testleri olarak
-649 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Çeviri test kümesinin 200 cümlesi
-649'un **dışındadır**: yürütmesi gerçek bir LLM gerektirdiği için varsayılan derlemede atlanır
+657 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Çeviri test kümesinin 200 cümlesi
+657'nin **dışındadır**: yürütmesi gerçek bir LLM gerektirdiği için varsayılan derlemede atlanır
 (bkz. 5. madde). Otomatik sayımın dışında kalan diğer şey elle yürütülen 20 ağ denetimidir —
-LLM gerektirmeyen ayrı denetim toplamı **669**'dur.
+LLM gerektirmeyen ayrı denetim toplamı **677**'dir.
 
 ## 2. Birim bazında test sayısı ve kapsam
 
@@ -37,7 +37,7 @@ LLM gerektirmeyen ayrı denetim toplamı **669**'dur.
 | YB-07 Çeviri Hizmeti | 33 | %100 | %96,1 |
 | YB-06 LLM Sağlayıcı Katmanı | 29 | %97,7 | %89,4 |
 | Çeviri test kümesi ve puanlayıcı (test aracı) | 27 (1 atlanan) | — | — |
-| YB-08 Şema ve Anlam Doğrulayıcı | 37 | %98,1 | %86,8 |
+| YB-08 Şema ve Anlam Doğrulayıcı (küme içi gereksiz kural denetimi dahil) | 45 | %98,3 | %87,8 |
 | Kural modeli (YB-09/YB-12 altyapısı) | 12 | %96,1 | %88,2 |
 | YB-04 Niyet ve İş Akışı Yöneticisi (düzeltme iste, görevler ayrılığı ve kuralların kaynağı dahil) | 44 | %99,1 | %95,1 |
 | YB-17 Kalıcılık | 56 (13 küme deposu + 3 kullanıcı deposu + 1 çökme + 39 iş akışı senaryosu veritabanıyla) | %96,2 | %83,3 |
@@ -302,6 +302,8 @@ yürütülmüş kabul denemeleridir.
 | 15 | Yönetici rolüyle Kullanıcılar ekranı açıldı; çıkış yapıldı | Roller, durum, parola belirleme görünür; çıkıştan sonra giriş ekranı, API 401 |
 | 16 | (Ağ ekranı) “Block all traffic from the guest network to the database server.” onaylandı; ayrıca Ryu'ya `curl` ile elle bir kural eklendi | Özet “2 kural · 1 anahtar · 1 tanesi IntentACL değişiklik kümelerinden, 1 tanesi dışarıdan”; uygulamanın kuralında “Küme #1”, niyet metni, giren (ayse) ve onaylayan (uzman); elle eklenende “IntentACL dışından”. Süzgeç “Yenile”den sonra korunur |
 | 17 | Elle eklenen kural silindi; uygulamanın kuralı silme niyetiyle kaldırıldı | Ağ ekranı boş; Ryu'da yalnızca varsayılan kural |
+| 18 | (18.12.2026, elle deneme) Ping kuralı ağdayken “Guests must not be able to reach the web server.” girildi; uzman “Sadece HTTP (80) engellensin, diğer erişimler açık kalsın” gerekçesiyle düzeltme istedi | **Hata:** yeni çeviri iki kural içeriyordu: istenen `tcp 80` (1010) ve gerekçeye aykırı “genel erişimi engeller” `tcp` bütün portlar (1000). İkincisi birinciyi kapsadığı için yalnızca “Gereksizlik” uyarısı çıktı; onayda ikisi de ağa yazıldı (bkz. 9. madde, 25. hata) |
+| 19 | “Remove the rule that blocks ping from guest_net to web_server.” onaylandı | **Gözlem:** model ICMP kuralı yerine aynı öncelikteki `tcp` bütün portlar kuralını seçti (gerekçesinde “ping engeli kaldırılır” yazmasına rağmen) ve o silindi. Seçilen kural ağda bulunduğu için doğrulama bunu yakalayamaz; silinecek kural ayrıntı ekranında açıkça gösterilir ve son karar uzmanındır. Modelin bir sınırlılığı olarak kaydedildi, kodda düzeltilmedi |
 
 7.2 ile 7.3 karşılaştırmalıdır: aynı komutlar, tek değişken kuralın ağda olup olmaması. 7.4'te
 altı hatalı senaryonun hiçbirinde denetleyiciye kural yazılmamıştır.
@@ -340,12 +342,13 @@ Bu ölçümler dışındaki her şey sanal makine olmadan yeniden üretilebilir.
 | 22 | `no-cache` yetmedi: dosyaların tarihi hep 1980 olduğu için “değişti mi?” sorusuna sunucu her zaman “değişmedi” (304) diyordu ve yeni sürümden sonra eski arayüz kalıyordu | YB-01 | Düzeltildi: tarih doğrulaması kapatıldı (`use-last-modified=false`); sınaması eklendi |
 | 23 | “Düzeltme iste”de yeni küme ile eskisinin kapanması ayrı yazılıyordu: arada süreç kapanırsa ikisi de onay bekler kalırdı. Ayrıca model çevirirken küme başka bir kararla değişirse (ör. `BLOCKED`) düzeltme bunu ezebiliyordu | YB-04, YB-17 | Düzeltildi: ikisi tek işlemde yazılır; küme çeviri sırasında değiştiyse düzeltme 409 ile reddedilir; sınamaları eklendi |
 | 24 | Arayüzde çıkış başarısız olsa da “Oturum kapatıldı” yazıyordu; yönetici kendi rollerini değiştirince düğmeler sayfa yenilenene kadar eski rollere göre kalıyordu | YB-01 | Düzeltildi: oturumun kapandığı sunucuya sorulur; kendi rolü değişince oturum bilgisi yeniden okunur |
+| 25 | Model aynı yanıtta istenen kuralın yanına onu aynı eylemle kapsayan fazladan bir kural yazınca (düzeltme isteğinde gerekçeye aykırı olarak) bu yalnızca uyarı veriyordu; onaylanınca istenenden fazla trafik kesiliyordu | YB-08, YB-04 | Düzeltildi: aynı yanıttaki gereksiz kural doğrulama hatasıdır, model yeniden dener (arada ters eylemli bir kural varsa ya da kural aynı yanıtta siliniyorsa sayılmaz); düzeltme isteminde gerekçenin önceliği açıkça yazıldı; sınamaları eklendi |
 
 1–3 bağdaştırıcı yazılırken ve gerçek Ryu'ya karşı ilk koşuda bulundu; 4–5 çakışma denetleyicisinin
 veri kümesi genişletilirken bulundu; 7–11 iş akışı yöneticisinin bağımsız kod incelemesinde (17.12.2026)
 bulundu; 12, 13 ve 16 kalıcılık birimi gerçek ortamda zorla kapatılarak denenirken, 14, 15, 18
 ve 19 bağımsız kod incelemesinde, 17 arayüz tarayıcıda denenirken bulundu; 20–22 roller eklenirken
-sınamalarda ve tarayıcıda, 23–24 bağımsız kod incelemesinde bulundu. Hepsinin ardından ilgili test vakaları eklendi.
+sınamalarda ve tarayıcıda, 23–24 bağımsız kod incelemesinde, 25 ekibin elle yaptığı denemede bulundu. Hepsinin ardından ilgili test vakaları eklendi.
 
 **6. hata üzerine not.** LLM katmanının ayarları yazılırken aynı bağlama deseni kullanıldı ve
 çalışmadığı görüldü. Sebep: `Bindable.ofInstance(record)` ile bağlama yapıldığında Spring,

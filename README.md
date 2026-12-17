@@ -25,7 +25,7 @@ Doğal dilde ifade edilen erişim niyetlerini ACL kurallarına çeviren, kuralla
 |---|---|
 | Ortak kural modeli (`core`, `com.intentacl.rule`) | Tamamlandı, testli |
 | YB-09 Çakışma Denetleyicisi (`core`, `com.intentacl.conflict`) | Tamamlandı, testli; 233 vakalık test kümesi (`datasets/cakisma/`), bağımsız doğrulayıcı, kapsam ≥ %80 denetimi. Backend'de `ConflictDetectorConfig` ile Spring bileşeni |
-| YB-08 Şema ve Anlam Doğrulayıcı (`com.intentacl.validation`) | Tamamlandı, testli; şema: `backend/src/main/resources/schema/ara-temsil-v1.schema.json` (SDD Ek A). Silme isteklerinin (`"islem": "sil"`) ağdaki karşılığını bulur; karşılığı yoksa model yeniden denetilir |
+| YB-08 Şema ve Anlam Doğrulayıcı (`com.intentacl.validation`) | Tamamlandı, testli; şema: `backend/src/main/resources/schema/ara-temsil-v1.schema.json` (SDD Ek A). Silme isteklerinin (`"islem": "sil"`) ağdaki karşılığını bulur; karşılığı yoksa model yeniden denetilir. Aynı yanıtta biri ötekini aynı eylemle kapsayan iki kural (fazladan, gereksiz kural) da hatadır ve model yeniden dener |
 | YB-05 Ağ envanteri ve ad çözümleme (`com.intentacl.context`) | Tamamlandı, testli; envanter (`datasets/envanter.json`) ve korunan akışlar (`datasets/korunan-akislar.json`) dosyadan okunur, envanter çeviri istemine verilir |
 | YB-04 Niyet ve iş akışı yöneticisi (`com.intentacl.workflow`) | Tamamlandı, testli; niyet → çeviri → anahtar başına çakışma denetimi → onay kuyruğu → onayda ağ yeniden okunup denetim yinelenir → uygulama (hata hâlinde geri alma ve ağı yeniden okuyarak doğrulama). Ağa yazmadan önce `APPLYING` kaydedilir; uygulama yarıda kapanırsa açılışta fark edilir |
 | YB-17 Kalıcılık (`com.intentacl.persistence`) | Tamamlandı, testli; değişiklik kümeleri ve durum geçmişi (denetim izi) SQLite veritabanında (`backend/data/intentacl.db`), şema Flyway göçleriyle, çalışırken tek çağrıyla yedek. Süreç öldürülse de onaylanmış kayıtlar kaybolmaz (ayrı JVM ile çökme testi) |
@@ -96,8 +96,14 @@ Zamanlar UTC saklanır, arayüzde İstanbul saatiyle gösterilir (SRS DB-03). Su
 
 **Düzeltme iste** (SRS FR-30): uzmanın gerekçesi, önceki öneriyle birlikte modele geri bildirim olarak
 verilir ve niyet yeniden çevrilir. Yeni bir küme oluşur (niyeti giren aynı kalır); eskisi “Düzeltme
-istendi” (`REVISED`) olur ve iki küme birbirine bağlanır. Model gerekçeyi dikkate almazsa uzman yine
-reddedebilir ya da yeniden düzeltme isteyebilir.
+istendi” (`REVISED`) olur ve iki küme birbirine bağlanır. Modele önceki öneriyi temel almaması,
+gerekçe isteğin bir kısmıyla çelişiyorsa gerekçeye uyması söylenir. Model yine de istenen kuralın
+yanına onu kapsayan fazladan bir kural yazarsa (ör. “yalnızca HTTP engellensin” denmişken HTTP'nin
+yanına bütün TCP'yi engelleyen bir kural) doğrulayıcı bunu reddeder ve model yeniden dener; böylece
+uzmanın önüne biri gereksiz iki kural gelmez. Model gerekçeyi yine dikkate almazsa uzman reddedebilir
+ya da yeniden düzeltme isteyebilir. Ağda **zaten duran** bir kuralla gereksizlik ise yalnızca uyarıdır
+(yeni kural bilinçli olarak eskisini genişletiyor olabilir); birebir aynı kural (aynı içerik ve
+öncelik) uygulamada ikinci kez eklenmez, uygulama kaydına “zaten ağda” yazılır.
 
 Kuralın geldiği niyet, denetleyici numarasına göre değil içeriğe göre bulunur (Ryu yeniden başlayınca
 numaralar sıfırlanır): uygulanmış kümeler uygulanma sırasıyla izlenir, kuralı ilk ekleyen küme kaynak

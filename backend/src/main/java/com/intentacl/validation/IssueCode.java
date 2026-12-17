@@ -19,6 +19,8 @@ public enum IssueCode {
     INCONSISTENT,
     /** Aynı kural birden fazla kez üretilmiş. */
     DUPLICATE_RULE,
+    /** Aynı yanıttaki aynı eylemli iki kuraldan biri diğerini kapsıyor; biri gereksiz (fazladan kural). */
+    REDUNDANT_RULE,
     /** Denetleyicinin desteklemediği bir değer (ör. Ryu için çok geniş port aralığı). */
     CONTROLLER_LIMIT,
     /** Silinmesi istenen kural ağdaki aktif kurallar arasında yok (SRS FR-14). */

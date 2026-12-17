@@ -1,5 +1,7 @@
 package com.intentacl.validation;
 
+import com.intentacl.conflict.ConflictType;
+import com.intentacl.conflict.RulePairClassifier;
 import com.intentacl.context.Inventory;
 import com.intentacl.context.InventoryObject;
 import com.intentacl.context.InventoryObjectType;
@@ -26,8 +28,8 @@ import java.util.regex.Pattern;
  *   <li>Şemaya uygunluk: zorunlu alanlar, fazladan alan, türler, izin verilen değerler
  *       (Ek A: {@code resources/schema/ara-temsil-v1.schema.json}; SRS FR-15)</li>
  *   <li>Değer denetimleri: CIDR, port, öncelik aralığı, envanter adları (SRS FR-16, FR-05)</li>
- *   <li>Tutarlılık: ICMP/any için port olmaması, hizmet–protokol uyumu, tekrar eden kural,
- *       denetleyici sınırları (SRS FR-17)</li>
+ *   <li>Tutarlılık: ICMP/any için port olmaması, hizmet–protokol uyumu, tekrar eden ya da aynı
+ *       yanıttaki başka bir kural yüzünden gereksiz kalan kural, denetleyici sınırları (SRS FR-17)</li>
  * </ol>
  * Bütün bulgular tek seferde toplanır. Hata yoksa adlar envanterden adreslere çevrilir
  * (SDD TK-06) ve aday kurallar döndürülür.
@@ -98,10 +100,74 @@ public class IrValidator {
      */
     public ValidationResult validate(Object root, Inventory inventory, List<Map<String, Object>> activeRules) {
         ValidationResult result = validateEnvelope(root, inventory);
-        if (activeRules == null || !result.isValid() || result.rules().stream().noneMatch(CandidateRule::isDelete)) {
+        if (!result.isValid()) {
             return result;
         }
-        return resolveDeleteTargets(result, inventory, activeRules);
+        if (activeRules != null && result.rules().stream().anyMatch(CandidateRule::isDelete)) {
+            result = resolveDeleteTargets(result, inventory, activeRules);
+            if (!result.isValid()) {
+                return result;
+            }
+        }
+        return checkRedundantAdditions(result, activeRules == null ? List.of() : remainingActive(result, inventory,
+                activeRules));
+    }
+
+    // ------------------------------------------------------------------ küme içi gereksizlik
+
+    /**
+     * Aynı yanıttaki iki eklenecek kural aynı eylemli ve biri diğerinin bütün trafiğini kapsıyorsa
+     * (arada farklı eylemli bir kural da yoksa) biri hiçbir işe yaramaz. Bu, modelin istenmeyen
+     * fazladan bir kural yazdığını gösterir: ör. uzman "yalnızca HTTP engellensin" dediği hâlde
+     * HTTP kuralının yanına bütün TCP'yi engelleyen bir kural daha eklemesi. İkisi birlikte onaylansa
+     * geniş olan kural istenenden fazlasını keser; bu yüzden hata sayılır ve model yeniden dener.
+     * Hangisinin kalacağı modele bırakılır, çünkü doğru olan isteğe göre değişir. Ağdaki bir kuralla
+     * gereksizlik ise çakışma denetiminde uyarı olarak kalır: yeni kural bilinçli olarak eskisini
+     * genişletiyor olabilir.
+     */
+    private static ValidationResult checkRedundantAdditions(ValidationResult result, List<AclRule> remainingActive) {
+        List<CandidateRule> additions = result.rules().stream().filter(c -> !c.isDelete()).toList();
+        if (additions.size() < 2) {
+            return result;
+        }
+        List<AclRule> all = new ArrayList<>(remainingActive);
+        additions.forEach(c -> all.add(c.rule()));
+        List<ValidationIssue> issues = new ArrayList<>(result.issues());
+        boolean found = false;
+        for (int i = 0; i < additions.size(); i++) {
+            for (int j = i + 1; j < additions.size(); j++) {
+                AclRule a = additions.get(i).rule();
+                AclRule b = additions.get(j).rule();
+                if (RulePairClassifier.classify(a, b, all).filter(t -> t == ConflictType.REDUNDANCY).isPresent()) {
+                    found = true;
+                    issues.add(ValidationIssue.error(IssueCode.REDUNDANT_RULE, RULES + "[" + indexOf(b.id()) + "]", "",
+                            RULES + "[" + indexOf(a.id()) + "] ile aynı eylemde (" + a.action().irValue()
+                                    + ") ve biri diğerinin bütün trafiğini kapsıyor; ikisinden biri gereksiz. "
+                                    + "Yalnızca isteğin (varsa uzman gerekçesinin) istediği kuralı bırak, "
+                                    + "istenmeyen kuralı çıkar"));
+                }
+            }
+        }
+        return found ? new ValidationResult(ValidationResult.Outcome.INVALID, issues, List.of(), null) : result;
+    }
+
+    /** Ağda kalacak aktif kurallar: adresi çözülebilenler, bu yanıtta silinmesi istenenler hariç. */
+    private List<AclRule> remainingActive(ValidationResult result, Inventory inventory,
+                                          List<Map<String, Object>> activeRules) {
+        Set<Integer> deleted = new java.util.HashSet<>();
+        for (CandidateRule c : result.rules()) {
+            if (c.isDelete() && c.deleteTargetIndex() != null) {
+                deleted.add(c.deleteTargetIndex());
+            }
+        }
+        List<AclRule> resolved = resolveActive(activeRules, inventory);
+        List<AclRule> remaining = new ArrayList<>();
+        for (int i = 0; i < resolved.size(); i++) {
+            if (resolved.get(i) != null && !deleted.contains(i)) {
+                remaining.add(resolved.get(i));
+            }
+        }
+        return remaining;
     }
 
     private ValidationResult validateEnvelope(Object root, Inventory inventory) {

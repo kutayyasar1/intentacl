@@ -213,7 +213,10 @@ public class IntentWorkflowService {
                 + "Bu isteğin önceki çevirisi ağ uzmanınca onaylanmadı. Önceki öneri:\n"
                 + (previous.isEmpty() ? "(kural yok)" : JSON.writeValueAsString(previous)) + "\n"
                 + "Uzmanın gerekçesi: " + why + "\n"
-                + "Gerekçeyi dikkate alarak İSTEK bölümündeki isteği yeniden çevir; çıktı biçimi aynıdır.";
+                + "Gerekçeyi dikkate alarak İSTEK bölümündeki isteği yeniden çevir; çıktı biçimi aynıdır. "
+                + "Önceki öneri onaylanmadı, onu temel alma. Gerekçe isteğin ya da önceki önerinin bir "
+                + "kısmıyla çelişiyorsa gerekçe geçerlidir: gerekçenin açık kalsın dediği trafiği engelleyen, "
+                + "istemediği kuralı yazma.";
     }
 
     /**

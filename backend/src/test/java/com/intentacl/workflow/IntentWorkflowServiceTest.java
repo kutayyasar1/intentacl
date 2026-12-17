@@ -119,7 +119,8 @@ class IntentWorkflowServiceTest {
         assertThat(second.changes()).singleElement().satisfies(c -> assertThat(c.portName()).isEqualTo("https"));
         String prompt = llm.received().get(llm.received().size() - 1).user();
         assertThat(prompt).contains("UZMAN DÜZELTME İSTEĞİ", "yalnızca HTTPS engellensin", "\"islem\":\"ekle\"",
-                "\"kaynak\":\"guest_net\"", "deneme niyeti");
+                "\"kaynak\":\"guest_net\"", "deneme niyeti", "Önceki öneri onaylanmadı, onu temel alma",
+                "gerekçe geçerlidir");
         assertThat(llm.received().get(0).user()).doesNotContain("UZMAN DÜZELTME");
 
         ChangeSet old = service.get(first.id());
