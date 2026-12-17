@@ -53,10 +53,17 @@ public class IrValidator {
     public static final String PROTOCOL = "protokol";
     public static final String DESTINATION_PORT = "hedef_port";
     public static final String RATIONALE = "gerekce";
+    public static final String OPERATION = "islem";
 
     /** Bir kuraldaki zorunlu alanlar, şemadaki sırayla. */
     public static final List<String> RULE_FIELDS =
             List.of(PRIORITY, ACTION, SOURCE, DESTINATION, PROTOCOL, DESTINATION_PORT, RATIONALE);
+
+    /** Bir kuraldaki isteğe bağlı alanlar. {@code islem} yazılmazsa "ekle" kabul edilir. */
+    public static final List<String> OPTIONAL_RULE_FIELDS = List.of(OPERATION);
+
+    private static final List<String> ALLOWED_RULE_FIELDS =
+            java.util.stream.Stream.concat(RULE_FIELDS.stream(), OPTIONAL_RULE_FIELDS.stream()).toList();
 
     private static final Set<String> ROOT_FIELDS = Set.of(STATUS, QUESTION, RULES);
     private static final Pattern ADDRESS_LITERAL = Pattern.compile("^[0-9]{1,3}(\\.[0-9]{1,3}){3}(/[0-9]{1,2})?$");
@@ -73,7 +80,31 @@ public class IrValidator {
         this.options = options;
     }
 
+    /**
+     * Aktif kurallar bilinmeden doğrular. Silme işlemli kuralların ({@code "islem": "sil"})
+     * ağdaki karşılığı aranmaz; {@link CandidateRule#deleteTargetIndex()} boş kalır.
+     */
     public ValidationResult validate(Object root, Inventory inventory) {
+        return validate(root, inventory, null);
+    }
+
+    /**
+     * Doğrular ve silme işlemli her kuralın aktif kurallar arasındaki karşılığını bulur
+     * (SRS FR-14). Karşılığı olmayan silme isteği hatadır: model ağda olmayan bir kuralı
+     * silmeye çalışıyordur, bu da yeniden denemeyle düzeltilebilir (SRS FR-10).
+     *
+     * @param activeRules ağdaki aktif kurallar, isteme konan ara temsil biçiminde; {@code null}
+     *                    ise silme hedefleri aranmaz
+     */
+    public ValidationResult validate(Object root, Inventory inventory, List<Map<String, Object>> activeRules) {
+        ValidationResult result = validateEnvelope(root, inventory);
+        if (activeRules == null || !result.isValid() || result.rules().stream().noneMatch(CandidateRule::isDelete)) {
+            return result;
+        }
+        return resolveDeleteTargets(result, inventory, activeRules);
+    }
+
+    private ValidationResult validateEnvelope(Object root, Inventory inventory) {
         List<ValidationIssue> issues = new ArrayList<>();
 
         if (!(root instanceof Map<?, ?> map)) {
@@ -161,9 +192,9 @@ public class IrValidator {
         int before = errorCount(issues);
 
         for (Object key : rule.keySet()) {
-            if (!RULE_FIELDS.contains(String.valueOf(key))) {
+            if (!ALLOWED_RULE_FIELDS.contains(String.valueOf(key))) {
                 issues.add(ValidationIssue.error(IssueCode.SCHEMA, p + "." + key, String.valueOf(key),
-                        "Beklenmeyen alan. İzin verilen alanlar: " + String.join(", ", RULE_FIELDS)));
+                        "Beklenmeyen alan. İzin verilen alanlar: " + String.join(", ", ALLOWED_RULE_FIELDS)));
             }
         }
         for (String field : RULE_FIELDS) {
@@ -179,6 +210,8 @@ public class IrValidator {
         String dstText = rule.containsKey(DESTINATION) ? checkString(rule.get(DESTINATION), p + "." + DESTINATION, issues) : null;
         String portText = rule.containsKey(DESTINATION_PORT) ? checkString(rule.get(DESTINATION_PORT), p + "." + DESTINATION_PORT, issues) : null;
         String rationale = rule.containsKey(RATIONALE) ? checkText(rule.get(RATIONALE), p + "." + RATIONALE, issues) : null;
+        RuleOperation operation = rule.containsKey(OPERATION)
+                ? checkOperation(rule.get(OPERATION), p + "." + OPERATION, issues) : RuleOperation.ADD;
 
         IpPrefix src = srcText == null ? null : resolveAddress(srcText, p + "." + SOURCE, inventory, issues);
         IpPrefix dst = dstText == null ? null : resolveAddress(dstText, p + "." + DESTINATION, inventory, issues);
@@ -213,13 +246,145 @@ public class IrValidator {
 
         boolean ruleOk = errorCount(issues) == before
                 && priority != null && action != null && protocol != null
-                && src != null && dst != null && port != null && rationale != null;
+                && src != null && dst != null && port != null && rationale != null && operation != null;
         if (!ruleOk) {
             return Optional.empty();
         }
         AclRule aclRule = new AclRule("c" + (index + 1), priority, action, src, dst, protocol,
                 protocol.hasPorts() ? port.range : PortRange.ANY);
-        return Optional.of(new CandidateRule(aclRule, srcText, dstText, portText, rationale));
+        return Optional.of(new CandidateRule(aclRule, srcText, dstText, portText, rationale, operation, null));
+    }
+
+    // ------------------------------------------------------------------ silme hedefleri
+
+    /**
+     * Silme işlemli kuralları aktif kurallarla eşleştirir. Eşleşme kuralın ağdaki anlamına göredir
+     * (eylem, kaynak, hedef, protokol, port; adlar çözülmüş hâlde). Öncelik yalnızca birden fazla
+     * aday varsa ayırt etmek için kullanılır: model önceliği yanlış kopyalasa bile kuralın
+     * kendisi belliyse silme isteği anlaşılmıştır.
+     */
+    private ValidationResult resolveDeleteTargets(ValidationResult result, Inventory inventory,
+                                                  List<Map<String, Object>> activeRules) {
+        List<AclRule> active = resolveActive(activeRules, inventory);
+        List<Long> originalPriorities = activeRules.stream().map(r -> integralValue(r.get(PRIORITY))).toList();
+        List<ValidationIssue> issues = new ArrayList<>(result.issues());
+        List<CandidateRule> rules = new ArrayList<>();
+        Set<Integer> claimed = new java.util.HashSet<>();
+        // Önce önceliği de tutan eşleşmeler dağıtılır; ancak sonra kalan istekler önceliği farklı
+        // ama içeriği aynı kurallarla eşleştirilir. Böylece bir isteğin tam eşi, başka bir isteğe
+        // "yaklaşık eş" olarak verilip kaybolmaz.
+        Map<String, Integer> targets = new HashMap<>();
+        Set<String> ambiguous = new java.util.HashSet<>();
+        for (CandidateRule candidate : result.rules()) {
+            if (candidate.isDelete()) {
+                List<Integer> exact = matchingTargets(candidate.rule(), active, originalPriorities, claimed, true);
+                if (!exact.isEmpty()) {
+                    claimed.add(exact.get(0));
+                    targets.put(candidate.rule().id(), exact.get(0));
+                }
+            }
+        }
+        for (CandidateRule candidate : result.rules()) {
+            if (candidate.isDelete() && !targets.containsKey(candidate.rule().id())) {
+                List<Integer> near = matchingTargets(candidate.rule(), active, originalPriorities, claimed, false);
+                if (near.size() == 1) {
+                    claimed.add(near.get(0));
+                    targets.put(candidate.rule().id(), near.get(0));
+                } else if (near.size() > 1) {
+                    // Önceliği tutmayan bir istek birden fazla kurala uyuyorsa hangisinin kastedildiği
+                    // bilinemez; tahmin edip yanlış kuralı silmek yerine model yeniden denenir.
+                    ambiguous.add(candidate.rule().id());
+                }
+            }
+        }
+        for (CandidateRule candidate : result.rules()) {
+            if (!candidate.isDelete()) {
+                rules.add(candidate);
+                continue;
+            }
+            Integer target = targets.get(candidate.rule().id());
+            if (target == null && ambiguous.contains(candidate.rule().id())) {
+                issues.add(ValidationIssue.error(IssueCode.DELETE_TARGET_AMBIGUOUS,
+                        RULES + "[" + indexOf(candidate.rule().id()) + "]", "",
+                        "Silme isteğine birden fazla aktif kural uyuyor; silinecek kuralın önceliğini aktif "
+                                + "kurallar listesindeki gibi aynen yaz"));
+                continue;
+            }
+            if (target == null) {
+                String path = RULES + "[" + indexOf(candidate.rule().id()) + "]";
+                issues.add(ValidationIssue.error(IssueCode.DELETE_TARGET_MISSING, path, "",
+                        "Silinmesi istenen kural ağdaki aktif kurallar arasında yok. Silme isteğinde "
+                                + "aktif kurallar listesindeki kuralı aynen yaz; listede uyan kural yoksa "
+                                + "durum \"belirsiz\" olmalı"));
+                continue;
+            }
+            rules.add(candidate.withDeleteTarget(target));
+        }
+        if (issues.stream().anyMatch(ValidationIssue::isError)) {
+            return new ValidationResult(ValidationResult.Outcome.INVALID, issues, List.of(), null);
+        }
+        return new ValidationResult(ValidationResult.Outcome.VALID, issues, rules, null);
+    }
+
+    /**
+     * Aktif kuralları adresleri çözülmüş hâle getirir. Eşleşmede yalnızca eylem, adresler,
+     * protokol ve port kullanıldığından gerekçe eksikliği, fazladan alan ya da IntentACL aralığı
+     * dışındaki bir öncelik kuralı eşleşme dışı bırakmaz. Adresi çözülemeyen bir kural varsa
+     * (envanter değişmiş olabilir) o sıra {@code null} kalır ve hiçbir silme isteğiyle eşleşmez.
+     */
+    private List<AclRule> resolveActive(List<Map<String, Object>> activeRules, Inventory inventory) {
+        List<AclRule> resolved = new ArrayList<>();
+        for (int i = 0; i < activeRules.size(); i++) {
+            List<ValidationIssue> ignored = new ArrayList<>();
+            Optional<CandidateRule> rule = validateRule(matchFieldsOf(activeRules.get(i)), i, inventory, ignored);
+            resolved.add(rule.filter(r -> ignored.stream().noneMatch(ValidationIssue::isError))
+                    .map(CandidateRule::rule).orElse(null));
+        }
+        return resolved;
+    }
+
+    /** Aktif kuralın eşleşme için gereken alanları; öncelik izinli aralığa kırpılır. */
+    private static Object matchFieldsOf(Map<String, Object> activeRule) {
+        Map<String, Object> copy = new HashMap<>();
+        for (String field : List.of(ACTION, SOURCE, DESTINATION, PROTOCOL, DESTINATION_PORT)) {
+            if (activeRule.containsKey(field)) {
+                copy.put(field, activeRule.get(field));
+            }
+        }
+        Long priority = integralValue(activeRule.get(PRIORITY));
+        long clamped = priority == null ? AclRule.MIN_PRIORITY
+                : Math.max(AclRule.MIN_PRIORITY, Math.min(AclRule.MAX_PRIORITY, priority));
+        copy.put(PRIORITY, clamped);
+        copy.put(RATIONALE, "-");
+        return copy;
+    }
+
+    /**
+     * İçeriği aynı ve henüz başka bir isteğe verilmemiş aktif kuralların sıraları.
+     *
+     * @param originalPriorities aktif kuralların listedeki özgün öncelikleri (kırpılmamış)
+     * @param exact              {@code true} ise özgün öncelik de aynı olmalı
+     */
+    private static List<Integer> matchingTargets(AclRule wanted, List<AclRule> active, List<Long> originalPriorities,
+                                                 Set<Integer> claimed, boolean exact) {
+        List<Integer> result = new ArrayList<>();
+        for (int i = 0; i < active.size(); i++) {
+            AclRule r = active.get(i);
+            Long original = originalPriorities.get(i);
+            if (r != null && !claimed.contains(i) && sameMatchAndAction(wanted, r)
+                    && (!exact || (original != null && original == wanted.priority()))) {
+                result.add(i);
+            }
+        }
+        return result;
+    }
+
+    private static boolean sameMatchAndAction(AclRule a, AclRule b) {
+        return a.action() == b.action()
+                && a.source().equals(b.source())
+                && a.destination().equals(b.destination())
+                && a.protocol() == b.protocol()
+                && a.destinationPort().equals(b.destinationPort());
     }
 
     // ------------------------------------------------------------------ alan denetimleri
@@ -262,6 +427,15 @@ public class IrValidator {
         }
         issues.add(ValidationIssue.error(IssueCode.SCHEMA, path, String.valueOf(value), "\"izin\" veya \"ret\" olmalı"));
         return null;
+    }
+
+    private RuleOperation checkOperation(Object value, String path, List<ValidationIssue> issues) {
+        RuleOperation op = value instanceof String s ? RuleOperation.fromIr(s) : null;
+        if (op == null) {
+            issues.add(ValidationIssue.error(IssueCode.SCHEMA, path, String.valueOf(value),
+                    "\"ekle\" veya \"sil\" olmalı (yazılmazsa \"ekle\" kabul edilir)"));
+        }
+        return op;
     }
 
     private Protocol checkProtocol(Object value, String path, List<ValidationIssue> issues) {
@@ -372,12 +546,14 @@ public class IrValidator {
     }
 
     private void checkDuplicates(List<CandidateRule> candidates, List<ValidationIssue> issues) {
-        record Key(int priority, Action action, IpPrefix src, IpPrefix dst, Protocol protocol, PortRange port) {
+        record Key(RuleOperation operation, int priority, Action action, IpPrefix src, IpPrefix dst,
+                   Protocol protocol, PortRange port) {
         }
         Map<Key, String> seen = new HashMap<>();
         for (CandidateRule c : candidates) {
             AclRule r = c.rule();
-            Key key = new Key(r.priority(), r.action(), r.source(), r.destination(), r.protocol(), r.destinationPort());
+            Key key = new Key(c.operation(), r.priority(), r.action(), r.source(), r.destination(), r.protocol(),
+                    r.destinationPort());
             String index = indexOf(r.id());
             String first = seen.putIfAbsent(key, index);
             if (first != null) {

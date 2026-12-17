@@ -1721,7 +1721,8 @@
             "hedef": "db_server",
             "protokol": "tcp",
             "hedef_port": "ssh",
-            "gerekce": "lab_net ağının db_server sunucusundaki ssh hizmetine erişimi engellenir"
+            "gerekce": "lab_net ağının db_server sunucusundaki ssh hizmetine erişimi engellenir",
+            "islem": "sil"
           }
         ]
       },
@@ -1770,7 +1771,8 @@
             "hedef": "web_server",
             "protokol": "any",
             "hedef_port": "any",
-            "gerekce": "guest_net ağının web_server sunucusuna her türlü erişimi engellenir"
+            "gerekce": "guest_net ağının web_server sunucusuna her türlü erişimi engellenir",
+            "islem": "sil"
           }
         ]
       },
@@ -1819,7 +1821,8 @@
             "hedef": "mail_server",
             "protokol": "icmp",
             "hedef_port": "any",
-            "gerekce": "guest_net ağından mail_server sunucusuna ping (ICMP) engellenir"
+            "gerekce": "guest_net ağından mail_server sunucusuna ping (ICMP) engellenir",
+            "islem": "sil"
           }
         ]
       },
@@ -1868,7 +1871,8 @@
             "hedef": "accounting",
             "protokol": "tcp",
             "hedef_port": "ssh",
-            "gerekce": "lab_net ağının accounting sunucusundaki ssh hizmetine erişimi engellenir"
+            "gerekce": "lab_net ağının accounting sunucusundaki ssh hizmetine erişimi engellenir",
+            "islem": "sil"
           }
         ]
       },
@@ -1917,7 +1921,8 @@
             "hedef": "web_server",
             "protokol": "tcp",
             "hedef_port": "http",
-            "gerekce": "lab_net ağının web_server sunucusundaki http hizmetine erişimi engellenir"
+            "gerekce": "lab_net ağının web_server sunucusundaki http hizmetine erişimi engellenir",
+            "islem": "sil"
           }
         ]
       },
@@ -1966,7 +1971,8 @@
             "hedef": "web_server",
             "protokol": "tcp",
             "hedef_port": "http",
-            "gerekce": "staff_net ağının web_server sunucusundaki http hizmetine erişimi engellenir"
+            "gerekce": "staff_net ağının web_server sunucusundaki http hizmetine erişimi engellenir",
+            "islem": "sil"
           }
         ]
       },
@@ -2015,7 +2021,8 @@
             "hedef": "accounting",
             "protokol": "icmp",
             "hedef_port": "any",
-            "gerekce": "lab_net ağından accounting sunucusuna ping (ICMP) engellenir"
+            "gerekce": "lab_net ağından accounting sunucusuna ping (ICMP) engellenir",
+            "islem": "sil"
           }
         ]
       },
@@ -2064,7 +2071,8 @@
             "hedef": "web_server",
             "protokol": "icmp",
             "hedef_port": "any",
-            "gerekce": "guest_net ağından web_server sunucusuna ping (ICMP) engellenir"
+            "gerekce": "guest_net ağından web_server sunucusuna ping (ICMP) engellenir",
+            "islem": "sil"
           }
         ]
       },
@@ -2113,7 +2121,8 @@
             "hedef": "accounting",
             "protokol": "any",
             "hedef_port": "any",
-            "gerekce": "staff_net ağının accounting sunucusuna her türlü erişimi engellenir"
+            "gerekce": "staff_net ağının accounting sunucusuna her türlü erişimi engellenir",
+            "islem": "sil"
           }
         ]
       },
@@ -2162,7 +2171,8 @@
             "hedef": "db_server",
             "protokol": "icmp",
             "hedef_port": "any",
-            "gerekce": "guest_net ağından db_server sunucusuna ping (ICMP) engellenir"
+            "gerekce": "guest_net ağından db_server sunucusuna ping (ICMP) engellenir",
+            "islem": "sil"
           }
         ]
       },
@@ -2211,7 +2221,8 @@
             "hedef": "accounting",
             "protokol": "tcp",
             "hedef_port": "ssh",
-            "gerekce": "lab_net ağının accounting sunucusundaki ssh hizmetine erişimi engellenir"
+            "gerekce": "lab_net ağının accounting sunucusundaki ssh hizmetine erişimi engellenir",
+            "islem": "sil"
           }
         ]
       },
@@ -2260,7 +2271,8 @@
             "hedef": "web_server",
             "protokol": "tcp",
             "hedef_port": "https",
-            "gerekce": "mgmt_net ağının web_server sunucusundaki https hizmetine erişimi engellenir"
+            "gerekce": "mgmt_net ağının web_server sunucusundaki https hizmetine erişimi engellenir",
+            "islem": "sil"
           }
         ]
       },

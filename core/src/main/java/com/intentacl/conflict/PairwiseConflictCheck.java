@@ -23,7 +23,8 @@ public class PairwiseConflictCheck implements ConflictCheck {
     public List<Conflict> check(ConflictContext context) {
         List<AclRule> all = context.resultingRules();
         List<AclRule> candidates = context.candidateRules().stream().filter(r -> !r.isDefaultPolicy()).toList();
-        List<AclRule> active = context.activeRules().stream().filter(r -> !r.isDefaultPolicy()).toList();
+        // Silinecek kurallar ağda kalmayacağı için adaylarla karşılaştırılmaz.
+        List<AclRule> active = context.remainingActiveRules().stream().filter(r -> !r.isDefaultPolicy()).toList();
         Set<String> candidateIds = candidates.stream().map(AclRule::id).collect(Collectors.toSet());
 
         List<Conflict> result = new ArrayList<>();

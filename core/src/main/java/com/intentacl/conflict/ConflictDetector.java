@@ -37,14 +37,15 @@ public class ConflictDetector {
         severities.putAll(severityOverrides);
     }
 
-    /** Kural çifti ve korunan akış denetimleriyle, varsayılan ciddiyetlerle çalışan denetleyici. */
+    /** Kural çifti, korunan akış ve silme etkisi denetimleriyle, varsayılan ciddiyetlerle çalışan denetleyici. */
     public static ConflictDetector withDefaults() {
         return withDefaults(Map.of());
     }
 
-    /** Kural çifti ve korunan akış denetimleriyle, verilen ciddiyet değişiklikleriyle çalışan denetleyici. */
+    /** Kural çifti, korunan akış ve silme etkisi denetimleriyle, verilen ciddiyet değişiklikleriyle çalışan denetleyici. */
     public static ConflictDetector withDefaults(Map<ConflictType, Severity> severityOverrides) {
-        return new ConflictDetector(List.of(new PairwiseConflictCheck(), new ProtectedFlowCheck()), severityOverrides);
+        return new ConflictDetector(List.of(new PairwiseConflictCheck(), new ProtectedFlowCheck(),
+                new DeletionImpactCheck()), severityOverrides);
     }
 
     public ConflictReport detect(ConflictContext context) {

@@ -229,7 +229,8 @@ class Generator:
         return key, {
             "niyet_turu": "silme",
             "aktif_kurallar": active,
-            "beklenen": ok(target),
+            # "islem": "sil" ara temsilde silme isteğini eklemeden ayırır (SRS FR-14).
+            "beklenen": ok(dict(target, islem="sil")),
             "uretim_ipucu": "Ask to REMOVE the target rule (the one in 'kurallar'); do not mention the other active rules.",
         }
 

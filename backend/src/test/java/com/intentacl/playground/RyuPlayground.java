@@ -161,6 +161,12 @@ public final class RyuPlayground {
             out.append("\n'kurallar' listesi boş; uygulanacak bir şey yok.\n");
             return;
         }
+        if (candidates.stream().anyMatch(CandidateRule::isDelete)) {
+            out.append("\nBu araç yalnızca kural ekler; 'kurallar' içinde \"islem\": \"sil\" olan kural var.\n")
+                    .append("Ağdaki IntentACL kurallarını silmek için dosyanın \"islem\" alanını \"temizle\" yapın;\n")
+                    .append("tek bir kuralı cümleyle silmek için CeviriPlaygroundTest'i kullanın.\n");
+            return;
+        }
         List<ProtectedFlow> flows = ConflictPlayground.resolveFlows(list(input, "korunan_akislar"), inventory);
         boolean cakismaDenetimi = !Boolean.FALSE.equals(input.get("cakisma_denetimi"));
 

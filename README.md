@@ -25,12 +25,12 @@ Doğal dilde ifade edilen erişim niyetlerini ACL kurallarına çeviren, kuralla
 |---|---|
 | Ortak kural modeli (`core`, `com.intentacl.rule`) | Tamamlandı, testli |
 | YB-09 Çakışma Denetleyicisi (`core`, `com.intentacl.conflict`) | Tamamlandı, testli; 233 vakalık test kümesi (`datasets/cakisma/`), bağımsız doğrulayıcı, kapsam ≥ %80 denetimi. Backend'de `ConflictDetectorConfig` ile Spring bileşeni |
-| YB-08 Şema ve Anlam Doğrulayıcı (`com.intentacl.validation`) | Tamamlandı, testli; şema: `backend/src/main/resources/schema/ara-temsil-v1.schema.json` (SDD Ek A) |
+| YB-08 Şema ve Anlam Doğrulayıcı (`com.intentacl.validation`) | Tamamlandı, testli; şema: `backend/src/main/resources/schema/ara-temsil-v1.schema.json` (SDD Ek A). Silme isteklerinin (`"islem": "sil"`) ağdaki karşılığını bulur; karşılığı yoksa model yeniden denetilir |
 | YB-05 Ağ envanteri ve ad çözümleme (`com.intentacl.context`) | Tamamlandı, testli; envanter çeviri istemine veriliyor |
 | YB-12 Ryu bağdaştırıcısı (`com.intentacl.adapter`) | Tamamlandı, testli; 34 vakalık test kümesi (`datasets/bagdastirici/`), her REST çağrısı kaydediliyor, kapsam ≥ %80 denetimi. gerçek Ryu'ya karşı entegrasyon testi sanal makinede geçti (10.12.2026) |
 | YB-06 LLM sağlayıcı katmanı (`com.intentacl.llm`) | Tamamlandı, testli; Ollama ve OpenAI uyumlu API ortak arayüz arkasında (SDD tasarım kararı), sağlayıcı kod değişmeden ayarla seçilir (FR-08) |
 | YB-07 Çeviri hizmeti (`com.intentacl.translation`) | Tamamlandı, testli; şema hatasında en fazla iki yeniden deneme, belirsiz niyette soru döndürür, her deneme kaydedilir (FR-13) |
-| Çeviri test kümesi (`datasets/ceviri/`) | 100 vaka / 200 niyet cümlesi. Deney yerel `qwen2.5:7b-instruct` ile yürütüldü: **%68,5 doğruluk** (137/200), hata payı ±%1,5. Sonuçlar ve çözümleme: `datasets/ceviri/sonuclar/` |
+| Çeviri test kümesi (`datasets/ceviri/`) | 100 vaka / 200 niyet cümlesi. Deney yerel `qwen2.5:7b-instruct` ile yürütüldü: istem v4 ile **%73,5 doğruluk** (147/200; v2'de %68,5), hata payı ±%1,5. Sonuçlar ve çözümleme: `datasets/ceviri/sonuclar/` |
 | Ryu + Mininet ortamı | Elle doğrulandı (bkz. `docs/ryu-deneme-notlari.md`) |
 | Diğer birimler | Paketler oluşturuldu, gerçekleştirilmedi |
 
@@ -183,6 +183,7 @@ Uygulamanın kendi ayarları `backend/src/main/resources/application.properties`
 4. **"any" protokolü** TCP, UDP, ICMP ve diğer IP protokollerini kapsar; "tcp + udp + icmp" kuralları birlikte "any" kuralını kapsamış sayılmaz.
 5. **Bilinen sınır:** Bir kuralın birden fazla kuralın birleşimiyle gölgelenmesi tespit edilmez (yalnızca kural çiftleri incelenir).
 6. **Aday-aday çakışmasında roller.** İki aday kural çakıştığında, kimliği alfabetik olarak önce gelen "aday", diğeri "diğer" olarak raporlanır. Böylece sonuç, adayların listede hangi sırayla verildiğine bağlı olmaz (NFR-REL-01).
+8. **Silme niyetleri (SRS FR-14).** Ara temsil kuralına isteğe bağlı `"islem": "ekle" | "sil"` alanı eklendi (yazılmazsa `ekle`). Silinecek kurallar `ConflictContext.deletedRules` ile verilir; aday kurallar silinecek kurallarla karşılaştırılmaz. Ayrıca `DeletionImpactCheck`, bir izin kuralının silinmesiyle altındaki bir ret kuralının açığa çıkıp korunan bir akışı engelleyip engellemeyeceğini denetler ve bunu engelleyici **korunan akış ihlali** olarak raporlar. Denetim tutucudur ama ihlal kaçırmaz: 3000 rastgele silme senaryosunda bağımsız doğrulayıcının bulduğu 382 ihlalin tamamını yakalamış, bu senaryolarda fazladan uyarı da vermemiştir (`DeletionOracleDifferentialTest`). Silinen ret kuralları denetlenmez; ret kuralını kaldırmak hiçbir trafiği engellemez.
 7. **Bilinen sınır (gereksizlik, tutucu):** Denetleyici kuralları çift çift incelediği için, bir kuralın gereksiz olduğu ancak üç veya daha fazla kurala birlikte bakınca anlaşılıyorsa gereksizlik uyarısını vermeyebilir. Tipik örnek: iki aynı eylemli kuralın arasında ters eylemli bir kural vardır, ama bu ters kural da başka bir aynı eylemli kural tarafından tamamen örtülür ve trafiğe hiç ulaşmaz; denetleyici aradaki ters kuralı görüp temkinli davranır. Bu durum kuralların aynı öncelikte olmasına bağlı değildir. Yanlış uyarı vermez; yalnızca uyarı düzeyini etkiler. 3000 rastgele çok kurallı senaryonun 12'sinde görülmüştür; kaçırılan 14 uyarının 11'inde aynı kural başka bir çift üzerinden zaten gereksizlik uyarısı alır.
 
 Testler: SRS Çizelge 3.1'deki 5 örnek, SRS 3.1 örneği, korunan akış, belirlenimcilik, performans (NFR-PER-01) ve her türden 100 sentetik vaka (NFR-REL-02).

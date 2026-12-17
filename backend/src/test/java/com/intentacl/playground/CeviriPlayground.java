@@ -1,5 +1,11 @@
 package com.intentacl.playground;
 
+import com.intentacl.context.InventoryObjectType;
+
+import java.util.Optional;
+
+import com.intentacl.rule.Action;
+
 import com.intentacl.adapter.ControllerCallLog;
 import com.intentacl.adapter.ControllerException;
 import com.intentacl.adapter.ControllerRule;
@@ -205,20 +211,19 @@ public final class CeviriPlayground {
                     .append("=== Ağdaki kurallar (sonra) ===\n");
             RyuPlayground.appendControllerRules(adapter.listRules(), out);
             if (applied == 0) {
-                out.append("\nAğa hiçbir kural yazılmadı.\n");
+                out.append("\nAğa hiçbir değişiklik uygulanmadı.\n");
             } else {
-                out.append('\n').append(applied).append(" kural ağa yazıldı ve BIRAKILDI, Mininet'te")
-                        .append(" deneyebilirsiniz.\nSilmek için bu dosyaya \"once_temizle\": true")
-                        .append(" ekleyip aracı yeniden çalıştırın, ya da\nplayground/uygulama-deneme.json")
-                        .append(" dosyasında \"islem\" alanını \"temizle\" yapıp\nRyuPlaygroundTest'i")
-                        .append(" çalıştırın.\n");
+                out.append('\n').append(applied).append(" değişiklik ağa uygulandı ve BIRAKILDI, Mininet'te")
+                        .append(" deneyebilirsiniz.\nBir kuralı geri almak için kaldırılmasını isteyen bir cümle")
+                        .append(" yazın (ör. \"Remove the rule that blocks ...\").\nHepsini silmek için bu dosyaya")
+                        .append(" \"once_temizle\": true ekleyip aracı yeniden çalıştırın.\n");
             }
         }
     }
 
     // ------------------------------------------------------------------ tek bir niyet
 
-    /** Tek bir niyeti çevirir, denetler ve ağ bağlıysa uygular. Ağa yazılan kural sayısını döndürür. */
+    /** Tek bir niyeti çevirir, denetler ve ağ bağlıysa uygular. Eklenen ve silinen kural sayısını döndürür. */
     private static int translateInto(TranslationService service, RyuFirewallAdapter adapter,
                                      String intent, int number,
                                      Inventory inventory, List<Map<String, Object>> activeIr,
@@ -267,30 +272,40 @@ public final class CeviriPlayground {
         }
 
         List<AclRule> candidates = new ArrayList<>();
+        List<AclRule> deleted = new ArrayList<>();
         out.append("\n  Üretilen kurallar (adlar envanterden adrese çözüldü):\n");
         int i = 1;
         for (CandidateRule c : result.rules()) {
             AclRule r = c.rule();
             AclRule renamed = new AclRule("c" + i++, r.priority(), r.action(), r.source(),
                     r.destination(), r.protocol(), r.destinationPort());
-            candidates.add(renamed);
-            out.append(String.format("    %-3s [%5d] %-4s %s → %s %s%s%n",
-                    renamed.id(), renamed.priority(), renamed.action().irValue(),
+            out.append(String.format("    %-3s %-4s [%5d] %-4s %s → %s %s%s%n",
+                    renamed.id(), c.operation().irValue(), renamed.priority(), renamed.action().irValue(),
                     named(c.sourceName(), r.source()), named(c.destinationName(), r.destination()),
                     r.protocol().irValue(),
                     r.protocol().hasPorts() ? " " + c.portName() + " (" + r.destinationPort() + ")" : ""));
             out.append("        gerekçe: ").append(c.rationale()).append('\n');
+            if (c.isDelete()) {
+                // Aynı içerikli kural her anahtarda ayrı bir denetleyici kuralıdır; hepsi silinir.
+                AclRule target = activeRules.get(c.deleteTargetIndex());
+                List<AclRule> copies = activeRules.stream()
+                        .filter(a -> RyuRuleMapper.contentKey(a).equals(RyuRuleMapper.contentKey(target)))
+                        .filter(a -> !deleted.contains(a))
+                        .toList();
+                deleted.addAll(copies);
+                out.append("        silinecek ağ kuralı: ")
+                        .append(copies.stream().map(AclRule::id).toList()).append('\n');
+            } else {
+                candidates.add(renamed);
+            }
         }
 
-        if (isEchoOfActive(candidates, activeRules)) {
-            out.append("\n  NOT: Üretilen kuralların hepsi zaten ağda duruyor. Bu büyük olasılıkla bir\n")
-                    .append("  silme niyeti; ara temsilde ekleme/silme ayrımını taşıyan bir alan olmadığı\n")
-                    .append("  için araç bunu kesin olarak ayırt edemiyor (SRS FR-14, açık tasarım sorusu).\n")
-                    .append("  Çakışma denetimi yine de aşağıda, ekleme varsayımıyla çalıştırıldı.\n");
+        if (!candidates.isEmpty() && isEchoOfActive(candidates, activeRules)) {
+            out.append("\n  NOT: Eklenecek kuralların hepsi zaten ağda duruyor. Model bir silme isteğini\n")
+                    .append("  \"islem\": \"sil\" yazmadan döndürmüş olabilir; ekleme olarak işlendi.\n");
         }
 
-        ConflictReport report = ConflictDetector.withDefaults()
-                .detect(new ConflictContext(activeRules, candidates, flows));
+        ConflictReport report = detectPerSwitch(activeRules, candidates, flows, deleted);
         out.append("\n  Çakışma denetimi (YB-09):\n");
         appendConflicts(report, out);
 
@@ -300,22 +315,95 @@ public final class CeviriPlayground {
                 out.append("    POST /firewall/rules/all  ").append(JSON.writeValueAsString(body)).append('\n');
             }
         }
+        for (AclRule rule : deleted) {
+            out.append("    DELETE ağ kuralı ").append(rule.id()).append('\n');
+        }
 
         if (adapter == null) {
             out.append("\n  Ryu adresi verilmedi: bu istekler GÖNDERİLMEDİ.\n");
             return 0;
         }
         if (report.hasBlocking()) {
-            out.append("\n  → Engelleyici çakışma olduğu için ağa HİÇBİR kural yazılmadı (FR-22).\n");
+            out.append("\n  → Engelleyici çakışma olduğu için ağa HİÇBİR değişiklik uygulanmadı (FR-22).\n");
             return 0;
         }
+        // Geçiş sırasında korunan trafik kısa süreliğine bile kesilmesin diye: önce ret kuralları
+        // silinir, sonra izinler ve retler eklenir, en son izin kuralları silinir.
         out.append("\n  Ağa uygulandı:\n");
-        for (AclRule rule : candidates) {
+        int changes = deleteFromNetwork(adapter, deleted, Action.DENY, out);
+        List<AclRule> ordered = new ArrayList<>(candidates.stream().filter(r -> r.action() == Action.ALLOW).toList());
+        ordered.addAll(candidates.stream().filter(r -> r.action() == Action.DENY).toList());
+        for (AclRule rule : ordered) {
             List<ControllerRule> created = adapter.addRule(rule);
             out.append("    ").append(rule.id()).append("  → denetleyici kuralı: ")
                     .append(created.stream().map(ControllerRule::controllerId).toList()).append('\n');
+            changes++;
         }
-        return candidates.size();
+        changes += deleteFromNetwork(adapter, deleted, Action.ALLOW, out);
+        return changes;
+    }
+
+    /**
+     * Verilen eylemdeki silinecek kuralları ağdan siler. Kural, kimliği <em>ve</em> içeriği hâlâ
+     * aynıysa silinir; çeviriden bu yana değişmiş ya da kaybolmuş bir kurala dokunulmaz.
+     */
+    private static int deleteFromNetwork(RyuFirewallAdapter adapter, List<AclRule> deleted, Action action,
+                                         StringBuilder out) {
+        List<AclRule> wanted = deleted.stream().filter(r -> r.action() == action).toList();
+        if (wanted.isEmpty()) {
+            return 0;
+        }
+        List<ControllerRule> current = adapter.listRules();
+        int count = 0;
+        for (AclRule rule : wanted) {
+            Optional<ControllerRule> match = current.stream()
+                    .filter(c -> c.controllerId().equals(rule.id())
+                            && RyuRuleMapper.contentKey(c.rule()).equals(RyuRuleMapper.contentKey(rule)))
+                    .findFirst();
+            if (match.isEmpty()) {
+                out.append("    UYARI: ").append(rule.id())
+                        .append(" ağda artık aynı içerikle yok, silinmedi.\n");
+                continue;
+            }
+            adapter.deleteRule(match.get());
+            out.append("    silindi: ").append(match.get().describe()).append('\n');
+            count++;
+        }
+        return count;
+    }
+
+    /**
+     * Çakışma denetimi her anahtar için ayrı yapılır: Ryu kuralları anahtar başınadır ve bir
+     * anahtardaki izin kuralı başka bir anahtardaki trafiği korumaz. Aday kurallar bütün anahtarlara
+     * yazıldığı için her denetime girer. Dosyadan okunan kurallarda anahtar yoktur; tek denetim yapılır.
+     */
+    private static ConflictReport detectPerSwitch(List<AclRule> activeRules, List<AclRule> candidates,
+                                                  List<ProtectedFlow> flows, List<AclRule> deleted) {
+        Map<String, List<AclRule>> bySwitch = new java.util.TreeMap<>();
+        for (AclRule r : activeRules) {
+            bySwitch.computeIfAbsent(switchOf(r), k -> new ArrayList<>()).add(r);
+        }
+        if (bySwitch.isEmpty()) {
+            bySwitch.put("", List.of());
+        }
+        List<com.intentacl.conflict.Conflict> all = new ArrayList<>();
+        for (Map.Entry<String, List<AclRule>> e : bySwitch.entrySet()) {
+            List<AclRule> switchDeleted = deleted.stream().filter(d -> switchOf(d).equals(e.getKey())).toList();
+            ConflictReport report = ConflictDetector.withDefaults()
+                    .detect(new ConflictContext(e.getValue(), candidates, flows, switchDeleted));
+            for (com.intentacl.conflict.Conflict c : report.conflicts()) {
+                if (!all.contains(c)) {
+                    all.add(c);
+                }
+            }
+        }
+        return new ConflictReport(all);
+    }
+
+    /** Ağdan okunan kuralın anahtarı ("0000000000000001/3" → "0000000000000001"); dosyadakilerde boş. */
+    private static String switchOf(AclRule rule) {
+        int slash = rule.id().indexOf('/');
+        return slash < 0 ? "" : rule.id().substring(0, slash);
     }
 
     /** Ağdan okunan kurallar; öncelik 1'deki varsayılan politika denetime katılmaz. */
@@ -346,8 +434,17 @@ public final class CeviriPlayground {
         return ir;
     }
 
-    private static String nameOf(IpPrefix prefix, Inventory inventory) {
-        return inventory.ownerOf(prefix).map(InventoryObject::name).orElseGet(prefix::toString);
+    /**
+     * Adres, envanterdeki bir nesnenin adresiyle birebir aynıysa o nesnenin adı; değilse adresin
+     * kendisi. İçeren nesnenin adı kullanılmaz: 10.0.3.7/32 kuralını "guest_net" diye göstermek, modelin
+     * alt ağ için istenen bir silmeyi o host kuralına uygulamasına yol açabilir.
+     */
+    static String nameOf(IpPrefix prefix, Inventory inventory) {
+        return inventory.objects().stream()
+                .filter(o -> o.type() != InventoryObjectType.SERVICE && prefix.equals(o.prefix()))
+                .map(InventoryObject::name)
+                .findFirst()
+                .orElseGet(prefix::toString);
     }
 
     // ------------------------------------------------------------------ yardımcılar

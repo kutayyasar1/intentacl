@@ -77,7 +77,7 @@ class TranslationCaseFilesTest {
     }
 
     @Test
-    @DisplayName("Silme vakalarında aktif kurallar verilmiştir ve beklenen kural onların içindedir")
+    @DisplayName("Silme vakalarında aktif kurallar verilmiştir; beklenen kural \"islem\": \"sil\" taşır ve onların içindedir")
     void deletionCasesCarryActiveRules() {
         List<TranslationCase> deletions = cases.stream().filter(TranslationCase::isDeletion).toList();
         assertThat(deletions).hasSize(12);
@@ -85,9 +85,11 @@ class TranslationCaseFilesTest {
         for (TranslationCase c : deletions) {
             assertThat(c.activeRules()).as("%s aktif kuralları", c.id()).isNotEmpty();
             assertThat(c.expectedRules()).as("%s silinecek kural", c.id()).hasSize(1);
+            Map<String, Object> expected = new java.util.LinkedHashMap<>(c.expectedRules().get(0));
+            assertThat(expected.remove("islem")).as("%s: silme işlemi", c.id()).isEqualTo("sil");
             assertThat(c.activeRules())
                     .as("%s: silinecek kural aktif kurallar arasında olmalı", c.id())
-                    .contains(c.expectedRules().get(0));
+                    .contains(expected);
         }
     }
 

@@ -120,7 +120,9 @@ public final class TranslationScorer {
         Map<String, Object> ir = new LinkedHashMap<>();
         ir.put(IrValidator.STATUS, IrValidator.STATUS_OK);
         ir.put(IrValidator.RULES, testCase.expectedRules());
-        ValidationResult validation = VALIDATOR.validate(ir, inventory);
+        // Aktif kurallar verilir: beklenen bir silme isteğinin hedefi ağda yoksa bu da veri
+        // kümesi hatasıdır.
+        ValidationResult validation = VALIDATOR.validate(ir, inventory, testCase.activeRules());
         if (!validation.isValid()) {
             // Beklenen çıktının kendisi şemadan geçmiyorsa bu bir veri kümesi hatasıdır;
             // sessizce yanlış ölçüme dönüşmemeli.
@@ -176,7 +178,7 @@ public final class TranslationScorer {
 
     /** Kuralların anlamsal imzaları, karşılaştırılabilmesi için sıralanmış olarak. */
     static List<String> signaturesOf(List<CandidateRule> rules) {
-        return rules.stream().map(c -> signature(c.rule())).sorted().toList();
+        return rules.stream().map(TranslationScorer::signature).sorted().toList();
     }
 
     /**
@@ -184,8 +186,24 @@ public final class TranslationScorer {
      * karşılık gelir ve önceliklerini çift çift karşılaştırmak anlamlı olur.
      */
     private static List<AclRule> pairBySignature(List<CandidateRule> rules) {
-        return rules.stream().map(CandidateRule::rule)
-                .sorted(java.util.Comparator.comparing(TranslationScorer::signature)).toList();
+        return rules.stream()
+                .sorted(java.util.Comparator.comparing((CandidateRule c) -> signature(c)))
+                .map(CandidateRule::rule).toList();
+    }
+
+    /**
+     * Aday kuralın imzası: silme isteklerinde başına "SIL" ve silinecek aktif kuralın sırası
+     * eklenir. Ekleme ile aynı içerikli silme farklı bir sonuçtur (SRS FR-14) ve doğru sayılmamalıdır.
+     */
+    static String signature(CandidateRule candidate) {
+        String rule = signature(candidate.rule());
+        if (!candidate.isDelete()) {
+            return rule;
+        }
+        // Aynı içerikli iki aktif kural varsa yanlış olanı silmek doğru sayılmasın: hedefin aktif
+        // kurallar listesindeki sırası da imzaya girer.
+        Integer target = candidate.deleteTargetIndex();
+        return "SIL" + (target == null ? "" : "[aktif " + (target + 1) + "]") + " " + rule;
     }
 
     /** Bir kuralın anlamsal imzası: kimlik, öncelik ve gerekçe dışındaki her şey. */

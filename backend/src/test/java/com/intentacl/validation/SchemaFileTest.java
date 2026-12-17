@@ -40,7 +40,13 @@ class SchemaFileTest {
 
         Map<String, Object> rule = (Map<String, Object>) ((Map<String, Object>) s.get("$defs")).get("kural");
         assertEquals(IrValidator.RULE_FIELDS, rule.get("required"));
-        assertEquals(IrValidator.RULE_FIELDS, List.copyOf(((Map<String, Object>) rule.get("properties")).keySet()));
+        List<String> allFields = new java.util.ArrayList<>(IrValidator.RULE_FIELDS);
+        allFields.addAll(IrValidator.OPTIONAL_RULE_FIELDS);
+        assertEquals(allFields, List.copyOf(((Map<String, Object>) rule.get("properties")).keySet()));
+        Map<String, Object> operation = (Map<String, Object>) ((Map<String, Object>) rule.get("properties")).get(IrValidator.OPERATION);
+        assertEquals(java.util.Arrays.stream(RuleOperation.values()).map(RuleOperation::irValue).toList(),
+                operation.get("enum"));
+        assertEquals(RuleOperation.ADD.irValue(), operation.get("default"));
 
         Map<String, Object> priority = (Map<String, Object>) ((Map<String, Object>) rule.get("properties")).get(IrValidator.PRIORITY);
         assertEquals(AclRule.MIN_PRIORITY, priority.get("minimum"));

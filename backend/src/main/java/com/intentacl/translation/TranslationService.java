@@ -116,7 +116,7 @@ public class TranslationService {
                 continue;
             }
 
-            ValidationResult validation = validator.validate(parsed, inventory);
+            ValidationResult validation = validator.validate(parsed, inventory, activeRules);
             switch (validation.outcome()) {
                 case VALID -> {
                     attempts.add(fromResponse(number, response, TranslationAttempt.Status.OK, List.of()));

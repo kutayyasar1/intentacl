@@ -21,6 +21,10 @@ public enum IssueCode {
     DUPLICATE_RULE,
     /** Denetleyicinin desteklemediği bir değer (ör. Ryu için çok geniş port aralığı). */
     CONTROLLER_LIMIT,
+    /** Silinmesi istenen kural ağdaki aktif kurallar arasında yok (SRS FR-14). */
+    DELETE_TARGET_MISSING,
+    /** Silme isteğine içerikçe uyan birden fazla aktif kural var ve öncelik hiçbirini seçmiyor. */
+    DELETE_TARGET_AMBIGUOUS,
 
     // Uyarılar
     /** Adres envanterde tanımlı bir nesneye ait değil (SRS FR-18). */

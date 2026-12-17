@@ -133,6 +133,14 @@
           "minLength": 1,
           "maxLength": 500,
           "pattern": "\\S"
+        },
+        "islem": {
+          "description": "ekle: kural ağa eklenir. sil: ağdaki aynı içerikli aktif kural kaldırılır (SRS FR-14). Yazılmazsa \"ekle\" kabul edilir.",
+          "enum": [
+            "ekle",
+            "sil"
+          ],
+          "default": "ekle"
         }
       },
       "allOf": [

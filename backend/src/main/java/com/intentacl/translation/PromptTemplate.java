@@ -33,10 +33,7 @@ import java.util.Objects;
 public final class PromptTemplate {
 
     /** İstem şablonunun sürümü. Şablon değişirse artırılır (SRS FR-13). */
-    public static final String VERSION = "v2";
-
-    /** Kuralların önceliği bu değerden başlar; yalnızca göreli sıra anlamlıdır. */
-    static final int BASE_PRIORITY = 1000;
+    public static final String VERSION = "v4";
 
     private static final ObjectMapper JSON = JsonMapper.builder().build();
 
@@ -73,6 +70,8 @@ public final class PromptTemplate {
                - protokol: "tcp", "udp", "icmp" ya da "any". Ping istekleri "icmp" demektir.
                - hedef_port: envanterdeki bir hizmet adı (ör. "https", "ssh"), tek port ya da "any".
                - gerekce: kuralın niyetle ilişkisini anlatan kısa Türkçe cümle.
+               - islem: "ekle" (kural ağa eklenir) ya da "sil" (ağdaki kural kaldırılır).
+                 Yazılmazsa "ekle" kabul edilir; yalnızca silme isteklerinde yazman gerekir.
 
                KURALLAR
                1. Adresleri IP ile değil, envanterdeki adlarla yaz. Envanterde olmayan bir ad
@@ -95,10 +94,18 @@ public final class PromptTemplate {
                5. İstekte olmayan koşul ekleme: saat kısıtı, ek ağ, ek hizmet, istisna yazma.
                6. İstekte geçen her şeyi karşıla; eksik kural bırakma.
                7. Kullanıcı mevcut bir kısıtlamanın KALDIRILMASINI istiyorsa ("engeli kaldır",
-                  "yeniden erişebilsin", "şu kuralı sil"), aktif kurallar listesinden kaldırılacak
-                  kuralı AYNEN döndür: aynı eylem, aynı kaynak, aynı hedef, aynı protokol, aynı
-                  port, aynı öncelik. Yeni bir "izin" kuralı YAZMA. Kaldırılacak kural bir "ret"
-                  kuralıysa döndüreceğin kural da "ret" olur; onu silmek erişimi zaten açar.
+                  "yeniden erişebilsin", "şu kuralı sil"), bu bir SİLME isteğidir:
+                  - Aktif kurallar listesinden isteğe uyan kuralı bul ve olduğu gibi kopyala:
+                    aynı eylem, aynı kaynak, aynı hedef, aynı protokol, aynı port, aynı öncelik.
+                  - Kopyaladığın kurala "islem":"sil" ekle.
+                  Kaldırılacak kural bir "ret" kuralıysa kopyan da "ret" olur; o kuralı silmek
+                  erişimi zaten açar.
+                  Örnek — aktif kurallarda {"oncelik":1100,"eylem":"ret","kaynak":"lab_net",\
+                  "hedef":"db_server","protokol":"tcp","hedef_port":"ssh",...} varken
+                  "lab_net yeniden db_server'a ssh ile bağlanabilsin" isteği:
+                  {"durum":"tamam","kurallar":[{"oncelik":1100,"eylem":"ret","kaynak":"lab_net",\
+                  "hedef":"db_server","protokol":"tcp","hedef_port":"ssh",\
+                  "gerekce":"lab_net'in db_server'a ssh engeli kaldırılır","islem":"sil"}]}
                   Aktif kurallar listesinde isteğe uyan bir kural yoksa durum "belirsiz" olmalıdır.
                8. İstek somut bir kural yazmaya yetmiyorsa kural UYDURMA: durum "belirsiz" ve bir
                   soru döndür. Kuralı ancak kaynağı, hedefi ve hizmeti istekten çıkarabiliyorsan

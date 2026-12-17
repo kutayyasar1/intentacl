@@ -126,6 +126,65 @@ public final class SemanticOracle {
         return result;
     }
 
+    /**
+     * Silmenin korunan akışlara etkisi, tanımdan: değişiklikten önce ve sonra her paketin kararı
+     * hesaplanır; bir korunan akışın en az bir paketi daha "kapalı" bir karara geçiyorsa (izin →
+     * belirsiz/ret, belirsiz → ret) o akış silme yüzünden engellenmiş sayılır. Eşleşme olmayan
+     * paket varsayılan politika gereği izinli kabul edilir.
+     *
+     * <p>Denetleyiciden farklı olarak hangi silinen kuralın sorumlu olduğunu değil, yalnızca hangi
+     * akışların etkilendiğini döndürür.
+     *
+     * @return engellenen korunan akışların kimlikleri, alfabetik
+     */
+    public static List<String> flowsBlockedByDeletion(ConflictContext context) {
+        List<AclRule> before = context.activeRules().stream().filter(r -> !r.isDefaultPolicy()).toList();
+        List<AclRule> after = context.resultingRules();
+        List<AclRule> universe = new ArrayList<>(before);
+        universe.addAll(context.candidateRules().stream().filter(r -> !r.isDefaultPolicy()).toList());
+        SemanticOracle oracle = new SemanticOracle(universe, context.protectedFlows());
+        List<String> blocked = new ArrayList<>();
+        for (ProtectedFlow f : context.protectedFlows()) {
+            BitSet packets = oracle.packetsOf(f);
+            for (int p = packets.nextSetBit(0); p >= 0; p = packets.nextSetBit(p + 1)) {
+                if (closedness(oracle.decisionAmong(before, p)) < closedness(oracle.decisionAmong(after, p))) {
+                    blocked.add(f.id());
+                    break;
+                }
+            }
+        }
+        blocked.sort(null);
+        return blocked;
+    }
+
+    /** Kararın ne kadar "kapalı" olduğu: izin (veya eşleşme yok) 0, belirsiz 1, ret 2. */
+    private static int closedness(int decision) {
+        return switch (decision) {
+            case DENY -> 2;
+            case AMBIGUOUS -> 1;
+            default -> 0;
+        };
+    }
+
+    /** Verilen kural kümesinde ilk eşleşme kararı. */
+    private int decisionAmong(List<AclRule> set, int packet) {
+        int bestPriority = -1;
+        int result = NO_MATCH;
+        for (AclRule r : set) {
+            if (!matches(r.source(), r.destination(), r.protocol(), r.destinationPort(), packet)) {
+                continue;
+            }
+            int code = r.action() == Action.ALLOW ? ALLOW : DENY;
+            if (r.priority() > bestPriority) {
+                bestPriority = r.priority();
+                result = code;
+            } else if (r.priority() == bestPriority && result != code) {
+                result = AMBIGUOUS;
+            }
+        }
+        return result;
+    }
+
     private ConflictType classify(AclRule a, AclRule b) {
         BitSet sa = packetsOf(a);
         BitSet sb = packetsOf(b);

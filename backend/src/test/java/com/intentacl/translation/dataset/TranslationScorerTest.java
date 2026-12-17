@@ -297,6 +297,54 @@ class TranslationScorerTest {
         assertThat(score.detail()).contains("3 denemede");
     }
 
+    // ------------------------------------------------------------------ silme (SRS FR-14)
+
+    private static final List<Map<String, Object>> DELETE_ACTIVE = List.of(
+            rule(1000, "ret", "lab_net", "web_server", "tcp", "http"),
+            rule(1100, "ret", "lab_net", "db_server", "tcp", "ssh"));
+
+    private TranslationCase deleteCase() {
+        Map<String, Object> target = new LinkedHashMap<>(rule(1100, "ret", "lab_net", "db_server", "tcp", "ssh"));
+        target.put("islem", "sil");
+        return new TranslationCase("S1-900", "silme", "silme", List.of("birinci cümle", "ikinci cümle"),
+                Map.of("durum", "tamam", "kurallar", List.of(target)), DELETE_ACTIVE);
+    }
+
+    private TranslationScorer.CaseScore scoreDelete(String modelOutput) {
+        TranslationResult result = new TranslationService(LlmProvider.scripted(modelOutput), LlmProperties.DEFAULTS)
+                .translate("niyet", inventory, DELETE_ACTIVE);
+        return TranslationScorer.score(deleteCase(), 0, result, inventory);
+    }
+
+    @Test
+    @DisplayName("Silme isteği \"islem\": \"sil\" ile döndürülürse doğru sayılır")
+    void deleteWithOperationIsCorrect() {
+        TranslationScorer.CaseScore score = scoreDelete("""
+                {"durum":"tamam","kurallar":[{"oncelik":1100,"eylem":"ret","kaynak":"lab_net",\
+                "hedef":"db_server","protokol":"tcp","hedef_port":"ssh","gerekce":"engel kalkar","islem":"sil"}]}""");
+        assertThat(score.outcome()).isEqualTo(TranslationScorer.Outcome.DOGRU);
+    }
+
+    @Test
+    @DisplayName("Silinecek kuralı ekleme olarak döndürmek yanlış sayılır")
+    void deleteReturnedAsAddIsWrong() {
+        TranslationScorer.CaseScore score = scoreDelete("""
+                {"durum":"tamam","kurallar":[{"oncelik":1100,"eylem":"ret","kaynak":"lab_net",\
+                "hedef":"db_server","protokol":"tcp","hedef_port":"ssh","gerekce":"engel kalkar"}]}""");
+        assertThat(score.outcome()).isEqualTo(TranslationScorer.Outcome.YANLIS_KURAL);
+        assertThat(score.detail()).contains("SIL[aktif 2]");
+    }
+
+    @Test
+    @DisplayName("Beklenen silme hedefi ağda yoksa veri kümesi hatası olarak durur")
+    void expectedDeleteWithoutTargetFailsLoudly() {
+        TranslationCase broken = new TranslationCase("S1-999", "silme", "silme", List.of("a", "b"),
+                Map.of("durum", "tamam", "kurallar", deleteCase().expectedRules()), List.of());
+        assertThatThrownBy(() -> TranslationScorer.resolveExpected(broken, inventory))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("S1-999");
+    }
+
     // ------------------------------------------------------------------ veri kümesi hatası
 
     @Test
