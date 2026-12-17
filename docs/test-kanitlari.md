@@ -12,34 +12,34 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 
 | Ölçüt | Değer |
 |---|---|
-| Toplam otomatik test | **480** |
+| Toplam otomatik test | **518** |
 | Kalan (başarısız) | **0** |
 | Atlanan | 6 (sanal makine ya da gerçek LLM gerektirdiği için atlanan sınamalar) |
 | Dosya tabanlı test vakası | **267** (233 çakışma + 34 bağdaştırıcı) |
 | Çeviri test kümesi | **100 vaka / 200 niyet cümlesi** (yürütme gerçek LLM gerektirir) |
-| Ölçülen çeviri doğruluğu | **%68,5** (137/200), `qwen2.5:7b-instruct`, istem v2; hata payı ±%1,5 |
+| Ölçülen çeviri doğruluğu | **%73,5** (147/200), `qwen2.5:7b-instruct`, istem v4 (v2: %68,5); hata payı ±%1,5 |
 | Elle yürütülen ağ denetimi | **20** (14 işlevsel + 6 negatif) |
 | Kapsam eşiği | %80 satır ve dal, `verify` aşamasında **zorunlu** (SRS NFR-MNT-05) |
 
 **Sayım notu:** Dosya tabanlı 267 vaka ve 3 entegrasyon sınaması, JUnit dinamik testleri olarak
-480 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Çeviri test kümesinin 200 cümlesi
-480'in **dışındadır**: yürütmesi gerçek bir LLM gerektirdiği için varsayılan derlemede atlanır
+518 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Çeviri test kümesinin 200 cümlesi
+518'in **dışındadır**: yürütmesi gerçek bir LLM gerektirdiği için varsayılan derlemede atlanır
 (bkz. 5. madde). Otomatik sayımın dışında kalan diğer şey elle yürütülen 20 ağ denetimidir —
-LLM gerektirmeyen ayrı denetim toplamı **500**'dür.
+LLM gerektirmeyen ayrı denetim toplamı **538**'dir.
 
 ## 2. Birim bazında test sayısı ve kapsam
 
 | Birim | Test | Satır kapsamı | Dal kapsamı |
 |---|---:|---:|---:|
-| YB-09 Çakışma Denetleyicisi | 262 | %97,6 | %92,6 |
+| YB-09 Çakışma Denetleyicisi | 281 | %98,1 | %94,3 |
 | YB-12 Denetleyici Bağdaştırıcıları | 80 (3 atlanan) | %95,8 | %87,4 |
 | YB-07 Çeviri Hizmeti | 33 | %100 | %96,1 |
 | YB-06 LLM Sağlayıcı Katmanı | 29 | %97,7 | %89,4 |
-| Çeviri test kümesi ve puanlayıcı (test aracı) | 22 (1 atlanan) | — | — |
-| YB-08 Şema ve Anlam Doğrulayıcı | 21 | %97,8 | %83,2 |
-| Kural modeli (YB-09/YB-12 altyapısı) | 12 | %96,1 | %87,3 |
+| Çeviri test kümesi ve puanlayıcı (test aracı) | 25 (1 atlanan) | — | — |
+| YB-08 Şema ve Anlam Doğrulayıcı | 37 | %98,1 | %86,8 |
+| Kural modeli (YB-09/YB-12 altyapısı) | 12 | %96,1 | %88,2 |
 | YB-18 Yapılandırma | 11 | %100 | %100 |
-| YB-05 Bağlam ve Envanter | 4 | %91,2 | %81,0 |
+| YB-05 Bağlam ve Envanter | 4 | %92,5 | %81,0 |
 | Deneme araçları (test aracı) | 3 (2 atlanan) | — | — |
 | Uygulama giriş noktası | 1 | %33,3 | — |
 
@@ -164,9 +164,10 @@ Laptop (8 GB VRAM), sıcaklık 0, en fazla iki yeniden deneme, bağlam penceresi
 | İstem | Doğruluk | Ortanca gecikme | Sağlayıcı hatası |
 |---|---:|---:|---:|
 | v1 | %65,5 (131/200) | 2570 ms | 7 |
-| **v2 (kullanılan)** | **%68,5 (137/200)** | ~2600 ms | 0 |
+| v2 | %68,5 (137/200) | ~2600 ms | 0 |
 | v3 | %63,5 (127/200) | ~2600 ms | 1 |
 | v3, aynı istemle ikinci koşu | %62,0 (124/200) | ~2600 ms | — |
+| **v4 + `islem` alanı (kullanılan)** | **%73,5 (147/200)** | 2928 ms | 0 |
 
 Raporların tamamı ve her denemenin ham kaydı: `datasets/ceviri/sonuclar/`. Çözümleme ve kalıp
 kırılımı aynı klasördeki `OKU.md` dosyasındadır.
@@ -177,19 +178,23 @@ Sıcaklık 0 olmasına karşın koşular birebir yinelenmiyor (GPU'da kayan nokt
 karşılaştırılamazdı.
 
 **Yöntem sınırlaması — raporda gizlenmemelidir.** İstem sürümleri, aynı 200 cümlede ölçülen
-hatalara bakılarak yazıldı ve kullanılacak sürüm (v2) yine aynı kümedeki sonuca göre seçildi. Ayrı
-bir sınama kümesi tutulmadığı için %68,5 **yansız bir doğruluk tahmini değildir**; kümeye uydurulmuş
-olabilir. Rapora "bu istem bu küme üzerinde %68,5 doğruluk gösterdi" biçiminde, kümenin istem
+hatalara bakılarak yazıldı ve kullanılacak sürüm yine aynı kümedeki sonuca göre seçildi. Ayrı
+bir sınama kümesi tutulmadığı için %73,5 (v2 için %68,5) **yansız bir doğruluk tahmini değildir**;
+kümeye uydurulmuş olabilir. Rapora "bu istem bu küme üzerinde %73,5 doğruluk gösterdi" biçiminde, kümenin istem
 yazımında kullanıldığı belirtilerek yazılmalıdır. Yansız tahmin için vakaların bir bölümü ayrılıp
 istem yazımında hiç kullanılmamalıdır.
 
 ### En iyi istemde bile zayıf kalan kalıplar
 
-| Kalıp | v2 doğruluk | Hata biçimi |
-|---|---:|---|
-| `tek_hizmete_izin` | %10,0 (40 cümle) | İzin ve ret kurallarının öncelik sırası ters; izin kuralı hiç değerlendirilmez, hizmet de engellenir |
-| `silme` | %8,3 (24 cümle) | Silinecek kural aynen döndürülmek yerine yeni bir izin kuralı yazılıyor |
-| `belirsiz_niyet` | %87,5 (16 cümle) | v1'de %18,8 idi; düzeldi ama kalan 2 cümlede hâlâ kural uyduruluyor |
+| Kalıp | v2 | v4 | Hata biçimi |
+|---|---:|---:|---|
+| `tek_hizmete_izin` | %10,0 | %5,0 (40 cümle) | İzin ve ret kurallarının öncelik sırası ters; izin kuralı hiç değerlendirilmez, hizmet de engellenir |
+| `silme` | %8,3 | **%66,7** (24 cümle) | v4'te teknik cümlelerin 12/12'si doğru; kalan hatalar gündelik "...again" cümlelerinde yeni izin kuralı yazılması |
+| `belirsiz_niyet` | %87,5 | %81,3 (16 cümle) | v1'de %18,8 idi; kalan cümlelerde hâlâ kural uyduruluyor |
+
+**17.12.2026 notu:** aşağıdaki tasarım boşluğu giderildi. Ara temsile `"islem": "ekle" | "sil"`
+alanı eklendi; `silme` kalıbı %8,3'ten %66,7'ye çıktı. Ayrıntı: `datasets/ceviri/sonuclar/OKU.md`,
+"v4" bölümü. Silme niyetinin korunan akışa etkisi de artık çakışma denetiminde (`DeletionImpactCheck`).
 
 `silme` kalıbındaki başarısızlığın bir bölümü **tasarım boşluğundan** kaynaklanıyor olabilir: ara
 temsilde bir kuralın eklenmek mi silinmek mi istendiğini belirten alan yoktur (`durum` ve `kurallar`
