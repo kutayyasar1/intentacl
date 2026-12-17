@@ -160,6 +160,14 @@ class ChangeSetControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("REJECTED"))
                 .andExpect(jsonPath("$.decision.note").value("yönetim erişimini keser"));
+
+        mvc.perform(get("/api/change-sets/1/history")).andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(3)))
+                .andExpect(jsonPath("$[0].status").value("PENDING_APPROVAL"))
+                .andExpect(jsonPath("$[1].status").value("APPLYING"))
+                .andExpect(jsonPath("$[2].status").value("APPLIED"))
+                .andExpect(jsonPath("$[2].actor").value("uzman"));
+        mvc.perform(get("/api/change-sets/42/history")).andExpect(status().isNotFound());
     }
 
     @Test

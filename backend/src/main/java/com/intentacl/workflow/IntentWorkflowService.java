@@ -26,6 +26,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Niyet ve iş akışı yöneticisi (YB-04): niyetten değişiklik kümesi üretir, uzman kararını işler ve
@@ -58,8 +60,16 @@ import java.util.stream.Collectors;
  */
 public class IntentWorkflowService {
 
+    private static final Logger LOG = LoggerFactory.getLogger(IntentWorkflowService.class);
+
     /** Niyet metninin en fazla uzunluğu (karakter). İstemi ve bağlam penceresini korur. */
     public static final int MAX_INTENT_LENGTH = 1000;
+
+    /** Niyeti giren ve karar veren adının en fazla uzunluğu (karakter). */
+    public static final int MAX_NAME_LENGTH = 100;
+
+    /** Açılışta yarıda kalmış bulunan kümelerin açıklamasının başı ({@link #recoverInterrupted()}). */
+    public static final String INTERRUPTED_DETAIL = "UYARI: IntentACL bu kümeyi ağa uygularken kapandı.";
 
     private final TranslationService translator;
     private final ControllerAdapter controller;
@@ -93,7 +103,7 @@ public class IntentWorkflowService {
             throw new WorkflowException.InvalidInput("Niyet metni en fazla " + MAX_INTENT_LENGTH
                     + " karakter olabilir (" + text.length() + " karakter yazıldı)");
         }
-        String who = required(submittedBy, "Niyeti giren");
+        String who = name(submittedBy, "Niyeti giren");
         NetworkSnapshot network = NetworkSnapshot.of(controller.listRules());
         TranslationResult result = translator.translate(text, context.inventory(),
                 network.toIr(context.inventory()));
@@ -134,7 +144,7 @@ public class IntentWorkflowService {
      *                             yazılmamıştır ve küme değişmeden onay bekler (yeniden denenebilir)
      */
     public ChangeSet approve(long id, String actor, String note) {
-        String who = required(actor, "Onaylayan");
+        String who = name(actor, "Onaylayan");
         synchronized (decisionLock) {
             ChangeSet cs = require(id);
             if (!cs.status().canBeApproved()) {
@@ -159,7 +169,48 @@ public class IntentWorkflowService {
                         "Onay sırasında ağ yeniden okundu ve engelleyici çakışma bulundu; hiçbir değişiklik "
                                 + "uygulanmadı (SRS FR-22).", now));
             }
-            return repository.save(apply(cs, network, now));
+            ChangeSet applying = repository.save(cs.transition(ChangeSetStatus.APPLYING,
+                    "Onaylandı; değişiklikler ağa uygulanıyor.", now));
+            ChangeSet done = apply(applying, network);
+            try {
+                return repository.save(done);
+            } catch (RuntimeException e) {
+                // Ağ değişti ama sonuç yazılamadı: küme APPLYING'de kalır ve bir sonraki açılışta
+                // APPLY_FAILED yapılır. Gerçek sonucu en azından günlükte bırak.
+                LOG.error("Değişiklik kümesi #{} ağa uygulandı ama sonucu kaydedilemedi. Gerçek sonuç: {} — {}. "
+                                + "Uygulama kaydı: {}", id, done.status(), done.detail(), done.applyLog(), e);
+                throw e;
+            }
+        }
+    }
+
+    /**
+     * Açılışta çağrılır: uygulama {@link ChangeSetStatus#APPLYING} durumundaki bir kümeyi ağa yazarken
+     * kapanmışsa küme {@link ChangeSetStatus#APPLY_FAILED} yapılır. Yapılan adımlar uygulama kaydında
+     * durur (her adımdan sonra kaydedilir), ama son adımın denetleyiciye ulaşıp ulaşmadığı bilinemez;
+     * bu yüzden ağın elle denetlenmesi istenir. Otomatik geri alma yapılmaz: ağın o anki durumu
+     * kümeden önceki durumla karşılaştırılamaz (başka bir değişiklik de uygulanmış olabilir).
+     *
+     * <p>Aynı durum, küme ağa tamamen uygulandığı hâlde sonucu veritabanına yazılamadıysa da oluşur;
+     * gerçek sonuç o anda hata günlüğüne yazılır. Bu temkinli taraftadır: uygulanmış bir küme
+     * "başarısız, elle denetle" görünür, tersi olmaz. Onaydaki {@code controller.prepare()} çağrısı
+     * yalnızca güvenlik duvarını açıp varsayılan izin politikasını kurar; kümeye ait değildir ve
+     * yinelenebilir, bu yüzden APPLYING kaydından önce yapılır.
+     *
+     * @return kapatılan küme sayısı
+     */
+    public int recoverInterrupted() {
+        synchronized (decisionLock) {
+            List<ChangeSet> interrupted = list(ChangeSetStatus.APPLYING);
+            Instant now = clock.instant();
+            for (ChangeSet cs : interrupted) {
+                repository.save(cs.withApplyLog(List.of("KESİNTİ: IntentACL bu küme uygulanırken kapandı"))
+                        .transition(ChangeSetStatus.APPLY_FAILED, INTERRUPTED_DETAIL
+                                + " Uygulama kaydındaki adımlar yapıldı; kayıttaki son adımdan sonraki adım kısmen "
+                                + "yapılmış olabilir (ör. port aralığı denetleyicide birden çok kurala bölünür), "
+                                + "sonrakiler yapılmadı. Ağ elle denetlenmeli.", now));
+            }
+            return interrupted.size();
         }
     }
 
@@ -169,7 +220,7 @@ public class IntentWorkflowService {
      * @param reason zorunlu gerekçe
      */
     public ChangeSet reject(long id, String actor, String reason) {
-        String who = required(actor, "Reddeden");
+        String who = name(actor, "Reddeden");
         String why = required(reason, "Ret gerekçesi");
         synchronized (decisionLock) {
             ChangeSet cs = require(id);
@@ -187,9 +238,15 @@ public class IntentWorkflowService {
         return require(id);
     }
 
+    /** Kümenin durum geçmişi (denetim izi), en eski önce. */
+    public List<StatusEvent> history(long id) {
+        require(id);
+        return repository.history(id);
+    }
+
     /** Bütün kümeler, en yeni önce; {@code status} verilirse yalnızca o durumdakiler. */
     public List<ChangeSet> list(ChangeSetStatus status) {
-        return repository.findAll().stream().filter(cs -> status == null || cs.status() == status).toList();
+        return status == null ? repository.findAll() : repository.findByStatus(status);
     }
 
     /** Ağdaki kurallar, şu an denetleyiciden okunarak. */
@@ -296,8 +353,32 @@ public class IntentWorkflowService {
     private record Undo(String description, Runnable action) {
     }
 
-    private ChangeSet apply(ChangeSet cs, NetworkSnapshot network, Instant now) {
-        List<String> log = new ArrayList<>();
+    /**
+     * Uygulama kaydı: her satır eklendiğinde küme {@link ChangeSetStatus#APPLYING} durumunda yeniden
+     * kaydedilir, böylece uygulama yarıda kapanırsa hangi adımların yapıldığı bilinir. Kayıt
+     * yazılamazsa uygulama durdurulmaz: ağa yazmayı yarıda kesmek ağı ara durumda bırakırdı.
+     */
+    private final class Journal extends ArrayList<String> {
+        private final ChangeSet base;
+
+        Journal(ChangeSet base) {
+            this.base = base;
+        }
+
+        @Override
+        public boolean add(String line) {
+            super.add(line);
+            try {
+                repository.save(base.withApplyLog(this));
+            } catch (RuntimeException e) {
+                LOG.warn("Değişiklik kümesi #{} için uygulama kaydı yazılamadı: {}", base.id(), e.toString());
+            }
+            return true;
+        }
+    }
+
+    private ChangeSet apply(ChangeSet cs, NetworkSnapshot network) {
+        List<String> log = new Journal(cs);
         Deque<Undo> undo = new ArrayDeque<>();
         int applied = 0;
         try {
@@ -333,10 +414,10 @@ public class IntentWorkflowService {
                     : "UYARI: ağ kümeden önceki durumuna döndürülemedi, elle denetlenmeli. "
                             + (notUndone.isEmpty() ? "" : "Geri alınamayan adımlar: " + String.join("; ", notUndone)
                             + ". ") + (verification == null ? "" : verification));
-            return cs.withApplyLog(log).transition(ChangeSetStatus.APPLY_FAILED, detail.strip(), now);
+            return cs.withApplyLog(log).transition(ChangeSetStatus.APPLY_FAILED, detail.strip(), clock.instant());
         }
         return cs.withApplyLog(log).transition(ChangeSetStatus.APPLIED,
-                applied + " değişiklik ağa uygulandı.", now);
+                applied + " değişiklik ağa uygulandı.", clock.instant());
     }
 
     private static List<PlannedChange> ofKind(List<PlannedChange> changes, boolean delete, Action action) {
@@ -425,6 +506,14 @@ public class IntentWorkflowService {
 
     private ChangeSet require(long id) {
         return repository.find(id).orElseThrow(() -> new WorkflowException.NotFound(id));
+    }
+
+    private static String name(String value, String what) {
+        String v = required(value, what);
+        if (v.length() > MAX_NAME_LENGTH) {
+            throw new WorkflowException.InvalidInput(what + " en fazla " + MAX_NAME_LENGTH + " karakter olabilir");
+        }
+        return v;
     }
 
     private static String required(String value, String what) {

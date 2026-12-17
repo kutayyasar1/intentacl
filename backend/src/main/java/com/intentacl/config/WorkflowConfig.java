@@ -3,12 +3,17 @@ package com.intentacl.config;
 import com.intentacl.adapter.ControllerAdapter;
 import com.intentacl.conflict.ConflictDetector;
 import com.intentacl.context.NetworkContext;
+import com.intentacl.persistence.JdbcChangeSetRepository;
 import com.intentacl.translation.TranslationService;
 import com.intentacl.workflow.ChangeSetRepository;
 import com.intentacl.workflow.InMemoryChangeSetRepository;
 import com.intentacl.workflow.IntentWorkflowService;
 import java.nio.file.Path;
 import java.time.Clock;
+import javax.sql.DataSource;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,13 +27,18 @@ import org.springframework.core.env.Environment;
  * intentacl.context.protected-flows-file=../datasets/korunan-akislar.json
  * </pre>
  * Yollar uygulamanın çalıştığı klasöre göredir ({@code mvnw -pl backend spring-boot:run} ile
- * {@code backend/}). Korunan akış dosyası boş bırakılırsa korunan akış yoktur. Dosya okunamazsa
+ * {@code backend/}). Korunan akış dosyası boş bırakılırsa korunan akış yoktur.
+ * Açılışta, uygulama kapanırken ağa yazılmakta olan kümeler kapatılır
+ * ({@link IntentWorkflowService#recoverInterrupted()}). Dosya okunamazsa
  * uygulama açılışta durur: envanter olmadan hiçbir niyet çevrilemez.
  */
 @Configuration(proxyBeanMethods = false)
 public class WorkflowConfig {
 
+    private static final Logger LOG = LoggerFactory.getLogger(WorkflowConfig.class);
+
     static final String PREFIX = "intentacl.context";
+    static final String STORE = "intentacl.store";
     static final String DEFAULT_INVENTORY = "../datasets/envanter.json";
     static final String DEFAULT_FLOWS = "../datasets/korunan-akislar.json";
 
@@ -40,9 +50,19 @@ public class WorkflowConfig {
         return NetworkContext.load(Path.of(inventory), flows.isBlank() ? null : Path.of(flows));
     }
 
+    /**
+     * Değişiklik kümelerinin deposu (YB-17). {@code intentacl.store=jdbc} (varsayılan) kümeleri
+     * {@code spring.datasource.url} ile verilen veritabanında saklar; {@code memory} bellekte tutar ve
+     * uygulama kapanınca kaybeder.
+     */
     @Bean
-    public ChangeSetRepository changeSetRepository() {
-        return new InMemoryChangeSetRepository();
+    public ChangeSetRepository changeSetRepository(Environment environment, ObjectProvider<DataSource> dataSource) {
+        String store = Binder.get(environment).bind(STORE, String.class).orElse("jdbc").strip();
+        return switch (store) {
+            case "jdbc" -> new JdbcChangeSetRepository(dataSource.getObject());
+            case "memory" -> new InMemoryChangeSetRepository();
+            default -> throw new IllegalStateException(STORE + " ayarı \"jdbc\" ya da \"memory\" olmalı: \"" + store + "\"");
+        };
     }
 
     @Bean
@@ -51,7 +71,13 @@ public class WorkflowConfig {
                                                        ConflictDetector conflictDetector,
                                                        NetworkContext networkContext,
                                                        ChangeSetRepository changeSetRepository) {
-        return new IntentWorkflowService(translationService, controllerAdapter, conflictDetector, networkContext,
-                changeSetRepository, Clock.systemUTC());
+        IntentWorkflowService service = new IntentWorkflowService(translationService, controllerAdapter,
+                conflictDetector, networkContext, changeSetRepository, Clock.systemUTC());
+        int interrupted = service.recoverInterrupted();
+        if (interrupted > 0) {
+            LOG.warn("{} değişiklik kümesi ağa uygulanırken uygulama kapanmıştı; APPLY_FAILED yapıldı, ağ elle "
+                    + "denetlenmeli", interrupted);
+        }
+        return service;
     }
 }

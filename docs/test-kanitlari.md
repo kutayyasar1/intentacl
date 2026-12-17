@@ -3,7 +3,8 @@
 Bu dosya **STD'nin kendisi değildir.** STD yazılırken kullanılacak, ölçülmüş sayıları ve kanıt
 dosyalarının yerlerini bir arada tutar. Bütün sayılar `clean verify` çıktısından ve sanal makinede
 yapılan ölçümlerden gelir; hiçbiri tahmin değildir. Ölçüm tarihleri: ağ denetimleri ve YB-08/09/12
-sayıları 12.12.2026, LLM katmanı (YB-06), çeviri hizmeti (YB-07) ve çeviri test kümesi 14.12.2026.
+sayıları 12.12.2026, LLM katmanı (YB-06), çeviri hizmeti (YB-07) ve çeviri test kümesi 14.12.2026,
+iş akışı (YB-04), REST API (YB-02) ve kalıcılık (YB-17) 17.12.2026.
 
 Yeniden üretme: `.\mvnw.cmd clean verify` (bütün testler ve kapsam) — sanal makine gerektirmez.
 Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
@@ -12,7 +13,7 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 
 | Ölçüt | Değer |
 |---|---|
-| Toplam otomatik test | **560** |
+| Toplam otomatik test | **610** |
 | Kalan (başarısız) | **0** |
 | Atlanan | 6 (sanal makine ya da gerçek LLM gerektirdiği için atlanan sınamalar) |
 | Dosya tabanlı test vakası | **267** (233 çakışma + 34 bağdaştırıcı) |
@@ -22,10 +23,10 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 | Kapsam eşiği | %80 satır ve dal, `verify` aşamasında **zorunlu** (SRS NFR-MNT-05) |
 
 **Sayım notu:** Dosya tabanlı 267 vaka ve 3 entegrasyon sınaması, JUnit dinamik testleri olarak
-560 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Çeviri test kümesinin 200 cümlesi
-560'ın **dışındadır**: yürütmesi gerçek bir LLM gerektirdiği için varsayılan derlemede atlanır
+610 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Çeviri test kümesinin 200 cümlesi
+610'un **dışındadır**: yürütmesi gerçek bir LLM gerektirdiği için varsayılan derlemede atlanır
 (bkz. 5. madde). Otomatik sayımın dışında kalan diğer şey elle yürütülen 20 ağ denetimidir —
-LLM gerektirmeyen ayrı denetim toplamı **580**'dir.
+LLM gerektirmeyen ayrı denetim toplamı **630**'dur.
 
 ## 2. Birim bazında test sayısı ve kapsam
 
@@ -38,20 +39,32 @@ LLM gerektirmeyen ayrı denetim toplamı **580**'dir.
 | Çeviri test kümesi ve puanlayıcı (test aracı) | 25 (1 atlanan) | — | — |
 | YB-08 Şema ve Anlam Doğrulayıcı | 37 | %98,1 | %86,8 |
 | Kural modeli (YB-09/YB-12 altyapısı) | 12 | %96,1 | %88,2 |
-| YB-04 Niyet ve İş Akışı Yöneticisi | 30 | %98,8 | %96,0 |
+| YB-04 Niyet ve İş Akışı Yöneticisi | 36 | %99,0 | %96,3 |
+| YB-17 Kalıcılık | 43 (12 depo + 31 iş akışı senaryosu veritabanıyla) | %100 | %100 |
 | YB-02 REST API | 6 | %100 | %87,5 |
-| YB-18 Yapılandırma | 14 | %100 | %100 |
+| YB-18 Yapılandırma | 15 | %96,9 | %85,7 |
 | YB-05 Bağlam ve Envanter | 7 | %96,6 | %86,4 |
 | Deneme araçları (test aracı) | 3 (2 atlanan) | — | — |
 | Uygulama giriş noktası | 1 | %33,3 | — |
 
-Kapsam kapısı `rule`, `conflict`, `validation`, `adapter`, `llm`, `translation`, `context`, `workflow`
-ve `api` paketlerinde uygulanır; eşiğin altına düşerse derleme başarısız olur. Kanıt: `core/target/site/jacoco/index.html`,
+Kapsam kapısı `rule`, `conflict`, `validation`, `adapter`, `llm`, `translation`, `context`, `workflow`,
+`api` ve `persistence` paketlerinde uygulanır; eşiğin altına düşerse derleme başarısız olur. Kanıt: `core/target/site/jacoco/index.html`,
 `backend/target/site/jacoco/index.html`.
 
 **Not:** YB-05'in test sayısı (7) diğerlerine göre düşüktür; birim yalnızca kısmen
 gerçekleştirildiği için (ad çözümleme var, envanter yönetim arayüzü yok) test kümesi de kısmidir.
 Kapsamı, çeviri istemi envanteri okuduğu için 14.12.2026'da %88,8'den %91,2'ye çıkmıştır.
+
+**YB-17 üzerine not.** İş akışının 31 senaryosu (`IntentWorkflowServiceTest`) bir kez bellekteki
+depoyla, bir kez de H2 veritabanıyla (`WorkflowOnDatabaseTest`) koşar. Senaryolar depodan okunan
+kümeyi servisin döndürdüğüyle karşılaştırdığı için bu, kümenin JSON'a yazılıp okunduğunda hiçbir
+alanını kaybetmediğini de sınar. Depo sınamaları ayrıca şunları denetler: dosyadaki veritabanının
+yeniden açılınca kayıtları koruması, süreç çöker gibi kapatıldığında (`SHUTDOWN IMMEDIATELY`)
+onaylanmış yazmaların kaybolmaması ve kimliklerin atlamaması, durum geçmişinin yalnızca durum
+değişince büyümesi, Flyway göç kaydı, yabancı anahtar, yedekten geri dönüş (SRS DB-06), bilinmeyen
+biçim sürümündeki satırın okunmaması ve bozuk eski bir satırın açılıştaki kesinti denetimini
+durdurmaması. YB-18'in kapsamı, açılışta yarıda kalan küme bulunduğunda yazılan uyarının dalı
+sınanmadığı için %100'den düşmüştür; bu dal iş akışı testlerinde ayrıca sınanmaktadır.
 
 ## 3. Çakışma denetleyicisi veri kümesi (YB-09)
 
@@ -272,10 +285,15 @@ Bu ölçümler dışındaki her şey sanal makine olmadan yeniden üretilebilir.
 | 9 | Silinen kural geri alınırken bütün anahtarlara ekleniyordu (yalnızca birinde duruyor olsa bile) | YB-04, YB-12 | Düzeltildi: her kopya kendi anahtarına geri konur |
 | 10 | Ağda aynısı duran bir kuralı yeniden eklemek, geri almada eski kuralı da siliyordu | YB-04 | Düzeltildi: aynı içerik ve öncelikli kural eklenmez |
 | 11 | Korunan akış ihlalinin ciddiyeti yapılandırmada düşürülünce ihlal ağa uygulanabiliyordu | YB-04 | Düzeltildi: korunan akış ihlali her zaman engeller |
+| 12 | H2 onaylanan yazmaları diske 500 ms'ye kadar geç işliyordu; süreç bu arada öldürülürse "uygulanıyor" kaydı kayboluyor, yarıda kalan küme açılışta fark edilemiyordu | YB-17 | Düzeltildi: `WRITE_DELAY=0`, çökme sınaması eklendi |
+| 13 | Süreç zorla kapatılınca küme numaraları #2'den #33'e sıçradı (H2 kimlik sayacını öbek öbek ayırıyor) | YB-17 | Düzeltildi: kimlik sayacı önbelleksiz (`NO CACHE`) |
+| 14 | Açılıştaki kesinti denetimi bütün kümeleri okuyordu; okunamayan eski bir kayıt uygulamanın açılmasını engelleyebilirdi | YB-17 | Düzeltildi: yalnızca `APPLYING` durumundakiler sorgulanır |
+| 15 | Durum geçmişindeki zamanlar mikrosaniyeye yuvarlanıyor, kümenin kendi zamanıyla tutmuyordu | YB-17 | Düzeltildi: `TIMESTAMP(9)` |
 
 1–3 bağdaştırıcı yazılırken ve gerçek Ryu'ya karşı ilk koşuda bulundu; 4–5 çakışma denetleyicisinin
 veri kümesi genişletilirken bulundu; 7–11 iş akışı yöneticisinin bağımsız kod incelemesinde (17.12.2026)
-bulundu. Hepsinin ardından ilgili test vakaları eklendi.
+bulundu; 12–13 kalıcılık birimi gerçek ortamda zorla kapatılarak denenirken, 14–15 bağımsız kod
+incelemesinde bulundu. Hepsinin ardından ilgili test vakaları eklendi.
 
 **6. hata üzerine not.** LLM katmanının ayarları yazılırken aynı bağlama deseni kullanıldı ve
 çalışmadığı görüldü. Sebep: `Bindable.ofInstance(record)` ile bağlama yapıldığında Spring,
@@ -295,7 +313,7 @@ Bunlar STD'de **açıkça** kapsam dışı bildirilmelidir; gizlenmesi belgenin 
 | Yansız doğruluk tahmini | Ayrı sınama kümesi tutulmadı; istem, üzerinde ölçüldüğü kümeye bakılarak yazıldı (bkz. 5. madde) |
 | FR-13 (maliyet kaydı) | Alan ve hesap vardır; yerel modelde birim fiyat 0 olduğu için gerçek bir maliyet sayısı ölçülmedi |
 | SW-02 (ikinci denetleyici bağdaştırıcısı) | Arayüz (SW-01) tanımlı ve Ryu ile gerçekleştirildi; ONOS gerçekleştirmesi yapılmadı |
-| YB-01, 03, 10, 11, 13, 14, 15, 16, 17 | Gerçekleştirilmedi; test tasarımı yapılabilir, yürütme yapılamaz. (17.12.2026: YB-02 ve YB-04 gerçekleştirildi; YB-10'un onay/ret ve YB-11'in uygulama sırası şimdilik YB-04 içinde) |
+| YB-01, 03, 10, 11, 13, 14, 15, 16 | Gerçekleştirilmedi; test tasarımı yapılabilir, yürütme yapılamaz. (17.12.2026: YB-02, YB-04 ve YB-17 gerçekleştirildi; YB-10'un onay/ret ve YB-11'in uygulama sırası şimdilik YB-04 içinde) |
 
 **14.12.2026 değişikliği:** YB-06 ve YB-07 bu listeden çıkmıştır; ikisi de gerçekleştirilmiş ve
 birim testleriyle kapsanmıştır. Kapsam dışı kalan, bu birimlerin **gerçek bir modele karşı
@@ -303,4 +321,5 @@ yürütülmesidir**, gerçekleştirilmeleri değil.
 | YB-05'in LLM bağlamı kısmı | Gerçekleştirilmedi (ad çözümleme kısmı test edildi) |
 | NFR-SEC-* (kimlik doğrulama, yetkilendirme) | YB-03 gerçekleştirilmedi |
 | NFR-PER-* (performans) | Ölçülmedi. Eldeki tek veri: 233 çakışma vakası 25,88 ms, 34 bağdaştırıcı vakası 626,72 ms (sahte sunucuyla). Bunlar gereksinim doğrulaması değil, bilgi amaçlıdır |
-| DB-01…DB-06 (veritabanı) | YB-17 gerçekleştirilmedi |
+| DB-02 (onay ve uygulama tek veritabanı işleminde) | Bilerek farklı gerçekleştirildi: ağa yazma veritabanı işlemine alınamaz. Yerine her kayıt tek işlemde yazılır, ağa yazmadan önce `APPLYING` kaydedilir, yarıda kalan küme açılışta yakalanır (README, Kalıcılık bölümü). DB-01, 03 (saklama), 04, 05 ve 06 karşılandı ve sınandı |
+| DB-03'ün gösterim kısmı (yerel saate çevirme) | YB-01 arayüzü gerçekleştirilmedi |

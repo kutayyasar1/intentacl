@@ -37,7 +37,8 @@ public record ChangeSet(long id, String intent, String submittedBy, Instant crea
         applyLog = List.copyOf(applyLog);
     }
 
-    ChangeSet withId(long newId) {
+    /** Depo, yeni kümeye kimlik verirken kullanır. */
+    public ChangeSet withId(long newId) {
         return new ChangeSet(newId, intent, submittedBy, createdAt, updatedAt, status, detail, translation,
                 changes, conflicts, decision, applyLog);
     }

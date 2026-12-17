@@ -27,14 +27,15 @@ Doğal dilde ifade edilen erişim niyetlerini ACL kurallarına çeviren, kuralla
 | YB-09 Çakışma Denetleyicisi (`core`, `com.intentacl.conflict`) | Tamamlandı, testli; 233 vakalık test kümesi (`datasets/cakisma/`), bağımsız doğrulayıcı, kapsam ≥ %80 denetimi. Backend'de `ConflictDetectorConfig` ile Spring bileşeni |
 | YB-08 Şema ve Anlam Doğrulayıcı (`com.intentacl.validation`) | Tamamlandı, testli; şema: `backend/src/main/resources/schema/ara-temsil-v1.schema.json` (SDD Ek A). Silme isteklerinin (`"islem": "sil"`) ağdaki karşılığını bulur; karşılığı yoksa model yeniden denetilir |
 | YB-05 Ağ envanteri ve ad çözümleme (`com.intentacl.context`) | Tamamlandı, testli; envanter (`datasets/envanter.json`) ve korunan akışlar (`datasets/korunan-akislar.json`) dosyadan okunur, envanter çeviri istemine verilir |
-| YB-04 Niyet ve iş akışı yöneticisi (`com.intentacl.workflow`) | Tamamlandı, testli; niyet → çeviri → anahtar başına çakışma denetimi → onay kuyruğu → onayda ağ yeniden okunup denetim yinelenir → uygulama (hata hâlinde geri alma ve ağı yeniden okuyarak doğrulama). Değişiklik kümeleri şimdilik **bellekte** (YB-17 gelince veritabanı) |
+| YB-04 Niyet ve iş akışı yöneticisi (`com.intentacl.workflow`) | Tamamlandı, testli; niyet → çeviri → anahtar başına çakışma denetimi → onay kuyruğu → onayda ağ yeniden okunup denetim yinelenir → uygulama (hata hâlinde geri alma ve ağı yeniden okuyarak doğrulama). Ağa yazmadan önce `APPLYING` kaydedilir; uygulama yarıda kapanırsa açılışta fark edilir |
+| YB-17 Kalıcılık (`com.intentacl.persistence`) | Tamamlandı, testli; değişiklik kümeleri ve durum geçmişi (denetim izi) H2 veritabanında (`backend/data/`), şema Flyway göçleriyle. Uygulama yeniden başlatılınca onay bekleyen kümeler kaybolmaz |
 | YB-02 REST API (`com.intentacl.api`) | Tamamlandı, testli; uç noktalar aşağıda, hatalar RFC 9457 biçiminde. Kullanıcı/rol yok (YB-03): karar verenin adı istekte yazılır |
 | YB-12 Ryu bağdaştırıcısı (`com.intentacl.adapter`) | Tamamlandı, testli; 34 vakalık test kümesi (`datasets/bagdastirici/`), her REST çağrısı kaydediliyor, kapsam ≥ %80 denetimi. gerçek Ryu'ya karşı entegrasyon testi sanal makinede geçti (10.12.2026) |
 | YB-06 LLM sağlayıcı katmanı (`com.intentacl.llm`) | Tamamlandı, testli; Ollama ve OpenAI uyumlu API ortak arayüz arkasında (SDD tasarım kararı), sağlayıcı kod değişmeden ayarla seçilir (FR-08) |
 | YB-07 Çeviri hizmeti (`com.intentacl.translation`) | Tamamlandı, testli; şema hatasında en fazla iki yeniden deneme, belirsiz niyette soru döndürür, her deneme kaydedilir (FR-13) |
 | Çeviri test kümesi (`datasets/ceviri/`) | 100 vaka / 200 niyet cümlesi. Deney yerel `qwen2.5:7b-instruct` ile yürütüldü: istem v4 ile **%73,5 doğruluk** (147/200; v2'de %68,5), hata payı ±%1,5. Sonuçlar ve çözümleme: `datasets/ceviri/sonuclar/` |
 | Ryu + Mininet ortamı | Elle doğrulandı (bkz. `docs/ryu-deneme-notlari.md`) |
-| Diğer birimler (YB-01 arayüz, YB-03 roller, YB-10 ayrı onay hizmeti, YB-17 kalıcılık, ...) | Paketler oluşturuldu, gerçekleştirilmedi. YB-10'un onay/ret işi şimdilik YB-04 içinde |
+| Diğer birimler (YB-01 arayüz, YB-03 roller, YB-10 ayrı onay hizmeti, ...) | Paketler oluşturuldu, gerçekleştirilmedi. YB-10'un onay/ret işi şimdilik YB-04 içinde |
 
 ## Derleme, test ve çalıştırma
 
@@ -68,7 +69,7 @@ Proje çok modüllüdür (`core`, `backend`); komutlar **proje kökünde** çal�
 - Bağdaştırıcı test raporu: `backend/target/bagdastirici-raporu/rapor.md` ve `rapor.json`
 - Kod kapsamı (SRS NFR-MNT-05): `core/target/site/jacoco/index.html` ve
   `backend/target/site/jacoco/index.html`. `verify`, core'da `rule` ve `conflict`, backend'de
-  `adapter`, `validation`, `llm`, `translation`, `context`, `workflow` ve `api` paketlerinde satır
+  `adapter`, `validation`, `llm`, `translation`, `context`, `workflow`, `api` ve `persistence` paketlerinde satır
   veya dal kapsamı %80'in altına düşerse başarısız olur.
 
 Çakışma ciddiyetleri `backend/src/main/resources/application.properties` dosyasından değiştirilebilir
@@ -85,6 +86,7 @@ adresler `application.properties` dosyasındadır. Uygulama `backend/` klasörü
 | `POST /api/intents` `{"text": "...", "submittedBy": "..."}` | Niyeti çevirir, ağdaki kurallarla çakışma denetimi yapar, değişiklik kümesi üretir (201) |
 | `GET /api/change-sets[?status=PENDING_APPROVAL]` | Kümeler, en yeni önce |
 | `GET /api/change-sets/{id}` | Tek küme: kurallar, çakışmalar, modelin her denemesi ve ham çıktısı, karar, uygulama kaydı |
+| `GET /api/change-sets/{id}/history` | Durum geçmişi (denetim izi): her durum değişikliği, yapan kişi ve zamanı |
 | `POST /api/change-sets/{id}/approve` `{"actor": "...", "note": "..."}` | Ağı yeniden okur, denetimi yineler, ağa uygular |
 | `POST /api/change-sets/{id}/reject` `{"actor": "...", "note": "gerekçe"}` | Gerekçeyle reddeder (gerekçe zorunlu) |
 | `GET /api/network/rules` | Denetleyicide duran kurallar, envanter adlarıyla |
@@ -92,7 +94,8 @@ adresler `application.properties` dosyasındadır. Uygulama `backend/` klasörü
 
 Durumlar: `PENDING_APPROVAL` (onay bekliyor), `BLOCKED` (engelleyici çakışma; onaylanamaz, yalnızca
 reddedilir), `NEEDS_CLARIFICATION` (model soru sordu), `TRANSLATION_FAILED`, `REJECTED`, `APPLIED`,
-`APPLY_FAILED` (yapılanlar geri alındı), `OUTDATED` (onaydan önce ağ değişti; niyet yeniden girilmeli).
+`APPLYING` (onaylandı, ağa yazılıyor), `APPLY_FAILED` (yapılanlar geri alındı ya da uygulama yarıda
+kesildi; ayrıntı alanına bakın), `OUTDATED` (onaydan önce ağ değişti; niyet yeniden girilmeli).
 Hata kodları: 400 geçersiz istek, 404 küme yok, 409 bu durumda yapılamaz, 502/503 denetleyici hatası
 (ağ okunamadan çakışma denetimi yapılmaz).
 
@@ -107,7 +110,53 @@ curl -X POST http://localhost:8081/api/change-sets/1/approve -H "Content-Type: a
 
 17.12.2026'da gerçek Ryu ve Ollama'ya karşı denendi: ekleme niyeti onaylanıp ağa yazıldı, ardından
 silme niyetiyle aynı kural kaldırıldı; korunan akışı (yönetim ağından SSH) kesen bir niyet `BLOCKED`
-oldu ve onay isteği 409 ile reddedildi.
+oldu ve onay isteği 409 ile reddedildi. Kalıcılık geldikten sonra: onay bekleyen bir küme uygulama
+kapatılıp açıldıktan sonra onaylandı ve Ryu'ya yazıldı; süreç zorla öldürüldükten sonra da kayıtlar
+duruyordu ve küme numaraları atlamadan devam etti.
+
+## Kalıcılık (YB-17)
+
+Değişiklik kümeleri ve durum geçmişleri H2 veritabanında, dosya kipinde saklanır:
+`backend/data/intentacl.mv.db` (uygulamanın çalıştığı klasörün altındaki `data/`; depoya girmez).
+Tablolar ilk açılışta Flyway göçleriyle kurulur (`backend/src/main/resources/db/migration/`).
+Kayıtları sıfırlamak için uygulama kapalıyken `backend/data/` klasörünü silin. Veritabanı
+istenmiyorsa `intentacl.store=memory` ile kümeler bellekte tutulur.
+
+| Tablo | İçerik |
+|---|---|
+| `degisiklik_kumesi` | Her küme bir satır: durum, giren, zamanlar, niyet; kümenin tamamı (denemeler, kurallar, çakışmalar, karar, uygulama kaydı) `govde` sütununda JSON |
+| `durum_gecmisi` | Denetim izi: küme ilk kaydedildiğinde ve durumu her değiştiğinde bir satır; satırlar güncellenmez ve silinmez |
+
+Yedek alma ve geri yükleme (uygulama kapalıyken, `backend/` klasöründe; H2 sürümü `pom.xml`'deki
+Spring Boot sürümüne bağlıdır, `~/.m2/repository/com/h2database/h2/` altındakini kullanın):
+
+```bash
+H2=~/.m2/repository/com/h2database/h2/2.5.252/h2-2.5.252.jar
+java -cp $H2 org.h2.tools.Script    -url jdbc:h2:file:./data/intentacl -user sa -script yedek.zip -options compression zip
+# geri yükleme: önce data/intentacl.mv.db dosyasını kaldırın, sonra
+java -cp $H2 org.h2.tools.RunScript -url jdbc:h2:file:./data/intentacl -user sa -script yedek.zip -options compression zip
+```
+
+Ağa yazarken uygulama kapanırsa (süreç öldürülürse) küme `APPLYING` durumunda kalır; bir sonraki
+açılışta `APPLY_FAILED` yapılır ve ağın elle denetlenmesi istenir. Uygulama kaydı her adımdan sonra
+yazıldığı için hangi adımların yapıldığı kayıttadır. Bunun çalışması için H2'nin yazmaları diske hemen
+işlemesi gerekir; bağlantı adresindeki `WRITE_DELAY=0` bu yüzdendir (varsayılanda son yarım saniyenin
+yazmaları kaybolabiliyordu).
+
+SRS veritabanı gereksinimleri (Çizelge 2.24):
+
+| Kimlik | Durum |
+|---|---|
+| DB-01 yabancı anahtarlar | Karşılandı: `durum_gecmisi` → `degisiklik_kumesi` |
+| DB-02 onay ve uygulama tek işlemde | **Bilerek farklı:** ağa yazma veritabanı işleminin içine alınamaz (denetleyici geri alınamaz). Bunun yerine her kayıt (küme + geçmiş satırı) tek işlemde yazılır, ağa yazmadan önce `APPLYING` kaydedilir ve yarıda kalan küme açılışta yakalanır |
+| DB-03 zamanlar UTC | Saklamada karşılandı (`TIMESTAMP WITH TIME ZONE`, UTC). Arayüzde yerel saate çevirme YB-01 ile gelecek |
+| DB-04 göç aracı | Karşılandı: Flyway |
+| DB-05 fiziksel silme yok | Karşılandı: hiçbir kayıt silinmez; ret ve iptal durum alanıyla |
+| DB-06 tek komutla yedek | Karşılandı: yukarıdaki komutlar; `JdbcChangeSetRepositoryTest` yedekten geri dönüşü sınar |
+
+SRS Çizelge 2.23'teki diğer varlıklar (kullanıcı, çeviri denemesi, aday kural, çakışma, onay)
+ayrı tablolar yerine kümenin JSON gövdesinde durur; yalnızca uygulama kaydı (`uygulama_kaydi`,
+denetleyici çağrıları) henüz veritabanına yazılmıyor, günlüğe yazılıyor.
 
 ## Ağ ortamı (Ryu + Mininet)
 
@@ -129,8 +178,8 @@ Ayarlar `application.properties` dosyasındadır (`intentacl.ryu.base-url`, `swi
 
 Her REST çağrısı bir `ControllerCall` olarak kaydedilir (denetleyici, istek, yanıt, HTTP durumu,
 başarı, süre, zaman) ve günlüğe basılır (SRS FR-40). Gövdeleri de görmek için:
-`logging.level.com.intentacl.adapter.cagri=DEBUG`. Kalıcılık katmanı gelince aynı kayıt
-`uygulama_kaydi` tablosuna yazılacak; bağdaştırıcıda değişiklik gerekmeyecek.
+`logging.level.com.intentacl.adapter.cagri=DEBUG`. Bu çağrı kaydı henüz veritabanına yazılmıyor
+(`uygulama_kaydi` tablosu); değişiklik kümesinin kendi uygulama kaydı ise yazılıyor (YB-17).
 
 **Testler sanal makine gerektirmez.** `datasets/bagdastirici/` altındaki 34 vaka, bağdaştırıcıyı
 gerçek HTTP üzerinden, `docs/ryu-deneme-notlari.md` 6. bölümünde kaydedilmiş Ryu yanıtlarını dönen

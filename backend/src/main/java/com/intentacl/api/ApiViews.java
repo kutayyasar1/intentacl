@@ -10,6 +10,7 @@ import com.intentacl.translation.TranslationAttempt;
 import com.intentacl.workflow.ChangeSet;
 import com.intentacl.workflow.Decision;
 import com.intentacl.workflow.NetworkSnapshot;
+import com.intentacl.workflow.StatusEvent;
 import com.intentacl.workflow.PlannedChange;
 import com.intentacl.workflow.TranslationSummary;
 import java.time.Instant;
@@ -74,6 +75,14 @@ public final class ApiViews {
 
         static DecisionView of(Decision d) {
             return d == null ? null : new DecisionView(d.approved(), d.actor(), d.note(), d.at());
+        }
+    }
+
+    /** Durum geçmişinin bir satırı. */
+    public record StatusEventView(String status, String detail, String actor, Instant at) {
+
+        static StatusEventView of(StatusEvent e) {
+            return new StatusEventView(e.status().name(), e.detail(), e.actor(), e.at());
         }
     }
 

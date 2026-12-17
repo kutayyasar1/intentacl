@@ -3,6 +3,7 @@ package com.intentacl.api;
 import com.intentacl.api.ApiRequests.DecisionRequest;
 import com.intentacl.api.ApiRequests.IntentRequest;
 import com.intentacl.api.ApiViews.ChangeSetView;
+import com.intentacl.api.ApiViews.StatusEventView;
 import com.intentacl.workflow.ChangeSetStatus;
 import com.intentacl.workflow.IntentWorkflowService;
 import com.intentacl.workflow.WorkflowException;
@@ -26,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
  * POST /api/intents                      niyeti çevir, değişiklik kümesi üret (201)
  * GET  /api/change-sets[?status=...]     kümeler, en yeni önce
  * GET  /api/change-sets/{id}             tek küme
+ * GET  /api/change-sets/{id}/history     durum geçmişi (denetim izi), en eski önce
  * POST /api/change-sets/{id}/approve     onayla ve ağa uygula
  * POST /api/change-sets/{id}/reject      gerekçeyle reddet
  * </pre>
@@ -54,6 +56,11 @@ public class ChangeSetController {
     @GetMapping("/change-sets/{id}")
     public ChangeSetView get(@PathVariable long id) {
         return ChangeSetView.of(workflow.get(id));
+    }
+
+    @GetMapping("/change-sets/{id}/history")
+    public List<StatusEventView> history(@PathVariable long id) {
+        return workflow.history(id).stream().map(StatusEventView::of).toList();
     }
 
     @PostMapping("/change-sets/{id}/approve")

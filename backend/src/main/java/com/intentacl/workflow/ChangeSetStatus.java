@@ -8,11 +8,16 @@ package com.intentacl.workflow;
  *                 ├─ TRANSLATION_FAILED    (yeniden denemelerden sonra da geçerli çıktı yok)
  *  niyet ─ çeviri ┼─ BLOCKED ──────────────────────────────┐ (engelleyici çakışma, SRS FR-22)
  *                 └─ PENDING_APPROVAL ─┬─ reddet ─────────┴→ REJECTED
- *                                      └─ onayla ─┬─ APPLIED
- *                                                 ├─ APPLY_FAILED (değişiklikler geri alındı)
+ *                                      └─ onayla ─┬─ APPLYING ─┬─ APPLIED
+ *                                                 │            └─ APPLY_FAILED (değişiklikler geri alındı
+ *                                                 │                             ya da uygulama yarıda kesildi)
  *                                                 ├─ BLOCKED      (ağ değişti, artık engelleyici çakışma var)
  *                                                 └─ OUTDATED     (silinecek kural ağda artık yok)
  * </pre>
+ *
+ * {@link #APPLYING} ağa yazmaya başlamadan önce kaydedilir. Uygulama bu durumdayken kapanırsa açılışta
+ * küme {@link #APPLY_FAILED} yapılır ve ağın elle denetlenmesi istenir: hangi adımların yapıldığı
+ * bilinemez.
  *
  * Onay anında ağ yeniden okunur ve çakışma denetimi yeniden yapılır: kümenin hazırlanmasıyla onay
  * arasında ağ değişmiş olabilir.
@@ -22,6 +27,7 @@ public enum ChangeSetStatus {
     TRANSLATION_FAILED(true),
     BLOCKED(false),
     PENDING_APPROVAL(false),
+    APPLYING(false),
     REJECTED(true),
     APPLIED(true),
     APPLY_FAILED(true),

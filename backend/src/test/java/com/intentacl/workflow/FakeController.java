@@ -24,6 +24,8 @@ final class FakeController implements ControllerAdapter {
     /** Kural eklenir ama yanıt gelmemiş gibi hata fırlatılır (POST kabul edildi, yanıt zaman aşımı). */
     Predicate<AclRule> addThenFail = r -> false;
     boolean failPrepare;
+    /** Her ekleme isteğinde, kural eklenmeden önce çağrılır. */
+    java.util.function.Consumer<AclRule> onAdd = r -> { };
 
     FakeController(String... switches) {
         this.switches = List.of(switches);
@@ -84,6 +86,7 @@ final class FakeController implements ControllerAdapter {
 
     @Override
     public List<ControllerRule> addRule(AclRule rule) {
+        onAdd.accept(rule);
         if (failAdd.test(rule)) {
             throw new ControllerException("Kural eklenemedi: " + rule.describe(), null);
         }

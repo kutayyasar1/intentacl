@@ -1,35 +1,55 @@
 package com.intentacl.workflow;
 
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
-/** Bellekte tutulan depo; uygulama kapanınca kayıtlar kaybolur (YB-17 gelene kadar). */
+/** Bellekte tutulan depo; uygulama kapanınca kayıtlar kaybolur. Testler ve deneme için. */
 public final class InMemoryChangeSetRepository implements ChangeSetRepository {
 
-    private final Map<Long, ChangeSet> byId = new ConcurrentHashMap<>();
-    private final AtomicLong sequence = new AtomicLong();
+    private final Map<Long, ChangeSet> byId = new HashMap<>();
+    private final Map<Long, List<StatusEvent>> events = new HashMap<>();
+    private long sequence;
 
     @Override
-    public ChangeSet save(ChangeSet changeSet) {
-        ChangeSet stored = changeSet.id() == 0 ? changeSet.withId(sequence.incrementAndGet()) : changeSet;
-        if (changeSet.id() != 0 && !byId.containsKey(changeSet.id())) {
-            throw new IllegalArgumentException("Değişiklik kümesi #" + changeSet.id() + " yok");
+    public synchronized ChangeSet save(ChangeSet changeSet) {
+        ChangeSet previous = null;
+        ChangeSet stored = changeSet;
+        if (changeSet.id() == 0) {
+            stored = changeSet.withId(++sequence);
+        } else {
+            previous = byId.get(changeSet.id());
+            if (previous == null) {
+                throw new IllegalArgumentException("Değişiklik kümesi #" + changeSet.id() + " yok");
+            }
         }
         byId.put(stored.id(), stored);
+        if (previous == null || previous.status() != stored.status()) {
+            events.computeIfAbsent(stored.id(), k -> new ArrayList<>()).add(StatusEvent.of(stored));
+        }
         return stored;
     }
 
     @Override
-    public Optional<ChangeSet> find(long id) {
+    public synchronized Optional<ChangeSet> find(long id) {
         return Optional.ofNullable(byId.get(id));
     }
 
     @Override
-    public List<ChangeSet> findAll() {
+    public synchronized List<ChangeSet> findAll() {
         return byId.values().stream().sorted(Comparator.comparingLong(ChangeSet::id).reversed()).toList();
+    }
+
+    @Override
+    public synchronized List<ChangeSet> findByStatus(ChangeSetStatus status) {
+        return findAll().stream().filter(cs -> cs.status() == status).toList();
+    }
+
+    @Override
+    public synchronized List<StatusEvent> history(long id) {
+        return List.copyOf(events.getOrDefault(id, List.of()));
     }
 }

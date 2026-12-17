@@ -4,6 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.intentacl.context.NetworkContext;
+import com.intentacl.persistence.JdbcChangeSetRepository;
+import com.intentacl.persistence.TestDatabases;
+import com.intentacl.workflow.InMemoryChangeSetRepository;
+import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
 
@@ -31,5 +35,20 @@ class WorkflowConfigTest {
         assertThatThrownBy(() -> config.networkContext(new MockEnvironment()
                 .withProperty(WorkflowConfig.PREFIX + ".inventory-file", "yok.json")))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("yok.json");
+    }
+
+    @Test
+    void storeIsTheDatabaseByDefaultAndCanBeMemory() {
+        DefaultListableBeanFactory beans = new DefaultListableBeanFactory();
+        beans.registerSingleton("dataSource", TestDatabases.fresh());
+        var dataSource = beans.getBeanProvider(javax.sql.DataSource.class);
+
+        assertThat(config.changeSetRepository(new MockEnvironment(), dataSource))
+                .isInstanceOf(JdbcChangeSetRepository.class);
+        assertThat(config.changeSetRepository(new MockEnvironment().withProperty(WorkflowConfig.STORE, " memory "),
+                dataSource)).isInstanceOf(InMemoryChangeSetRepository.class);
+        assertThatThrownBy(() -> config.changeSetRepository(
+                new MockEnvironment().withProperty(WorkflowConfig.STORE, "postgres"), dataSource))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("postgres");
     }
 }

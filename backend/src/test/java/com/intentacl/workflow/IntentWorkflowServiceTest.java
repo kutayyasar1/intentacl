@@ -41,8 +41,13 @@ class IntentWorkflowServiceTest {
 
     FakeController controller = new FakeController(SW1);
     LlmProvider.Scripted llm = LlmProvider.scripted();
-    InMemoryChangeSetRepository repository = new InMemoryChangeSetRepository();
+    ChangeSetRepository repository = repository();
     IntentWorkflowService service = service();
+
+    /** Alt sınıf ({@code persistence.WorkflowOnDatabaseTest}) bütün senaryoları veritabanıyla yineler. */
+    ChangeSetRepository repository() {
+        return new InMemoryChangeSetRepository();
+    }
 
     IntentWorkflowService service() {
         return new IntentWorkflowService(new TranslationService(llm, LlmProperties.DEFAULTS), controller,
@@ -462,6 +467,159 @@ class IntentWorkflowServiceTest {
         assertThat(service.list(null)).extracting(ChangeSet::id).containsExactly(2L, 1L);
         assertThat(service.list(ChangeSetStatus.PENDING_APPROVAL)).extracting(ChangeSet::id).containsExactly(1L);
         assertThat(service.list(ChangeSetStatus.APPLIED)).isEmpty();
+    }
+
+    // ------------------------------------------------------------------ durum geçmişi ve kesinti
+
+    @Test
+    void historyRecordsEveryStatusChangeWithItsActor() {
+        ChangeSet cs = submit(ir(rule(1000, "ret", "guest_net", "db_server", "any", "any")));
+        service.approve(cs.id(), "onaylayan", null);
+
+        assertThat(service.history(cs.id()))
+                .extracting(StatusEvent::status, StatusEvent::actor)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple(ChangeSetStatus.PENDING_APPROVAL, "uzman"),
+                        org.assertj.core.groups.Tuple.tuple(ChangeSetStatus.APPLYING, "onaylayan"),
+                        org.assertj.core.groups.Tuple.tuple(ChangeSetStatus.APPLIED, "onaylayan"));
+        assertThatThrownBy(() -> service.history(99)).isInstanceOf(WorkflowException.NotFound.class);
+    }
+
+    @Test
+    void eachApplyStepIsSavedWhileApplying() {
+        java.util.List<List<String>> seen = new java.util.ArrayList<>();
+        controller.onAdd = r -> seen.add(repository.find(1).orElseThrow().applyLog());
+        ChangeSet cs = submit(ir(rule(1000, "ret", "guest_net", "db_server", "any", "any"),
+                rule(1001, "ret", "guest_net", "mail_server", "any", "any")));
+
+        service.approve(cs.id(), "uzman", null);
+
+        // İkinci kural eklenirken birincinin satırı zaten kaydedilmiş olmalı
+        assertThat(seen).hasSize(2);
+        assertThat(seen.get(0)).isEmpty();
+        assertThat(seen.get(1)).singleElement().asString().startsWith("eklendi:");
+        assertThat(repository.find(1).orElseThrow().status()).isEqualTo(ChangeSetStatus.APPLIED);
+    }
+
+    @Test
+    void changeSetInterruptedWhileApplyingIsClosedOnStartup() {
+        ChangeSet cs = submit(ir(rule(1000, "ret", "guest_net", "db_server", "any", "any")));
+        // Uygulama ağa yazarken kapanmış gibi: küme APPLYING durumunda ve bir adım kaydedilmiş
+        repository.save(cs.transition(ChangeSetStatus.APPLYING, "uygulanıyor", cs.updatedAt())
+                .withApplyLog(List.of("eklendi: ...")));
+
+        IntentWorkflowService restarted = service();
+        assertThat(restarted.recoverInterrupted()).isEqualTo(1);
+
+        ChangeSet closed = restarted.get(cs.id());
+        assertThat(closed.status()).isEqualTo(ChangeSetStatus.APPLY_FAILED);
+        assertThat(closed.detail()).startsWith(IntentWorkflowService.INTERRUPTED_DETAIL).contains("elle denetlenmeli");
+        assertThat(closed.applyLog()).containsExactly("eklendi: ...", "KESİNTİ: IntentACL bu küme uygulanırken kapandı");
+        assertThat(restarted.history(cs.id())).last().satisfies(e -> {
+            assertThat(e.status()).isEqualTo(ChangeSetStatus.APPLY_FAILED);
+            assertThat(e.actor()).isEqualTo(StatusEvent.SYSTEM);
+        });
+        assertThat(controller.calls).isEmpty();
+        assertThat(restarted.recoverInterrupted()).isZero();
+    }
+
+    @Test
+    void failingToSaveAnApplyStepDoesNotStopTheApply() {
+        ChangeSetRepository inner = repository;
+        ChangeSetRepository flaky = new ChangeSetRepository() {
+            @Override
+            public ChangeSet save(ChangeSet cs) {
+                if (cs.status() == ChangeSetStatus.APPLYING && !cs.applyLog().isEmpty()) {
+                    throw new IllegalStateException("disk dolu");
+                }
+                return inner.save(cs);
+            }
+
+            @Override
+            public java.util.Optional<ChangeSet> find(long id) {
+                return inner.find(id);
+            }
+
+            @Override
+            public List<ChangeSet> findAll() {
+                return inner.findAll();
+            }
+
+            @Override
+            public List<ChangeSet> findByStatus(ChangeSetStatus status) {
+                return inner.findByStatus(status);
+            }
+
+            @Override
+            public List<StatusEvent> history(long id) {
+                return inner.history(id);
+            }
+        };
+        IntentWorkflowService s = new IntentWorkflowService(new TranslationService(llm, LlmProperties.DEFAULTS),
+                controller, ConflictDetector.withDefaults(), CONTEXT, flaky, Clock.systemUTC());
+        llm.enqueue(ir(rule(1000, "ret", "guest_net", "db_server", "any", "any")));
+        ChangeSet cs = s.submit("deneme", "uzman");
+
+        assertThat(s.approve(cs.id(), "uzman", null).status()).isEqualTo(ChangeSetStatus.APPLIED);
+        assertThat(controller.userRules()).hasSize(1);
+    }
+
+    @Test
+    void appliedChangeSetWhoseResultCannotBeSavedIsClosedOnStartup() {
+        ChangeSetRepository inner = repository;
+        ChangeSetRepository failingAtTheEnd = new ChangeSetRepository() {
+            @Override
+            public ChangeSet save(ChangeSet cs) {
+                if (cs.status() == ChangeSetStatus.APPLIED) {
+                    throw new IllegalStateException("veritabanı kapandı");
+                }
+                return inner.save(cs);
+            }
+
+            @Override
+            public java.util.Optional<ChangeSet> find(long id) {
+                return inner.find(id);
+            }
+
+            @Override
+            public List<ChangeSet> findAll() {
+                return inner.findAll();
+            }
+
+            @Override
+            public List<ChangeSet> findByStatus(ChangeSetStatus status) {
+                return inner.findByStatus(status);
+            }
+
+            @Override
+            public List<StatusEvent> history(long id) {
+                return inner.history(id);
+            }
+        };
+        IntentWorkflowService s = new IntentWorkflowService(new TranslationService(llm, LlmProperties.DEFAULTS),
+                controller, ConflictDetector.withDefaults(), CONTEXT, failingAtTheEnd, Clock.systemUTC());
+        llm.enqueue(ir(rule(1000, "ret", "guest_net", "db_server", "any", "any")));
+        ChangeSet cs = s.submit("deneme", "uzman");
+
+        assertThatThrownBy(() -> s.approve(cs.id(), "uzman", null)).hasMessageContaining("veritabanı kapandı");
+        assertThat(controller.userRules()).hasSize(1);
+        ChangeSet stuck = repository.find(cs.id()).orElseThrow();
+        assertThat(stuck.status()).isEqualTo(ChangeSetStatus.APPLYING);
+        assertThat(stuck.applyLog()).singleElement().asString().startsWith("eklendi:");
+
+        assertThat(service().recoverInterrupted()).isEqualTo(1);
+        assertThat(repository.find(cs.id()).orElseThrow().status()).isEqualTo(ChangeSetStatus.APPLY_FAILED);
+    }
+
+    @Test
+    void namesAreLimited() {
+        String tooLong = "x".repeat(IntentWorkflowService.MAX_NAME_LENGTH + 1);
+        assertThatThrownBy(() -> service.submit("deneme", tooLong)).isInstanceOf(WorkflowException.InvalidInput.class)
+                .hasMessageContaining("en fazla " + IntentWorkflowService.MAX_NAME_LENGTH);
+        ChangeSet cs = submit(ir(rule(1000, "ret", "guest_net", "db_server", "any", "any")));
+        assertThatThrownBy(() -> service.approve(cs.id(), tooLong, null)).isInstanceOf(WorkflowException.InvalidInput.class);
+        assertThatThrownBy(() -> service.reject(cs.id(), tooLong, "neden")).isInstanceOf(WorkflowException.InvalidInput.class);
+        assertThat(service.get(cs.id()).status()).isEqualTo(ChangeSetStatus.PENDING_APPROVAL);
     }
 
     @Test

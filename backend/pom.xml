@@ -25,6 +25,22 @@
 			<artifactId>spring-boot-starter-webmvc</artifactId>
 		</dependency>
 
+		<!-- Kalıcılık (YB-17): değişiklik kümeleri ve durum geçmişi H2 veritabanında -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-jdbc</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.h2database</groupId>
+			<artifactId>h2</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+		<!-- Şema göçleri (SRS DB-04): backend/src/main/resources/db/migration -->
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-core</artifactId>
+		</dependency>
+
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc-test</artifactId>
@@ -106,6 +122,7 @@
 										<include>com.intentacl.context</include>
 										<include>com.intentacl.workflow</include>
 										<include>com.intentacl.api</include>
+										<include>com.intentacl.persistence</include>
 									</includes>
 									<limits>
 										<limit>
