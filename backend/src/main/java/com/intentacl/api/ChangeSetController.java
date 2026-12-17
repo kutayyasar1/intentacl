@@ -8,6 +8,7 @@ import com.intentacl.workflow.ChangeSetStatus;
 import com.intentacl.workflow.IntentWorkflowService;
 import com.intentacl.workflow.WorkflowException;
 import java.net.URI;
+import java.security.Principal;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -30,7 +31,10 @@ import org.springframework.web.bind.annotation.RestController;
  * GET  /api/change-sets/{id}/history     durum geçmişi (denetim izi), en eski önce
  * POST /api/change-sets/{id}/approve     onayla ve ağa uygula
  * POST /api/change-sets/{id}/reject      gerekçeyle reddet
+ * POST /api/change-sets/{id}/revise      gerekçeyle düzeltme iste: niyet yeniden çevrilir, yeni küme (201)
  * </pre>
+ * Niyeti giren ve karar veren, oturum açmış kullanıcıdır. Rol denetimi {@code SecurityConfig}'tedir:
+ * niyeti Talep Eden, kararları Ağ Uzmanı verir.
  */
 @RestController
 @RequestMapping("/api")
@@ -43,8 +47,8 @@ public class ChangeSetController {
     }
 
     @PostMapping("/intents")
-    public ResponseEntity<ChangeSetView> submit(@RequestBody IntentRequest request) {
-        ChangeSetView view = ChangeSetView.of(workflow.submit(request.text(), request.submittedBy()));
+    public ResponseEntity<ChangeSetView> submit(@RequestBody IntentRequest request, Principal user) {
+        ChangeSetView view = ChangeSetView.of(workflow.submit(request.text(), user.getName()));
         return ResponseEntity.created(URI.create("/api/change-sets/" + view.id())).body(view);
     }
 
@@ -64,13 +68,21 @@ public class ChangeSetController {
     }
 
     @PostMapping("/change-sets/{id}/approve")
-    public ChangeSetView approve(@PathVariable long id, @RequestBody DecisionRequest request) {
-        return ChangeSetView.of(workflow.approve(id, request.actor(), request.note()));
+    public ChangeSetView approve(@PathVariable long id, @RequestBody(required = false) DecisionRequest request,
+                                 Principal user) {
+        return ChangeSetView.of(workflow.approve(id, user.getName(), request == null ? null : request.note()));
     }
 
     @PostMapping("/change-sets/{id}/reject")
-    public ChangeSetView reject(@PathVariable long id, @RequestBody DecisionRequest request) {
-        return ChangeSetView.of(workflow.reject(id, request.actor(), request.note()));
+    public ChangeSetView reject(@PathVariable long id, @RequestBody DecisionRequest request, Principal user) {
+        return ChangeSetView.of(workflow.reject(id, user.getName(), request.note()));
+    }
+
+    @PostMapping("/change-sets/{id}/revise")
+    public ResponseEntity<ChangeSetView> revise(@PathVariable long id, @RequestBody DecisionRequest request,
+                                                Principal user) {
+        ChangeSetView view = ChangeSetView.of(workflow.revise(id, user.getName(), request.note()));
+        return ResponseEntity.created(URI.create("/api/change-sets/" + view.id())).body(view);
     }
 
     private static ChangeSetStatus parseStatus(String text) {

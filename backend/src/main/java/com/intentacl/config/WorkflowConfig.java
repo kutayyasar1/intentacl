@@ -1,9 +1,12 @@
 package com.intentacl.config;
 
 import com.intentacl.adapter.ControllerAdapter;
+import com.intentacl.auth.InMemoryUserRepository;
+import com.intentacl.auth.UserRepository;
 import com.intentacl.conflict.ConflictDetector;
 import com.intentacl.context.NetworkContext;
 import com.intentacl.persistence.JdbcChangeSetRepository;
+import com.intentacl.persistence.JdbcUserRepository;
 import com.intentacl.translation.TranslationService;
 import com.intentacl.workflow.ChangeSetRepository;
 import com.intentacl.workflow.InMemoryChangeSetRepository;
@@ -41,6 +44,7 @@ public class WorkflowConfig {
 
     static final String PREFIX = "intentacl.context";
     static final String STORE = "intentacl.store";
+    static final String SEPARATION_OF_DUTIES = "intentacl.auth.separation-of-duties";
     static final String DEFAULT_INVENTORY = "../datasets/envanter.json";
     static final String DEFAULT_FLOWS = "../datasets/korunan-akislar.json";
 
@@ -67,6 +71,21 @@ public class WorkflowConfig {
                 yield new JdbcChangeSetRepository(dataSource.getObject());
             }
             case "memory" -> new InMemoryChangeSetRepository();
+            default -> throw new IllegalStateException(STORE + " ayarı \"jdbc\" ya da \"memory\" olmalı: \"" + store + "\"");
+        };
+    }
+
+    /** Kullanıcıların deposu (YB-03); {@code intentacl.store} ayarına göre veritabanı ya da bellek. */
+    @Bean
+    public UserRepository userRepository(Environment environment, ObjectProvider<DataSource> dataSource) {
+        Binder binder = Binder.get(environment);
+        String store = binder.bind(STORE, String.class).orElse("jdbc").strip();
+        return switch (store) {
+            case "jdbc" -> {
+                binder.bind("spring.datasource.url", String.class).ifBound(WorkflowConfig::createSqliteDirectory);
+                yield new JdbcUserRepository(dataSource.getObject());
+            }
+            case "memory" -> new InMemoryUserRepository();
             default -> throw new IllegalStateException(STORE + " ayarı \"jdbc\" ya da \"memory\" olmalı: \"" + store + "\"");
         };
     }
@@ -105,9 +124,11 @@ public class WorkflowConfig {
                                                        ControllerAdapter controllerAdapter,
                                                        ConflictDetector conflictDetector,
                                                        NetworkContext networkContext,
-                                                       ChangeSetRepository changeSetRepository) {
+                                                       ChangeSetRepository changeSetRepository,
+                                                       Environment environment) {
+        boolean separationOfDuties = Binder.get(environment).bind(SEPARATION_OF_DUTIES, Boolean.class).orElse(true);
         IntentWorkflowService service = new IntentWorkflowService(translationService, controllerAdapter,
-                conflictDetector, networkContext, changeSetRepository, Clock.systemUTC());
+                conflictDetector, networkContext, changeSetRepository, Clock.systemUTC(), separationOfDuties);
         int interrupted = service.recoverInterrupted();
         if (interrupted > 0) {
             LOG.warn("{} değişiklik kümesi ağa uygulanırken uygulama kapanmıştı; APPLY_FAILED yapıldı, ağ elle "

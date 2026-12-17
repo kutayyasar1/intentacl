@@ -4,7 +4,8 @@ package com.intentacl.workflow;
  * İş akışının kullanıcıya dönük hataları. REST katmanı her türü bir HTTP durumuna çevirir.
  */
 public abstract sealed class WorkflowException extends RuntimeException
-        permits WorkflowException.NotFound, WorkflowException.InvalidInput, WorkflowException.InvalidTransition {
+        permits WorkflowException.NotFound, WorkflowException.InvalidInput, WorkflowException.InvalidTransition,
+        WorkflowException.NotAllowed {
 
     private static final long serialVersionUID = 1L;
 
@@ -35,6 +36,15 @@ public abstract sealed class WorkflowException extends RuntimeException
         private static final long serialVersionUID = 1L;
 
         public InvalidTransition(String message) {
+            super(message);
+        }
+    }
+
+    /** Kişinin bu işlemi yapmasına izin yok (ör. görevler ayrılığı); 403. */
+    public static final class NotAllowed extends WorkflowException {
+        private static final long serialVersionUID = 1L;
+
+        NotAllowed(String message) {
             super(message);
         }
     }

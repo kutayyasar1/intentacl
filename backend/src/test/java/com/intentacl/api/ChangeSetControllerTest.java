@@ -28,6 +28,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -101,13 +102,22 @@ class ChangeSetControllerTest {
                 .setControllerAdvice(new ApiExceptionHandler()).build();
     }
 
+    /** Oturum açmış kullanıcı adına istek (kimlik doğrulama SecurityConfig'te, burada yalnızca ad). */
+    ResultActions postJson(String url, String body, String user) throws Exception {
+        return mvc.perform(post(url).principal(new UsernamePasswordAuthenticationToken(user, null, List.of()))
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    /** Karar uçları: uzman adına. */
     ResultActions postJson(String url, String body) throws Exception {
-        return mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(body));
+        return postJson(url, body, "uzman");
     }
 
     ResultActions submit(String reply) throws Exception {
         llm.enqueue(reply);
-        return postJson("/api/intents", "{\"text\":\"Misafirler veritabanına erişemesin\",\"submittedBy\":\"ayse\"}");
+        // Gövdedeki ad yok sayılır: niyeti giren oturumdaki kullanıcıdır
+        return postJson("/api/intents", "{\"text\":\"Misafirler veritabanına erişemesin\",\"submittedBy\":\"sahte\"}",
+                "ayse");
     }
 
     @Test
@@ -137,13 +147,13 @@ class ChangeSetControllerTest {
     @Test
     void approveAppliesAndRejectNeedsReason() throws Exception {
         submit(ADD);
-        postJson("/api/change-sets/1/approve", "{\"actor\":\"uzman\",\"note\":\"tamam\"}")
+        postJson("/api/change-sets/1/approve", "{\"note\":\"tamam\"}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("APPLIED"))
                 .andExpect(jsonPath("$.decision.approved").value(true))
                 .andExpect(jsonPath("$.decision.actor").value("uzman"))
                 .andExpect(jsonPath("$.applyLog[0]", startsWith("eklendi")));
-        postJson("/api/change-sets/1/approve", "{\"actor\":\"uzman\"}")
+        postJson("/api/change-sets/1/approve", "{}")
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.title").value("Bu durumda yapılamaz"))
                 .andExpect(jsonPath("$.detail", containsString("APPLIED")));
@@ -152,11 +162,11 @@ class ChangeSetControllerTest {
                 .andExpect(jsonPath("$.canApprove").value(false))
                 .andExpect(jsonPath("$.hasBlockingConflict").value(true))
                 .andExpect(jsonPath("$.conflicts[0].severity").value("BLOCKING"));
-        postJson("/api/change-sets/2/reject", "{\"actor\":\"uzman\"}")
+        postJson("/api/change-sets/2/reject", "{}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.detail", containsString("gerekçe")));
-        postJson("/api/change-sets/2/reject", "{\"actor\":\"uzman\",\"note\":\"yönetim erişimini keser\"}")
+        postJson("/api/change-sets/2/reject", "{\"note\":\"yönetim erişimini keser\"}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("REJECTED"))
                 .andExpect(jsonPath("$.decision.note").value("yönetim erişimini keser"));
@@ -168,6 +178,27 @@ class ChangeSetControllerTest {
                 .andExpect(jsonPath("$[2].status").value("APPLIED"))
                 .andExpect(jsonPath("$[2].actor").value("uzman"));
         mvc.perform(get("/api/change-sets/42/history")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void approveWithoutBodyAndReviseCreatesANewChangeSet() throws Exception {
+        submit(ADD);
+        llm.enqueue(ADD);
+        postJson("/api/change-sets/1/revise", "{\"note\":\"yalnızca web sunucusu\"}")
+                .andExpect(status().isCreated())
+                .andExpect(header().string("Location", "/api/change-sets/2"))
+                .andExpect(jsonPath("$.id").value(2))
+                .andExpect(jsonPath("$.revisionOf").value(1))
+                .andExpect(jsonPath("$.submittedBy").value("ayse"))
+                .andExpect(jsonPath("$.canRevise").value(true));
+        mvc.perform(get("/api/change-sets/1")).andExpect(jsonPath("$.status").value("REVISED"))
+                .andExpect(jsonPath("$.revisedAs").value(2))
+                .andExpect(jsonPath("$.canRevise").value(false))
+                .andExpect(jsonPath("$.decision.actor").value("uzman"));
+        postJson("/api/change-sets/1/revise", "{\"note\":\"x\"}").andExpect(status().isConflict());
+        postJson("/api/change-sets/2/revise", "{}").andExpect(status().isBadRequest());
+        mvc.perform(post("/api/change-sets/2/approve").principal(new UsernamePasswordAuthenticationToken("uzman", null,
+                List.of()))).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APPLIED"));
     }
 
     @Test
@@ -193,8 +224,8 @@ class ChangeSetControllerTest {
 
     @Test
     void badRequests() throws Exception {
-        postJson("/api/intents", "{\"text\":\"\",\"submittedBy\":\"ayse\"}").andExpect(status().isBadRequest());
-        postJson("/api/intents", "{bozuk").andExpect(status().isBadRequest())
+        postJson("/api/intents", "{\"text\":\"\"}", "ayse").andExpect(status().isBadRequest());
+        postJson("/api/intents", "{bozuk", "ayse").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail", containsString("UTF-8")));
         mvc.perform(post("/api/intents")).andExpect(status().is4xxClientError());
     }

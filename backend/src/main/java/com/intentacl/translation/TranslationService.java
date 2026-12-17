@@ -74,17 +74,32 @@ public class TranslationService {
      */
     public TranslationResult translate(String intent, Inventory inventory,
                                        List<Map<String, Object>> activeRules) {
+        return translate(intent, inventory, activeRules, "");
+    }
+
+    /**
+     * Uzmanın düzeltme isteğiyle yeniden çeviri (SRS FR-30). {@code expertFeedback} her denemenin
+     * istemine eklenir; şema hatasıyla yeniden denenirse hatanın özeti de ardına eklenir. Boşsa
+     * {@link #translate(String, Inventory, List)} ile aynıdır (istem değişmez).
+     *
+     * @param expertFeedback önceki öneriyi ve uzmanın gerekçesini anlatan metin
+     */
+    public TranslationResult translate(String intent, Inventory inventory,
+                                       List<Map<String, Object>> activeRules, String expertFeedback) {
         Objects.requireNonNull(intent, "intent");
         Objects.requireNonNull(inventory, "inventory");
         if (intent.isBlank()) {
             throw new IllegalArgumentException("niyet metni boş olamaz");
         }
+        String expert = expertFeedback == null ? "" : expertFeedback.strip();
 
         List<TranslationAttempt> attempts = new ArrayList<>();
         String feedback = "";
 
         for (int number = 1; number <= properties.maxAttempts(); number++) {
-            LlmRequest request = PromptTemplate.request(intent, inventory, activeRules, feedback);
+            String combined = expert.isEmpty() ? feedback
+                    : feedback.isEmpty() ? expert : expert + "\n\n" + feedback;
+            LlmRequest request = PromptTemplate.request(intent, inventory, activeRules, combined);
 
             LlmResponse response;
             try {

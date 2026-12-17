@@ -13,7 +13,7 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 
 | Ölçüt | Değer |
 |---|---|
-| Toplam otomatik test | **616** |
+| Toplam otomatik test | **647** |
 | Kalan (başarısız) | **0** |
 | Atlanan | 6 (sanal makine ya da gerçek LLM gerektirdiği için atlanan sınamalar) |
 | Dosya tabanlı test vakası | **267** (233 çakışma + 34 bağdaştırıcı) |
@@ -23,10 +23,10 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 | Kapsam eşiği | %80 satır ve dal, `verify` aşamasında **zorunlu** (SRS NFR-MNT-05) |
 
 **Sayım notu:** Dosya tabanlı 267 vaka ve 3 entegrasyon sınaması, JUnit dinamik testleri olarak
-616 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Çeviri test kümesinin 200 cümlesi
-616'nın **dışındadır**: yürütmesi gerçek bir LLM gerektirdiği için varsayılan derlemede atlanır
+647 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Çeviri test kümesinin 200 cümlesi
+647'nin **dışındadır**: yürütmesi gerçek bir LLM gerektirdiği için varsayılan derlemede atlanır
 (bkz. 5. madde). Otomatik sayımın dışında kalan diğer şey elle yürütülen 20 ağ denetimidir —
-LLM gerektirmeyen ayrı denetim toplamı **636**'dır.
+LLM gerektirmeyen ayrı denetim toplamı **667**'dir.
 
 ## 2. Birim bazında test sayısı ve kapsam
 
@@ -39,16 +39,17 @@ LLM gerektirmeyen ayrı denetim toplamı **636**'dır.
 | Çeviri test kümesi ve puanlayıcı (test aracı) | 27 (1 atlanan) | — | — |
 | YB-08 Şema ve Anlam Doğrulayıcı | 37 | %98,1 | %86,8 |
 | Kural modeli (YB-09/YB-12 altyapısı) | 12 | %96,1 | %88,2 |
-| YB-04 Niyet ve İş Akışı Yöneticisi | 36 | %99,0 | %96,3 |
-| YB-17 Kalıcılık | 45 (13 depo + 1 çökme + 31 iş akışı senaryosu veritabanıyla) | %95,6 | %87,5 |
-| YB-02 REST API | 8 (6 küme/ağ + 2 yedek) | %98,0 | %90,0 |
-| YB-18 Yapılandırma | 16 | %97,7 | %92,0 |
+| YB-04 Niyet ve İş Akışı Yöneticisi (düzeltme iste ve görevler ayrılığı dahil) | 43 | %99,1 | %95,0 |
+| YB-17 Kalıcılık | 55 (13 küme deposu + 3 kullanıcı deposu + 1 çökme + 38 iş akışı senaryosu veritabanıyla) | %96,2 | %83,3 |
+| YB-02 REST API | 9 (7 küme/ağ + 2 yedek) | %98,9 | %90,0 |
+| YB-03 Kimlik Doğrulama ve Yetkilendirme | 13 (6 kullanıcı hizmeti + 7 uçtan uca güvenlik) | %100 | %93,9 |
+| YB-18 Yapılandırma (güvenlik yapılandırması dahil) | 16 | %97,8 | %82,0 |
 | YB-05 Bağlam ve Envanter | 7 | %96,6 | %86,4 |
 | Deneme araçları (test aracı) | 3 (2 atlanan) | — | — |
 | Uygulama giriş noktası ve arayüzün sunulması (YB-01) | 2 | %33,3 | — |
 
 Kapsam kapısı `rule`, `conflict`, `validation`, `adapter`, `llm`, `translation`, `context`, `workflow`,
-`api` ve `persistence` paketlerinde uygulanır; eşiğin altına düşerse derleme başarısız olur. Kanıt: `core/target/site/jacoco/index.html`,
+`api`, `persistence` ve `auth` paketlerinde uygulanır; eşiğin altına düşerse derleme başarısız olur. Kanıt: `core/target/site/jacoco/index.html`,
 `backend/target/site/jacoco/index.html`.
 
 **Not:** YB-05'in test sayısı (7) diğerlerine göre düşüktür; birim yalnızca kısmen
@@ -66,6 +67,20 @@ geçmişi değiştirme girişimlerinin reddedilmesi (DB-05), çalışırken alı
 denetimini durdurmaması. `CrashDurabilityTest` ayrı bir JVM'de kayıt yazdırıp süreci
 `Runtime.halt` ile öldürür, bunu aynı dosyada üç kez yineler; sonunda onaylanmış her kayıt yerinde,
 kimlikler boşluksuz, `PRAGMA integrity_check` ve `foreign_key_check` temiz olmalıdır.
+
+**YB-03 üzerine not.** `SecurityIntegrationTest` uygulamanın tamamını (Spring Security filtreleri,
+SQLite, sahte LLM ve sahte denetleyiciyle) açar ve isteği tarayıcının yaptığı gibi gönderir. Sınananlar:
+arayüz dosyaları herkese açıkken API'nin oturum istemesi; CSRF belirteci olmadan oturum açma ve oturumla
+yazma isteklerinin reddedilmesi; oturum açınca belirtecin yenilenmesi; yanlış parola ile var olmayan
+kullanıcının aynı yanıtı alması; her rolün yalnızca kendi uç noktalarına erişmesi (Talep Eden onaylayamaz,
+Ağ Uzmanı niyet giremez, kullanıcıları yalnızca Yönetici yönetir); iki rolü olan kullanıcının kendi
+kümesini onaylayamaması (görevler ayrılığı, SRS FR-30); devre dışı bırakılan kullanıcının açık oturumunun
+bir sonraki istekte kapanması ve rol değişikliğinin hemen geçerli olması; parola değiştirme ve
+sıfırlama; eksik isteklerin hiçbir şeyi değiştirmeden reddedilmesi. `UserServiceTest` son etkin
+yöneticinin korunmasını, parola uzunluk sınırlarını (bcrypt 72 bayt) ve kullanıcı adı kurallarını
+sınar. “Düzeltme iste” senaryoları bellekte ve veritabanında koşar: gerekçenin modele gitmesi, iki
+kümenin bağlanması, çeviri sürerken kümeyi başka bir kararın değiştirmesi (düzeltme kaydedilmez) ve iki
+kümenin tek işlemde yazılması (biri yazılamazsa hiçbiri yazılmaz, kimlik harcanmaz).
 
 ## 3. Çakışma denetleyicisi veri kümesi (YB-09)
 
@@ -279,6 +294,12 @@ yürütülmüş kabul denemeleridir.
 | 7 | (SQLite ile, REST) Küme oluşturuldu, süreç zorla öldürüldü, açıldı; bu iki tur yinelendi | İki küme de duruyordu (#1, #2) |
 | 8 | (SQLite) Kümeler onaylanıp Ryu'ya yazıldı, biri reddedildi, silme niyetiyle kural kaldırıldı | Hepsi beklendiği gibi; durum geçmişinde “uygulandı” zamanı “uygulanıyor”dan sonra |
 | 9 | (SQLite) Uygulama çalışırken `POST /api/admin/backup` | `backend/data/yedekler/` altında 36 KB'lık tutarlı kopya |
+| 10 | (Roller) Talep Eden (`ayse`) arayüzden oturum açıp “Guests must not be able to ping the web server.” girdi | Küme #1 onay bekliyor; ayrıntıda onay/ret düğmeleri ve Kullanıcılar sekmesi yok |
+| 11 | Ağ Uzmanı (`uzman`) “Lab ağı da web sunucusuna ping atamasın” gerekçesiyle düzeltme istedi | Model ikinci kuralı (`lab_net → web_server`, icmp, ret) ekledi; #1 “Düzeltme istendi”, #2 onay bekliyor, ikisi birbirine bağlı; sayfa kendiliğinden #2'ye geçti |
+| 12 | #2 onaylandı | `APPLIED`; Ryu'da iki kural (`/8`, `/9`) |
+| 13 | İki rolü olan kullanıcı (`ikisi`) iki kuralı kaldıran silme niyetini girdi ve kendisi onaylamaya çalıştı | Arayüzde onay düğmesi yerine görevler ayrılığı uyarısı; API'den denemesi 403 |
+| 14 | Başka bir uzman onayladı | İki kural silindi; Ryu'da yalnızca varsayılan kural kaldı |
+| 15 | Yönetici rolüyle Kullanıcılar ekranı açıldı; çıkış yapıldı | Roller, durum, parola belirleme görünür; çıkıştan sonra giriş ekranı, API 401 |
 
 7.2 ile 7.3 karşılaştırmalıdır: aynı komutlar, tek değişken kuralın ağda olup olmaması. 7.4'te
 altı hatalı senaryonun hiçbirinde denetleyiciye kural yazılmamıştır.
@@ -309,14 +330,20 @@ Bu ölçümler dışındaki her şey sanal makine olmadan yeniden üretilebilir.
 | 14 | Açılıştaki kesinti denetimi bütün kümeleri okuyordu; okunamayan eski bir kayıt uygulamanın açılmasını engelleyebilirdi | YB-17 | Düzeltildi: yalnızca `APPLYING` durumundakiler sorgulanır |
 | 15 | Durum geçmişindeki zamanlar mikrosaniyeye yuvarlanıyor, kümenin kendi zamanıyla tutmuyordu | YB-17 | Düzeltildi: zaman nanosaniyeli ISO-8601 metin |
 | 16 | H2 dosyası, süreç birkaç kez öldürülüp yeniden açılınca onaylanmış kayıtları kaybetti; yabancı anahtar denetimi tabloda görünen satırı bulamıyordu | YB-17 | Düzeltildi: SQLite'a geçildi (SRS 2.4 de geliştirme için SQLite öngörür; WAL, `synchronous=FULL`); ayrı JVM ile çökme sınaması eklendi |
-| 17 | Arayüz dosyaları jar içinde 1980 tarihli göründüğü için tarayıcı onları yıllarca taze sayıyor, güncellemeden sonra eski arayüzü gösteriyordu | YB-01 | Düzeltildi: `Cache-Control: no-cache`, sınaması eklendi |
+| 17 | Arayüz dosyaları jar içinde 1980 tarihli göründüğü için tarayıcı onları yıllarca taze sayıyor, güncellemeden sonra eski arayüzü gösteriyordu | YB-01 | Düzeltildi: `Cache-Control: no-cache`, sınaması eklendi; 22. hata ile tamamlandı |
 | 18 | Arayüzde onaydan sonra geçmiş okunamazsa küme hâlâ “onay bekliyor” görünüyordu; başka ekrana gidip dönünce aynı küme yeniden onaylanabilir görünüyordu; onay uyarısı kodun yaptığından fazlasını vaat ediyordu | YB-01 | Düzeltildi: sonuç sunucudan yeniden okunur, süren kararlar ekranlar arasında izlenir, metin düzeltildi |
 | 19 | Yedek alınırken süreç kapanırsa yarım dosya geçerli yedek adıyla kalabiliyordu; `INSERT OR REPLACE` denetim izi satırını silme tetikleyicisine yakalanmadan değiştirebiliyordu; NUL karakterli ad uzunluk denetimini geçip veritabanı kısıtına takılıyordu | YB-17 | Düzeltildi: geçici dosyaya yazıp ad verme, `recursive_triggers=true` (açılışta denetlenir), NUL reddi; sınamaları eklendi |
+| 20 | Oturum açınca CSRF belirteci yenileniyor ama yenisi yanıta yazılmıyordu (yalnızca eskisi siliniyordu); tarayıcı oturumla hiçbir yazma isteği yapamıyordu | YB-03 | Düzeltildi: yeni belirteç oturum açma yanıtında yazılır; sınama yenilenen belirteci denetler |
+| 21 | Rol listesinde boş öğe (`null`) olunca doğrulama 400 yerine 500 veriyordu (`Set.of(...).contains(null)` hata fırlatır) | YB-03 | Düzeltildi; sınaması eklendi |
+| 22 | `no-cache` yetmedi: dosyaların tarihi hep 1980 olduğu için “değişti mi?” sorusuna sunucu her zaman “değişmedi” (304) diyordu ve yeni sürümden sonra eski arayüz kalıyordu | YB-01 | Düzeltildi: tarih doğrulaması kapatıldı (`use-last-modified=false`); sınaması eklendi |
+| 23 | “Düzeltme iste”de yeni küme ile eskisinin kapanması ayrı yazılıyordu: arada süreç kapanırsa ikisi de onay bekler kalırdı. Ayrıca model çevirirken küme başka bir kararla değişirse (ör. `BLOCKED`) düzeltme bunu ezebiliyordu | YB-04, YB-17 | Düzeltildi: ikisi tek işlemde yazılır; küme çeviri sırasında değiştiyse düzeltme 409 ile reddedilir; sınamaları eklendi |
+| 24 | Arayüzde çıkış başarısız olsa da “Oturum kapatıldı” yazıyordu; yönetici kendi rollerini değiştirince düğmeler sayfa yenilenene kadar eski rollere göre kalıyordu | YB-01 | Düzeltildi: oturumun kapandığı sunucuya sorulur; kendi rolü değişince oturum bilgisi yeniden okunur |
 
 1–3 bağdaştırıcı yazılırken ve gerçek Ryu'ya karşı ilk koşuda bulundu; 4–5 çakışma denetleyicisinin
 veri kümesi genişletilirken bulundu; 7–11 iş akışı yöneticisinin bağımsız kod incelemesinde (17.12.2026)
 bulundu; 12, 13 ve 16 kalıcılık birimi gerçek ortamda zorla kapatılarak denenirken, 14, 15, 18
-ve 19 bağımsız kod incelemesinde, 17 arayüz tarayıcıda denenirken bulundu. Hepsinin ardından ilgili test vakaları eklendi.
+ve 19 bağımsız kod incelemesinde, 17 arayüz tarayıcıda denenirken bulundu; 20–22 roller eklenirken
+sınamalarda ve tarayıcıda, 23–24 bağımsız kod incelemesinde bulundu. Hepsinin ardından ilgili test vakaları eklendi.
 
 **6. hata üzerine not.** LLM katmanının ayarları yazılırken aynı bağlama deseni kullanıldı ve
 çalışmadığı görüldü. Sebep: `Bindable.ofInstance(record)` ile bağlama yapıldığında Spring,

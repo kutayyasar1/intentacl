@@ -29,14 +29,15 @@ Doğal dilde ifade edilen erişim niyetlerini ACL kurallarına çeviren, kuralla
 | YB-05 Ağ envanteri ve ad çözümleme (`com.intentacl.context`) | Tamamlandı, testli; envanter (`datasets/envanter.json`) ve korunan akışlar (`datasets/korunan-akislar.json`) dosyadan okunur, envanter çeviri istemine verilir |
 | YB-04 Niyet ve iş akışı yöneticisi (`com.intentacl.workflow`) | Tamamlandı, testli; niyet → çeviri → anahtar başına çakışma denetimi → onay kuyruğu → onayda ağ yeniden okunup denetim yinelenir → uygulama (hata hâlinde geri alma ve ağı yeniden okuyarak doğrulama). Ağa yazmadan önce `APPLYING` kaydedilir; uygulama yarıda kapanırsa açılışta fark edilir |
 | YB-17 Kalıcılık (`com.intentacl.persistence`) | Tamamlandı, testli; değişiklik kümeleri ve durum geçmişi (denetim izi) SQLite veritabanında (`backend/data/intentacl.db`), şema Flyway göçleriyle, çalışırken tek çağrıyla yedek. Süreç öldürülse de onaylanmış kayıtlar kaybolmaz (ayrı JVM ile çökme testi) |
-| YB-02 REST API (`com.intentacl.api`) | Tamamlandı, testli; uç noktalar aşağıda, hatalar RFC 9457 biçiminde. Kullanıcı/rol yok (YB-03): karar verenin adı istekte yazılır |
+| YB-02 REST API (`com.intentacl.api`) | Tamamlandı, testli; uç noktalar aşağıda, hatalar RFC 9457 biçiminde. Niyeti giren ve karar veren, oturum açmış kullanıcıdır |
+| YB-03 Kimlik doğrulama ve yetkilendirme (`com.intentacl.auth`, `config/SecurityConfig`) | Tamamlandı, testli; oturum + CSRF, bcrypt, üç rol (Talep Eden, Ağ Uzmanı, Yönetici) ve her uç noktada rol denetimi, kullanıcı yönetimi, görevler ayrılığı. Aşağıda “Kullanıcılar ve roller” |
 | YB-12 Ryu bağdaştırıcısı (`com.intentacl.adapter`) | Tamamlandı, testli; 34 vakalık test kümesi (`datasets/bagdastirici/`), her REST çağrısı kaydediliyor, kapsam ≥ %80 denetimi. gerçek Ryu'ya karşı entegrasyon testi sanal makinede geçti (10.12.2026) |
 | YB-06 LLM sağlayıcı katmanı (`com.intentacl.llm`) | Tamamlandı, testli; Ollama ve OpenAI uyumlu API ortak arayüz arkasında (SDD tasarım kararı), sağlayıcı kod değişmeden ayarla seçilir (FR-08) |
 | YB-07 Çeviri hizmeti (`com.intentacl.translation`) | Tamamlandı, testli; şema hatasında en fazla iki yeniden deneme, belirsiz niyette soru döndürür, her deneme kaydedilir (FR-13) |
 | Çeviri test kümesi (`datasets/ceviri/`) | 100 vaka / 200 niyet cümlesi. Deney yerel `qwen2.5:7b-instruct` ile yürütüldü: istem v4 ile **%73,5 doğruluk** (147/200; v2'de %68,5), hata payı ±%1,5. Sonuçlar ve çözümleme: `datasets/ceviri/sonuclar/` |
 | Ryu + Mininet ortamı | Elle doğrulandı (bkz. `docs/ryu-deneme-notlari.md`) |
-| YB-01 Web arayüzü (`backend/src/main/resources/static/`) | İlk sürüm: niyet girişi, değişiklik kümeleri (onay kuyruğu ve ayrıntı) ve ağ ekranları. Arka uç sunar (`http://localhost:8081/`); ayrı derleme yok. Giriş ekranı, envanter düzenleme, ayarlar ve deney ekranları yok |
-| Diğer birimler (YB-03 roller, YB-10 ayrı onay hizmeti, ...) | Paketler oluşturuldu, gerçekleştirilmedi. YB-10'un onay/ret işi şimdilik YB-04 içinde |
+| YB-01 Web arayüzü (`backend/src/main/resources/static/`) | Giriş, niyet girişi, değişiklik kümeleri (onay kuyruğu, ayrıntı, onay/ret/düzeltme iste), ağ ve kullanıcı ekranları. Arka uç sunar (`http://localhost:8081/`); ayrı derleme yok. Envanter düzenleme, denetim kaydı, ayarlar ve deney ekranları yok |
+| Diğer birimler (YB-10 ayrı onay hizmeti, ...) | Paketler oluşturuldu, gerçekleştirilmedi. YB-10'un onay/ret/düzeltme işi şimdilik YB-04 içinde |
 
 ## Derleme, test ve çalıştırma
 
@@ -78,21 +79,56 @@ Proje çok modüllüdür (`core`, `backend`); komutlar **proje kökünde** çal�
 
 ## Web arayüzü (YB-01)
 
-Arka uç açıkken tarayıcıda `http://localhost:8081/` adresine gidin. Üst çubuktaki **Kullanıcı**
-alanına adınızı yazın (kullanıcı ve rol birimi YB-03 gelene kadar karar veren adı buradan alınır).
+Arka uç açıkken tarayıcıda `http://localhost:8081/` adresine gidin ve oturum açın (ilk kullanıcı
+için aşağıdaki “Kullanıcılar ve roller” bölümüne bakın). Ekranlar ve düğmeler rolünüze göre görünür.
 
 | Ekran | Ne gösterir | SRS |
 |---|---|---|
+| Oturum aç | Kullanıcı adı ve parola; üst çubukta kullanıcı, rolleri, parola değiştirme ve çıkış | UI-01 |
 | Niyet | Niyet metni, örnek niyetler, envanterdeki adlar; “Çevir” sonrası önerilen kurallar ve çakışmalar. Model soru sorarsa yanıt yazılıp niyet yeniden çevrilir | UI-02, UI-05, UI-12 |
-| Değişiklik kümeleri | Durumlara göre süzülen liste: giren, tarih, en yüksek çakışma ciddiyeti. Ayrıntıda kurallar tablosu, ciddiyete göre renkli çakışmalar, “Onayla ve ağa uygula” ve gerekçeli “Reddet”, uygulama kaydı, modelin her denemesi ve ham çıktısı, durum geçmişi | UI-03, UI-04, UI-06 |
+| Değişiklik kümeleri | Durumlara göre süzülen liste: giren, tarih, en yüksek çakışma ciddiyeti. Ayrıntıda kurallar tablosu, ciddiyete göre renkli çakışmalar, “Onayla ve ağa uygula”, gerekçeli “Reddet” ve “Düzeltme iste” (yalnızca Ağ Uzmanı), uygulama kaydı, modelin her denemesi ve ham çıktısı, durum geçmişi, düzeltilen kümeler arasında bağlantı | UI-03, UI-04, UI-06 |
 | Ağ | Denetleyiciden o an okunan kurallar (öncelik sırasıyla, süzülebilir), envanter ve korunan akışlar | UI-07 (kısmen) |
+| Kullanıcılar (yalnızca Yönetici) | Kullanıcı oluşturma, rol atama, devre dışı bırakma, parola belirleme; veritabanı yedeği | FR-49 |
 
 Zamanlar UTC saklanır, arayüzde İstanbul saatiyle gösterilir (SRS DB-03). Sunucudan gelen metinler
-(niyet, model çıktısı, açıklamalar) hiçbir yerde HTML olarak yorumlanmaz.
+(niyet, model çıktısı, açıklamalar) hiçbir yerde HTML olarak yorumlanmaz; ayrıca sunucu
+`Content-Security-Policy` ile yalnızca kendi betiğinin çalışmasına izin verir (SRS NFR-SEC-08).
 
-Henüz yok: giriş ekranı ve roller (UI-01, YB-03), “Düzeltme iste” düğmesi, sağlayıcı/model seçimi,
-aktif kuraldan kaynak niyete bağlantı, envanter düzenleme (UI-08), denetim kaydı ekranı (UI-09),
-ayarlar ve deney ekranları (UI-10, UI-11).
+**Düzeltme iste** (SRS FR-30): uzmanın gerekçesi, önceki öneriyle birlikte modele geri bildirim olarak
+verilir ve niyet yeniden çevrilir. Yeni bir küme oluşur (niyeti giren aynı kalır); eskisi “Düzeltme
+istendi” (`REVISED`) olur ve iki küme birbirine bağlanır. Model gerekçeyi dikkate almazsa uzman yine
+reddedebilir ya da yeniden düzeltme isteyebilir.
+
+Henüz yok: sağlayıcı/model seçimi, aktif kuraldan kaynak niyete bağlantı, envanter düzenleme (UI-08),
+denetim kaydı ekranı (UI-09), ayarlar ve deney ekranları (UI-10, UI-11).
+
+## Kullanıcılar ve roller (YB-03)
+
+| Rol | Yapabildikleri |
+|---|---|
+| Talep Eden (`TALEP_EDEN`) | Niyet girer |
+| Ağ Uzmanı (`AG_UZMANI`) | Kümeleri onaylar, reddeder, düzeltme ister (SRS NFR-SEC-02: onayı yalnızca bu rol verir) |
+| Yönetici (`YONETICI`) | Kullanıcıları yönetir, veritabanı yedeği alır |
+
+Oturum açmış herkes kümeleri, geçmişlerini ve ağı görebilir. Bir kullanıcının birden çok rolü olabilir.
+**Görevler ayrılığı** varsayılan olarak açıktır (`intentacl.auth.separation-of-duties=true`): kimse
+kendi girdiği niyetten oluşan kümeyi onaylayamaz (403); reddedebilir ve düzeltme isteyebilir.
+
+**İlk yönetici.** Veritabanında hiç kullanıcı yoksa açılışta `yonetici` kullanıcısı oluşturulur. Parolası
+`INTENTACL_AUTH_INITIAL_ADMIN_PASSWORD` ortam değişkeninden alınır; verilmezse rastgele üretilir ve
+günlüğe bir kez yazılır (`İlk yönetici oluşturuldu. Kullanıcı: yonetici  Parola: ...`). Oturum açınca
+**Parola** bağlantısından değiştirin, sonra Kullanıcılar ekranından diğer kullanıcıları oluşturun.
+
+Kurallar: parolalar bcrypt ile özetlenir (SRS NFR-SEC-01), en az 8 karakter; kullanıcı adı küçük harf,
+3–32 karakter; kullanıcılar silinmez, devre dışı bırakılır; etkin en az bir yönetici kalır. Devre dışı
+bırakılan kullanıcının açık oturumu bir sonraki isteğinde kapanır; rol değişiklikleri hemen geçerlidir.
+Başarısız oturum açma denemeleri günlüğe yazılır; kullanıcı adının var olup olmadığı söylenmez.
+
+Tarayıcı oturumu çerezle tutulur; her yazma isteği CSRF belirteci taşır (`XSRF-TOKEN` çerezi →
+`X-XSRF-TOKEN` başlığı; arayüz bunu kendisi yapar). Betikler ve `curl` HTTP Basic kullanabilir:
+`curl -u ad:parola ...`. `Authorization` başlığı taşıyan isteklerde CSRF denetimi yapılmaz; bu güvenlidir,
+çünkü sunucu tarayıcıya hiçbir zaman Basic parola penceresi açtırmaz (`WWW-Authenticate` göndermez),
+dolayısıyla tarayıcı bu başlığı başka bir siteden gelen isteğe kendiliğinden eklemez.
 
 ## REST API ile uçtan uca kullanım (YB-02, YB-04)
 
@@ -102,37 +138,47 @@ adresler `application.properties` dosyasındadır. Uygulama `backend/` klasörü
 
 | Yöntem ve yol | Ne yapar |
 |---|---|
-| `POST /api/intents` `{"text": "...", "submittedBy": "..."}` | Niyeti çevirir, ağdaki kurallarla çakışma denetimi yapar, değişiklik kümesi üretir (201) |
+| `POST /api/auth/login` `{"username", "password"}`, `POST /api/auth/logout`, `GET /api/auth/session` | Oturum (arayüz kullanır) |
+| `POST /api/auth/password` `{"currentPassword", "newPassword"}` | Kendi parolasını değiştirir |
+| `POST /api/intents` `{"text": "..."}` | **Talep Eden.** Niyeti çevirir, ağdaki kurallarla çakışma denetimi yapar, değişiklik kümesi üretir (201) |
 | `GET /api/change-sets[?status=PENDING_APPROVAL]` | Kümeler, en yeni önce |
 | `GET /api/change-sets/{id}` | Tek küme: kurallar, çakışmalar, modelin her denemesi ve ham çıktısı, karar, uygulama kaydı |
 | `GET /api/change-sets/{id}/history` | Durum geçmişi (denetim izi): her durum değişikliği, yapan kişi ve zamanı |
-| `POST /api/change-sets/{id}/approve` `{"actor": "...", "note": "..."}` | Ağı yeniden okur, denetimi yineler, ağa uygular |
-| `POST /api/change-sets/{id}/reject` `{"actor": "...", "note": "gerekçe"}` | Gerekçeyle reddeder (gerekçe zorunlu) |
+| `POST /api/change-sets/{id}/approve` `{"note": "..."}` (gövde isteğe bağlı) | **Ağ Uzmanı.** Ağı yeniden okur, denetimi yineler, ağa uygular |
+| `POST /api/change-sets/{id}/reject` `{"note": "gerekçe"}` | **Ağ Uzmanı.** Gerekçeyle reddeder (gerekçe zorunlu) |
+| `POST /api/change-sets/{id}/revise` `{"note": "gerekçe"}` | **Ağ Uzmanı.** Düzeltme ister: gerekçe modele verilir, niyet yeniden çevrilir, yeni küme döner (201) |
 | `GET /api/network/rules` | Denetleyicide duran kurallar, envanter adlarıyla |
 | `GET /api/network/inventory`, `GET /api/network/protected-flows` | Envanter ve korunan akışlar |
-| `POST /api/admin/backup` | Veritabanının tutarlı bir kopyasını `backend/data/yedekler/` altına yazar |
+| `POST /api/admin/backup` | **Yönetici.** Veritabanının tutarlı bir kopyasını `backend/data/yedekler/` altına yazar |
+| `GET /api/users`, `POST /api/users` `{"username", "password", "roles": [...]}` | **Yönetici.** Kullanıcılar; yeni kullanıcı (201) |
+| `PUT /api/users/{ad}/roles` `{"roles": [...]}`, `/enabled` `{"enabled": false}`, `/password` `{"newPassword"}` | **Yönetici.** Rol atama, devre dışı bırakma/etkinleştirme, parola belirleme |
 
 Durumlar: `PENDING_APPROVAL` (onay bekliyor), `BLOCKED` (engelleyici çakışma; onaylanamaz, yalnızca
 reddedilir), `NEEDS_CLARIFICATION` (model soru sordu), `TRANSLATION_FAILED`, `REJECTED`, `APPLIED`,
 `APPLYING` (onaylandı, ağa yazılıyor), `APPLY_FAILED` (yapılanlar geri alındı ya da uygulama yarıda
-kesildi; ayrıntı alanına bakın), `OUTDATED` (onaydan önce ağ değişti; niyet yeniden girilmeli).
-Hata kodları: 400 geçersiz istek, 404 küme yok, 409 bu durumda yapılamaz, 502/503 denetleyici hatası
-(ağ okunamadan çakışma denetimi yapılmaz).
+kesildi; ayrıntı alanına bakın), `OUTDATED` (onaydan önce ağ değişti; niyet yeniden girilmeli),
+`REVISED` (uzman düzeltme istedi; `revisedAs` yeni kümenin numarasıdır).
+Hata kodları: 400 geçersiz istek, 401 oturum yok, 403 rol yetmiyor ya da görevler ayrılığı ya da CSRF
+belirteci eksik, 404 küme yok, 409 bu durumda yapılamaz, 502/503 denetleyici hatası (ağ okunamadan
+çakışma denetimi yapılmaz).
 
 Örnek (PowerShell'de Türkçe karakterli gövdeyi dosyadan UTF-8 olarak gönderin):
 
 ```bash
-curl -X POST http://localhost:8081/api/intents -H "Content-Type: application/json" \
-     -d '{"text":"Block guests from reaching the database server.","submittedBy":"kutay"}'
-curl -X POST http://localhost:8081/api/change-sets/1/approve -H "Content-Type: application/json" \
-     -d '{"actor":"uzman"}'
+curl -u ayse:PAROLA -X POST http://localhost:8081/api/intents -H "Content-Type: application/json" \
+     -d '{"text":"Block guests from reaching the database server."}'
+curl -u uzman:PAROLA -X POST http://localhost:8081/api/change-sets/1/approve
 ```
 
 17.12.2026'da gerçek Ryu ve Ollama'ya karşı denendi: ekleme niyeti onaylanıp ağa yazıldı, ardından
 silme niyetiyle aynı kural kaldırıldı; korunan akışı (yönetim ağından SSH) kesen bir niyet `BLOCKED`
 oldu ve onay isteği 409 ile reddedildi. Kalıcılık geldikten sonra: süreç iki kez zorla öldürülüp
 açıldı, onay bekleyen kümeler duruyordu; ardından onaylanıp Ryu'ya yazıldı ve silme niyetiyle
-kaldırıldı. Aynı denemeler 17.12.2026'da web arayüzünden de yapıldı.
+kaldırıldı. Aynı denemeler 17.12.2026'da web arayüzünden de yapıldı. Roller geldikten sonra, yine
+gerçek Ryu ve Ollama ile: Talep Eden niyet girdi ve onay düğmesini görmedi; Ağ Uzmanı “lab ağı da
+engellensin” gerekçesiyle düzeltme istedi, model ikinci kuralı ekledi ve yeni küme onaylanıp ağa yazıldı;
+iki rolü olan kullanıcı kendi silme niyetini onaylayamadı (403), başka bir uzman onaylayınca kurallar
+kaldırıldı.
 
 ## Kalıcılık (YB-17)
 
@@ -152,7 +198,7 @@ bellekte tutulur.
 **Yedek** (uygulama çalışırken, tek çağrı):
 
 ```bash
-curl -X POST http://localhost:8081/api/admin/backup
+curl -u yonetici:PAROLA -X POST http://localhost:8081/api/admin/backup
 # {"file":".../backend/data/yedekler/intentacl-20261217-163653-404.db","bytes":36864,"at":"..."}
 ```
 

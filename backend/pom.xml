@@ -40,9 +40,20 @@
 			<artifactId>flyway-core</artifactId>
 		</dependency>
 
+		<!-- Kimlik doğrulama ve yetkilendirme (YB-03): oturum, roller, bcrypt -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security</artifactId>
+		</dependency>
+
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-test</artifactId>
 			<scope>test</scope>
 		</dependency>
 		<!-- core'daki test yardımcıları (TestJson) -->
@@ -122,6 +133,7 @@
 										<include>com.intentacl.workflow</include>
 										<include>com.intentacl.api</include>
 										<include>com.intentacl.persistence</include>
+										<include>com.intentacl.auth</include>
 									</includes>
 									<limits>
 										<limit>

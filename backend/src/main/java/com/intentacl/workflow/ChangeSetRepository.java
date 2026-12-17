@@ -2,6 +2,7 @@ package com.intentacl.workflow;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.LongFunction;
 
 /**
  * Değişiklik kümelerinin saklandığı yer. Uygulamada veritabanında
@@ -17,6 +18,16 @@ public interface ChangeSetRepository {
      * @throws IllegalArgumentException kimliği 0 olmayan küme depoda yoksa
      */
     ChangeSet save(ChangeSet changeSet);
+
+    /**
+     * Düzeltme isteği (SRS FR-30): yeni kümeyi ekler ve eski kümeyi yeni kümenin kimliğiyle kapatır; ikisi
+     * tek işlemde yazılır, biri yazılamazsa hiçbiri yazılmaz.
+     *
+     * @param replacement kimliği 0 olan yeni küme
+     * @param closeOld    yeni kümenin kimliğinden eski kümenin kapanmış hâlini üretir
+     * @return kimlik verilmiş yeni küme
+     */
+    ChangeSet saveRevision(ChangeSet replacement, LongFunction<ChangeSet> closeOld);
 
     Optional<ChangeSet> find(long id);
 

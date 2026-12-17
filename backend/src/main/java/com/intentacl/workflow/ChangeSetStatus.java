@@ -8,6 +8,7 @@ package com.intentacl.workflow;
  *                 ├─ TRANSLATION_FAILED    (yeniden denemelerden sonra da geçerli çıktı yok)
  *  niyet ─ çeviri ┼─ BLOCKED ──────────────────────────────┐ (engelleyici çakışma, SRS FR-22)
  *                 └─ PENDING_APPROVAL ─┬─ reddet ─────────┴→ REJECTED
+ *                                      ├─ düzeltme iste ──┴→ REVISED  (gerekçeyle yeniden çevrildi; yeni küme)
  *                                      └─ onayla ─┬─ APPLYING ─┬─ APPLIED
  *                                                 │            └─ APPLY_FAILED (değişiklikler geri alındı
  *                                                 │                             ya da uygulama yarıda kesildi)
@@ -29,6 +30,8 @@ public enum ChangeSetStatus {
     PENDING_APPROVAL(false),
     APPLYING(false),
     REJECTED(true),
+    /** Uzman gerekçe yazıp düzeltme istedi; niyet yeniden çevrildi ve yeni bir küme üretildi (SRS FR-30). */
+    REVISED(true),
     APPLIED(true),
     APPLY_FAILED(true),
     OUTDATED(true);
@@ -51,5 +54,10 @@ public enum ChangeSetStatus {
 
     public boolean canBeRejected() {
         return this == PENDING_APPROVAL || this == BLOCKED;
+    }
+
+    /** Uzman düzeltme isteyebilir mi: reddedilebilen her küme için. */
+    public boolean canBeRevised() {
+        return canBeRejected();
     }
 }

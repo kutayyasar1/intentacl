@@ -1,6 +1,8 @@
 package com.intentacl.api;
 
 import com.intentacl.adapter.ControllerRule;
+import com.intentacl.auth.AppUser;
+import com.intentacl.auth.Role;
 import com.intentacl.conflict.Conflict;
 import com.intentacl.conflict.ProtectedFlow;
 import com.intentacl.context.Inventory;
@@ -89,7 +91,8 @@ public final class ApiViews {
     public record ChangeSetView(long id, String intent, String submittedBy, Instant createdAt, Instant updatedAt,
                                 String status, String detail, boolean canApprove, boolean canReject,
                                 List<RuleView> changes, List<ConflictView> conflicts, boolean hasBlockingConflict,
-                                TranslationView translation, DecisionView decision, List<String> applyLog) {
+                                TranslationView translation, DecisionView decision, List<String> applyLog,
+                                boolean canRevise, Long revisionOf, Long revisedAs) {
 
         static ChangeSetView of(ChangeSet cs) {
             return new ChangeSetView(cs.id(), cs.intent(), cs.submittedBy(), cs.createdAt(), cs.updatedAt(),
@@ -97,7 +100,8 @@ public final class ApiViews {
                     cs.changes().stream().map(RuleView::of).toList(),
                     cs.conflicts().conflicts().stream().map(ConflictView::of).toList(),
                     cs.conflicts().hasBlocking(), TranslationView.of(cs.translation()),
-                    DecisionView.of(cs.decision()), cs.applyLog());
+                    DecisionView.of(cs.decision()), cs.applyLog(), cs.status().canBeRevised(), cs.revisionOf(),
+                    cs.revisedAs());
         }
     }
 
@@ -130,5 +134,20 @@ public final class ApiViews {
             return new ProtectedFlowView(f.id(), f.name(), f.source().toString(), f.destination().toString(),
                     f.protocol().irValue(), f.destinationPort().toString());
         }
+    }
+
+    /** Bir kullanıcı; parola özeti hiçbir yanıtta yer almaz. */
+    public record UserView(String username, List<String> roles, List<String> roleLabels, boolean enabled,
+                           Instant createdAt, Instant updatedAt) {
+
+        static UserView of(AppUser u) {
+            List<Role> sorted = u.roles().stream().sorted().toList();
+            return new UserView(u.username(), sorted.stream().map(Role::name).toList(),
+                    sorted.stream().map(Role::label).toList(), u.enabled(), u.createdAt(), u.updatedAt());
+        }
+    }
+
+    /** {@code GET /api/auth/session}: oturumdaki kullanıcı (yoksa {@code null}) ve iş akışı kuralları. */
+    public record SessionView(UserView user, boolean separationOfDuties) {
     }
 }

@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.LongFunction;
 
 /** Bellekte tutulan depo; uygulama kapanınca kayıtlar kaybolur. Testler ve deneme için. */
 public final class InMemoryChangeSetRepository implements ChangeSetRepository {
@@ -31,6 +32,27 @@ public final class InMemoryChangeSetRepository implements ChangeSetRepository {
             events.computeIfAbsent(stored.id(), k -> new ArrayList<>()).add(StatusEvent.of(stored));
         }
         return stored;
+    }
+
+    @Override
+    public synchronized ChangeSet saveRevision(ChangeSet replacement, LongFunction<ChangeSet> closeOld) {
+        long before = sequence;
+        Map<Long, ChangeSet> savedById = new HashMap<>(byId);
+        Map<Long, List<StatusEvent>> savedEvents = new HashMap<>();
+        events.forEach((k, v) -> savedEvents.put(k, new ArrayList<>(v)));
+        try {
+            ChangeSet stored = save(replacement);
+            save(closeOld.apply(stored.id()));
+            return stored;
+        } catch (RuntimeException e) {
+            // Veritabanındaki gibi: biri yazılamazsa hiçbiri yazılmaz
+            sequence = before;
+            byId.clear();
+            byId.putAll(savedById);
+            events.clear();
+            events.putAll(savedEvents);
+            throw e;
+        }
     }
 
     @Override

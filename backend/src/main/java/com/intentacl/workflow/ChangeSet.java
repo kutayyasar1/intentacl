@@ -18,11 +18,15 @@ import java.util.Objects;
  * @param decision    uzman kararı; karar verilmemişse {@code null}
  * @param applyLog    ağa uygulama ve geri alma adımlarının kaydı
  * @param detail      durumun insan tarafından okunabilir açıklaması
+ * @param revisionOf  uzman düzeltme istediği için bu küme başka bir kümeden yeniden üretildiyse o kümenin
+ *                    numarası (SRS FR-30); değilse {@code null}
+ * @param revisedAs   uzman bu küme için düzeltme istediyse yeniden üretilen kümenin numarası; değilse
+ *                    {@code null}
  */
 public record ChangeSet(long id, String intent, String submittedBy, Instant createdAt, Instant updatedAt,
                         ChangeSetStatus status, String detail, TranslationSummary translation,
                         List<PlannedChange> changes, ConflictReport conflicts, Decision decision,
-                        List<String> applyLog) {
+                        List<String> applyLog, Long revisionOf, Long revisedAs) {
 
     public ChangeSet {
         Objects.requireNonNull(intent, "intent");
@@ -37,10 +41,19 @@ public record ChangeSet(long id, String intent, String submittedBy, Instant crea
         applyLog = List.copyOf(applyLog);
     }
 
+    /** Düzeltmeyle bağı olmayan küme. */
+    public ChangeSet(long id, String intent, String submittedBy, Instant createdAt, Instant updatedAt,
+                     ChangeSetStatus status, String detail, TranslationSummary translation,
+                     List<PlannedChange> changes, ConflictReport conflicts, Decision decision,
+                     List<String> applyLog) {
+        this(id, intent, submittedBy, createdAt, updatedAt, status, detail, translation, changes, conflicts,
+                decision, applyLog, null, null);
+    }
+
     /** Depo, yeni kümeye kimlik verirken kullanır. */
     public ChangeSet withId(long newId) {
         return new ChangeSet(newId, intent, submittedBy, createdAt, updatedAt, status, detail, translation,
-                changes, conflicts, decision, applyLog);
+                changes, conflicts, decision, applyLog, revisionOf, revisedAs);
     }
 
     ChangeSet transition(ChangeSetStatus next, String newDetail, Instant at) {
@@ -48,23 +61,34 @@ public record ChangeSet(long id, String intent, String submittedBy, Instant crea
             throw new IllegalStateException("Değişiklik kümesi #" + id + " " + status + " durumunda; değiştirilemez");
         }
         return new ChangeSet(id, intent, submittedBy, createdAt, at, next, newDetail, translation, changes,
-                conflicts, decision, applyLog);
+                conflicts, decision, applyLog, revisionOf, revisedAs);
     }
 
     ChangeSet withConflicts(ConflictReport report) {
         return new ChangeSet(id, intent, submittedBy, createdAt, updatedAt, status, detail, translation, changes,
-                report, decision, applyLog);
+                report, decision, applyLog, revisionOf, revisedAs);
     }
 
     ChangeSet withDecision(Decision newDecision) {
         return new ChangeSet(id, intent, submittedBy, createdAt, updatedAt, status, detail, translation, changes,
-                conflicts, newDecision, applyLog);
+                conflicts, newDecision, applyLog, revisionOf, revisedAs);
+    }
+
+    /** Henüz kaydedilmemiş kümenin açıklamasını değiştirir (durum değişmez). */
+    ChangeSet withDetail(String newDetail) {
+        return new ChangeSet(id, intent, submittedBy, createdAt, updatedAt, status, newDetail, translation, changes,
+                conflicts, decision, applyLog, revisionOf, revisedAs);
+    }
+
+    ChangeSet withRevision(Long of, Long as) {
+        return new ChangeSet(id, intent, submittedBy, createdAt, updatedAt, status, detail, translation, changes,
+                conflicts, decision, applyLog, of, as);
     }
 
     ChangeSet withApplyLog(List<String> lines) {
         List<String> all = new ArrayList<>(applyLog);
         all.addAll(lines);
         return new ChangeSet(id, intent, submittedBy, createdAt, updatedAt, status, detail, translation, changes,
-                conflicts, decision, all);
+                conflicts, decision, all, revisionOf, revisedAs);
     }
 }

@@ -23,8 +23,8 @@ import org.springframework.web.bind.annotation.RestController;
  * <pre>
  * POST /api/admin/backup   veritabanının tutarlı bir kopyasını yedek klasörüne yazar (SRS DB-06)
  * </pre>
- * Kullanıcı ve rol birimi (YB-03) gelene kadar bu uç da kimlik doğrulamasızdır; yalnızca sunucunun
- * seçtiği klasöre, sunucunun seçtiği adla yazar (istemciden yol alınmaz).
+ * Yalnızca Yönetici ({@code SecurityConfig}). Yalnızca sunucunun seçtiği klasöre, sunucunun seçtiği adla
+ * yazar (istemciden yol alınmaz).
  */
 @RestController
 @RequestMapping("/api/admin")

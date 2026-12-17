@@ -1,6 +1,10 @@
 /*
- * IntentACL arayüzü (YB-01): niyet girişi, değişiklik kümeleri (onay kuyruğu) ve ağ ekranları.
- * Arka ucun REST API'sini (YB-02) kullanır; ayrı bir derleme adımı ya da dış kütüphane yoktur.
+ * IntentACL arayüzü (YB-01): oturum, niyet girişi, değişiklik kümeleri (onay kuyruğu), ağ ve kullanıcı
+ * ekranları. Arka ucun REST API'sini (YB-02) kullanır; ayrı bir derleme adımı ya da dış kütüphane yoktur.
+ *
+ * Oturum (YB-03): sunucu oturum çerezi verir; her yazma isteği XSRF-TOKEN çerezindeki CSRF belirtecini
+ * X-XSRF-TOKEN başlığında gönderir. Düğmeler kullanıcının rolüne göre gösterilir; asıl yetki denetimi
+ * sunucudadır.
  *
  * Güvenlik: sunucudan gelen hiçbir metin (niyet, model çıktısı, açıklamalar) HTML olarak
  * yorumlanmaz. Bütün öğeler h() ile kurulur; metinler metin düğümü olarak eklenir.
@@ -10,7 +14,12 @@
 const TZ = 'Europe/Istanbul'; // SRS DB-03: saklama UTC, gösterim yerel saat
 const DATE = new Intl.DateTimeFormat('tr-TR', { timeZone: TZ, dateStyle: 'short', timeStyle: 'medium' });
 const MAX_INTENT = 1000;
-const USER_KEY = 'intentacl.kullanici';
+const ROLES = { TALEP_EDEN: 'Talep Eden', AG_UZMANI: 'Ağ Uzmanı', YONETICI: 'Yönetici' };
+
+/** Oturum: { user: {username, roles, ...}, separationOfDuties } ya da null. */
+let session = null;
+const me = () => session && session.user;
+const has = (role) => !!(me() && me().roles.includes(role));
 
 const STATUS = {
   PENDING_APPROVAL: ['Onay bekliyor', 'accent'],
@@ -18,6 +27,7 @@ const STATUS = {
   NEEDS_CLARIFICATION: ['Netleştirme gerekli', 'warn'],
   TRANSLATION_FAILED: ['Çeviri başarısız', 'bad'],
   REJECTED: ['Reddedildi', ''],
+  REVISED: ['Düzeltme istendi', 'warn'],
   APPLYING: ['Uygulanıyor', 'warn'],
   APPLIED: ['Uygulandı', 'ok'],
   APPLY_FAILED: ['Uygulama başarısız', 'bad'],
@@ -38,7 +48,7 @@ const ATTEMPT = {
 };
 const FILTERS = [
   ['PENDING_APPROVAL', 'Onay bekleyen'], ['BLOCKED', 'Engellenen'], ['', 'Tümü'], ['APPLIED', 'Uygulanan'],
-  ['REJECTED', 'Reddedilen'], ['NEEDS_CLARIFICATION', 'Netleştirme'], ['APPLY_FAILED', 'Başarısız'],
+  ['REJECTED', 'Reddedilen'], ['REVISED', 'Düzeltilen'], ['NEEDS_CLARIFICATION', 'Netleştirme'], ['APPLY_FAILED', 'Başarısız'],
 ];
 const EXAMPLES = [
   'Guests must not be able to ping the web server.',
@@ -93,41 +103,130 @@ function toast(text, bad) {
   toast.timer = setTimeout(() => { t.hidden = true; }, bad ? 8000 : 4000);
 }
 
-/** API çağrısı. Hata yanıtı RFC 9457 biçimindedir; açıklaması hata iletisi olur. */
-async function api(path, body) {
-  const init = body === undefined ? {} : {
-    method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify(body),
-  };
+function csrfToken() {
+  const c = document.cookie.split('; ').find((x) => x.startsWith('XSRF-TOKEN='));
+  return c ? decodeURIComponent(c.slice('XSRF-TOKEN='.length)) : '';
+}
+
+/**
+ * API çağrısı. Gövde verilirse POST (ya da method). Hata yanıtı RFC 9457 biçimindedir; açıklaması hata
+ * iletisi olur. 401 gelirse oturum kapanmıştır: giriş ekranı açılır. 204 yanıtı null döndürür.
+ */
+async function api(path, body, method) {
+  const init = { headers: {} };
+  if (body !== undefined || method) {
+    init.method = method || 'POST';
+    init.headers['X-XSRF-TOKEN'] = csrfToken();
+    if (body !== undefined) {
+      init.headers['Content-Type'] = 'application/json; charset=utf-8';
+      init.body = JSON.stringify(body);
+    }
+  }
   let res;
   try {
     res = await fetch('/api' + path, init);
   } catch (e) {
     throw new Error('Arka uca ulaşılamadı: ' + e.message);
   }
+  if (res.status === 204) return null;
   const data = await res.json().catch(() => undefined);
   if (!res.ok) {
     const err = new Error((data && (data.detail || data.title)) || ('HTTP ' + res.status + ' ' + res.statusText));
     err.status = res.status;
+    if (res.status === 401 && path !== '/auth/login' && session) signedOut('Oturumunuz kapandı; yeniden oturum açın.');
     throw err;
   }
   if (data === undefined) throw new Error('Sunucudan beklenmeyen yanıt (JSON değil): ' + path);
   return data;
 }
 
-function currentUser() {
-  const input = document.getElementById('user');
-  const name = input.value.trim();
-  if (!name) {
-    toast('Önce üst çubuktaki "Kullanıcı" alanına adınızı yazın.', true);
-    input.focus();
-    return null;
+// ------------------------------------------------------------------ oturum (YB-03, UI-01)
+
+/** Üst çubuğu oturuma göre çizer. */
+function renderHeader() {
+  const user = me();
+  document.getElementById('tabs').hidden = !user;
+  document.getElementById('who').hidden = !user;
+  document.getElementById('users-tab').hidden = !has('YONETICI');
+  if (user) {
+    document.getElementById('who-name').textContent = user.username;
+    document.getElementById('who-roles').textContent = user.roleLabels.join(', ');
   }
-  return name;
+}
+
+function signedOut(message) {
+  session = null;
+  renderToken++;
+  renderHeader();
+  view().replaceChildren(loginForm(message));
+}
+
+function loginForm(message) {
+  const name = h('input', { type: 'text', id: 'login-name', autocomplete: 'username', required: true });
+  const pass = h('input', { type: 'password', id: 'login-pass', autocomplete: 'current-password', required: true });
+  const error = h('div', {});
+  const submit = h('button', { class: 'primary', type: 'submit' }, 'Oturum aç');
+  async function login(ev) {
+    ev.preventDefault();
+    submit.disabled = true;
+    try {
+      await api('/auth/session'); // CSRF çerezi
+      session = await api('/auth/login', { username: name.value, password: pass.value });
+      renderHeader();
+      route();
+    } catch (e) {
+      error.replaceChildren(h('p', { class: 'notice bad' }, e.message));
+      pass.value = '';
+      pass.focus();
+    } finally {
+      submit.disabled = false;
+    }
+  }
+  setTimeout(() => name.focus(), 0);
+  return h('form', { class: 'panel login', onsubmit: login },
+    h('h1', {}, 'Oturum aç'),
+    message ? h('p', { class: 'notice warn' }, message) : null,
+    h('label', { class: 'field', for: 'login-name' }, h('span', {}, 'Kullanıcı adı'), name),
+    h('label', { class: 'field', for: 'login-pass' }, h('span', {}, 'Parola'), pass),
+    submit, error,
+    h('p', { class: 'small muted' }, 'İlk açılışta "yonetici" kullanıcısı oluşturulur; parolası sunucu günlüğündedir ',
+      '(ya da intentacl.auth.initial-admin-password ayarıyla verilir).'));
+}
+
+async function logout() {
+  try {
+    await api('/auth/logout', undefined, 'POST');
+  } catch (e) {
+    if (e.status !== 401) {
+      toast('Oturum kapatılamadı: ' + e.message, true);
+      return;
+    }
+  }
+  // Sunucuya sorulur: oturum gerçekten kapandı mı (yeni CSRF çerezi de böylece gelir)
+  const now = await api('/auth/session').catch(() => null);
+  if (now && now.user) {
+    toast('Oturum kapatılamadı; sayfayı yenileyin.', true);
+    return;
+  }
+  signedOut('Oturum kapatıldı.');
+}
+
+/** Kendi rolleriniz değişince üst çubuk ve düğmeler yeni rollere göre çizilsin. */
+async function refreshSession() {
+  const now = await api('/auth/session');
+  if (!now.user) {
+    signedOut('Oturumunuz kapandı; yeniden oturum açın.');
+    return false;
+  }
+  session = now;
+  renderHeader();
+  return true;
 }
 
 let badgeToken = 0;
 
 async function refreshPendingCount() {
+  if (!me()) return;
   const badge = document.getElementById('pending-count');
   const token = ++badgeToken;
   try {
@@ -151,6 +250,8 @@ function changeSetChanged(id) {
 
 const routes = [
   [/^#\/niyet$/, 'niyet', showIntent],
+  [/^#\/kullanicilar$/, 'kullanicilar', showUsers],
+  [/^#\/parola$/, '', showPassword],
   [/^#\/kuyruk(?:\?durum=([A-Z_]*))?$/, 'kuyruk', (m) => showQueue(m[1] ?? 'PENDING_APPROVAL')],
   [/^#\/kume\/(\d+)$/, 'kuyruk', (m) => showChangeSet(Number(m[1]))],
   [/^#\/ag$/, 'ag', showNetwork],
@@ -159,10 +260,14 @@ const routes = [
 let renderToken = 0;
 
 async function route() {
-  const hash = location.hash || '#/niyet';
+  if (!me()) {
+    signedOut();
+    return;
+  }
+  const hash = location.hash || (has('TALEP_EDEN') ? '#/niyet' : '#/kuyruk');
   const match = routes.map(([re, tab, fn]) => [hash.match(re), tab, fn]).find(([m]) => m);
   if (!match) {
-    location.hash = '#/niyet';
+    location.hash = has('TALEP_EDEN') ? '#/niyet' : '#/kuyruk';
     return;
   }
   const [m, tab, fn] = match;
@@ -173,7 +278,7 @@ async function route() {
     const content = await fn(m);
     if (token === renderToken) view().replaceChildren(content);
   } catch (e) {
-    if (token === renderToken) view().replaceChildren(h('div', { class: 'notice bad' }, e.message));
+    if (token === renderToken && e.status !== 401) view().replaceChildren(h('div', { class: 'notice bad' }, e.message));
   }
   refreshPendingCount();
 }
@@ -181,6 +286,11 @@ async function route() {
 // ------------------------------------------------------------------ niyet ekranı (UI-02, UI-05)
 
 function showIntent(_m, prefill) {
+  if (!has('TALEP_EDEN')) {
+    return h('div', { class: 'panel' }, h('h1', {}, 'Niyet girişi'),
+      h('p', { class: 'notice' }, 'Niyet girmek için Talep Eden rolü gerekir. Rolleriniz: ' + me().roleLabels.join(', ') + '.'),
+      h('p', {}, h('a', { href: '#/kuyruk' }, 'Değişiklik kümelerine git →')));
+  }
   const text = h('textarea', { id: 'intent', maxlength: MAX_INTENT, placeholder: 'Örn. Misafir ağı veritabanı sunucusuna erişemesin.' });
   text.value = prefill || '';
   const counter = h('span', { class: 'muted small' });
@@ -192,8 +302,6 @@ function showIntent(_m, prefill) {
 
   async function translate(ev) {
     ev.preventDefault();
-    const who = currentUser();
-    if (!who) return;
     if (!text.value.trim()) {
       toast('Niyet metni boş olamaz.', true);
       text.focus();
@@ -203,7 +311,7 @@ function showIntent(_m, prefill) {
     result.replaceChildren(h('div', { class: 'panel' },
       spinner('Model niyeti çeviriyor ve çakışma denetimi yapılıyor. Yerel modelde 10–60 saniye sürebilir; bu sırada başka ekranlara geçebilirsiniz.')));
     try {
-      const cs = await api('/intents', { text: text.value, submittedBy: who });
+      const cs = await api('/intents', { text: text.value });
       result.replaceChildren(translationResult(cs, text, updateCounter));
       result.scrollIntoView({ block: 'start' });
       changeSetChanged(cs.id);
@@ -266,7 +374,7 @@ function translationResult(cs, textArea, updateCounter) {
 }
 
 function noticeClass(cs) {
-  return { APPLIED: 'ok', PENDING_APPROVAL: '', REJECTED: '', NEEDS_CLARIFICATION: 'warn', OUTDATED: 'warn', APPLYING: 'warn' }[cs.status] ?? 'bad';
+  return { APPLIED: 'ok', PENDING_APPROVAL: '', REJECTED: '', REVISED: 'warn', NEEDS_CLARIFICATION: 'warn', OUTDATED: 'warn', APPLYING: 'warn' }[cs.status] ?? 'bad';
 }
 
 // ------------------------------------------------------------------ kuyruk ekranı (UI-06)
@@ -313,13 +421,19 @@ function changeSetPage(cs, history) {
     h('p', { style: 'font-size:16px' }, '“', cs.intent, '”'),
     h('p', { class: 'muted small' }, cs.submittedBy + ' · ' + when(cs.createdAt) + ' · son değişiklik ' + when(cs.updatedAt) + ' (İstanbul saati)'),
     h('p', { class: 'notice ' + noticeClass(cs) }, cs.detail));
+  if (cs.revisionOf) head.append(h('p', { class: 'small' }, 'Bu küme, uzmanın düzeltme isteğiyle ',
+    h('a', { href: '#/kume/' + cs.revisionOf }, '#' + cs.revisionOf), ' kümesinden yeniden çevrildi.'));
+  if (cs.revisedAs) head.append(h('p', { class: 'small' }, 'Düzeltilmiş hâli: ',
+    h('a', { href: '#/kume/' + cs.revisedAs }, '#' + cs.revisedAs + ' →')));
 
   const parts = [head];
   if (inflight.has(cs.id)) {
     parts.push(h('div', { class: 'panel' }, spinner(inflight.get(cs.id) === 'approve'
       ? 'Bu küme için onay işleniyor: ağ yeniden okunuyor ve kurallar denetleyiciye yazılıyor…' : 'Bu küme için ret işleniyor…')));
-  } else if (cs.canApprove || cs.canReject) {
+  } else if ((cs.canApprove || cs.canReject || cs.canRevise) && has('AG_UZMANI')) {
     parts.push(decisionPanel(cs));
+  } else if (cs.canApprove || cs.canReject) {
+    parts.push(h('div', { class: 'panel' }, h('p', { class: 'muted small' }, 'Bu küme ağ uzmanının kararını bekliyor.')));
   }
 
   const body = h('div', { class: 'panel' });
@@ -330,7 +444,7 @@ function changeSetPage(cs, history) {
       : h('p', { class: 'muted' }, cs.changes.length ? 'Çakışma bulunmadı.' : 'Denetim yapılmadı (kural yok).'));
   if (cs.decision) {
     body.append(h('h2', {}, 'Karar'), h('p', {},
-      tag(cs.decision.approved ? 'Onaylandı' : 'Reddedildi', cs.decision.approved ? 'ok' : 'bad'), ' ',
+      cs.decision.approved ? tag('Onaylandı', 'ok') : cs.status === 'REVISED' ? tag('Düzeltme istendi', 'warn') : tag('Reddedildi', 'bad'), ' ',
       cs.decision.actor, ' · ', when(cs.decision.at), cs.decision.note ? ' · “' + cs.decision.note + '”' : ''));
   }
   if (cs.applyLog.length) body.append(h('h2', {}, 'Uygulama kaydı'), h('ol', { class: 'log mono' }, cs.applyLog.map((l) => h('li', {}, l))));
@@ -345,51 +459,67 @@ function changeSetPage(cs, history) {
 
 function decisionPanel(cs) {
   const note = h('input', { type: 'text', maxlength: 500, id: 'note' });
-  const reason = h('textarea', { maxlength: 1000, id: 'reason', required: true, 'aria-required': 'true', style: 'min-height:60px' });
+  const reason = h('textarea', { maxlength: 1000, id: 'reason', style: 'min-height:60px' });
   const status = h('div', {});
   const approve = h('button', { class: 'ok', type: 'button' }, 'Onayla ve ağa uygula');
   const reject = h('button', { class: 'bad', type: 'button' }, 'Reddet');
+  const revise = h('button', { type: 'button' }, 'Düzeltme iste');
+  const ownIntent = session.separationOfDuties && cs.submittedBy === me().username;
+  const WORKING = {
+    approve: 'Ağ yeniden okunuyor, çakışma denetimi yineleniyor ve kurallar denetleyiciye yazılıyor…',
+    reject: 'Reddediliyor…',
+    revise: 'Gerekçe modele veriliyor ve niyet yeniden çevriliyor; yerel modelde 10–60 saniye sürebilir…',
+  };
 
   async function decide(kind) {
-    const who = currentUser();
-    if (!who) return;
-    if (kind === 'reject' && !reason.value.trim()) {
-      toast('Ret için gerekçe yazın.', true);
+    if (kind !== 'approve' && !reason.value.trim()) {
+      toast((kind === 'reject' ? 'Ret' : 'Düzeltme') + ' için gerekçe yazın.', true);
       reason.focus();
       return;
     }
     if (inflight.has(cs.id)) return;
     inflight.set(cs.id, kind);
-    approve.disabled = reject.disabled = true;
-    status.replaceChildren(spinner(kind === 'approve'
-      ? 'Ağ yeniden okunuyor, çakışma denetimi yineleniyor ve kurallar denetleyiciye yazılıyor…' : 'Reddediliyor…'));
+    approve.disabled = reject.disabled = revise.disabled = true;
+    status.replaceChildren(spinner(WORKING[kind]));
+    let next = null;
     try {
-      const body = kind === 'approve' ? { actor: who, note: note.value } : { actor: who, note: reason.value };
+      const body = { note: kind === 'approve' ? note.value : reason.value };
       const updated = await api('/change-sets/' + cs.id + '/' + kind, body);
-      toast('Küme #' + cs.id + ': ' + (STATUS[updated.status] || [updated.status])[0]);
+      if (kind === 'revise') {
+        next = updated.id;
+        toast('Küme #' + cs.id + ' yeniden çevrildi: #' + updated.id + ' (' + (STATUS[updated.status] || [updated.status])[0] + ')');
+      } else {
+        toast('Küme #' + cs.id + ': ' + (STATUS[updated.status] || [updated.status])[0]);
+      }
     } catch (e) {
       // 409: küme başka biri tarafından karara bağlanmış olabilir; sayfa sunucudaki son hâlle çizilir.
       toast('Küme #' + cs.id + ': ' + e.message, true);
     } finally {
       inflight.delete(cs.id);
-      changeSetChanged(cs.id);
+      if (next && location.hash === '#/kume/' + cs.id) location.hash = '#/kume/' + next;
+      else changeSetChanged(cs.id);
     }
   }
   approve.addEventListener('click', () => decide('approve'));
   reject.addEventListener('click', () => decide('reject'));
+  revise.addEventListener('click', () => decide('revise'));
 
   const panel = h('div', { class: 'panel' }, h('h2', { style: 'margin-top:0' }, 'Uzman kararı'));
-  if (cs.canApprove) {
+  if (cs.canApprove && ownIntent) {
+    panel.append(h('p', { class: 'notice warn' }, 'Görevler ayrılığı: bu niyeti siz girdiniz; onayı başka bir ağ uzmanı vermeli. ',
+      'Reddedebilir ya da düzeltme isteyebilirsiniz.'));
+  } else if (cs.canApprove) {
     panel.append(h('p', { class: 'small muted' }, 'Onayda ağ yeniden okunur ve çakışma denetimi yinelenir. Engelleyici bir çakışma çıkarsa ya da ',
       'silinecek kural ağda artık aynı değilse küme uygulanmaz. Denetleyiciye yazarken hata olursa yapılanlar geri alınır.'),
     h('div', { class: 'row', style: 'align-items:flex-end' }, h('label', { class: 'field', for: 'note', style: 'flex:1;min-width:220px;margin:0' },
       h('span', {}, 'Onay notu (isteğe bağlı)'), note), approve));
   } else {
-    panel.append(h('p', { class: 'notice bad' }, 'Engelleyici çakışma olduğu için bu küme onaylanamaz; yalnızca reddedilebilir.'));
+    panel.append(h('p', { class: 'notice bad' }, 'Engelleyici çakışma olduğu için bu küme onaylanamaz; reddedilebilir ya da düzeltme istenebilir.'));
   }
-  if (cs.canReject) {
-    panel.append(h('div', { class: 'row', style: 'margin-top:12px;align-items:flex-end' },
-      h('label', { class: 'field', for: 'reason', style: 'flex:1;min-width:220px;margin:0' }, h('span', {}, 'Ret gerekçesi (zorunlu)'), reason), reject));
+  if (cs.canReject || cs.canRevise) {
+    panel.append(h('label', { class: 'field', for: 'reason', style: 'margin-top:12px' },
+      h('span', {}, 'Gerekçe (ret ve düzeltme için zorunlu). Düzeltmede gerekçe modele verilir ve niyet yeniden çevrilir.'), reason),
+    h('div', { class: 'row' }, cs.canReject ? reject : null, cs.canRevise ? revise : null));
   }
   panel.append(status);
   return panel;
@@ -481,12 +611,130 @@ async function showNetwork() {
   return page;
 }
 
+// ------------------------------------------------------------------ kullanıcılar (YB-03, SRS FR-49)
+
+function roleBoxes(prefix, selected) {
+  return Object.entries(ROLES).map(([key, label]) => {
+    const box = h('input', { type: 'checkbox', id: prefix + key, value: key });
+    box.checked = selected.includes(key);
+    return h('label', { class: 'check', for: prefix + key }, box, ' ' + label);
+  });
+}
+
+const checkedRoles = (container) => [...container.querySelectorAll('input[type=checkbox]:checked')].map((b) => b.value);
+
+async function showUsers() {
+  if (!has('YONETICI')) return h('p', { class: 'notice' }, 'Bu ekran yalnızca Yönetici rolü içindir.');
+  const users = await api('/users');
+  const rows = users.map((u) => {
+    const roles = h('span', { class: 'roles' }, roleBoxes('r-' + u.username + '-', u.roles));
+    const saveRoles = h('button', { type: 'button', class: 'small' }, 'Rolleri kaydet');
+    const toggle = h('button', { type: 'button', class: 'small ' + (u.enabled ? 'bad' : 'ok') }, u.enabled ? 'Devre dışı bırak' : 'Etkinleştir');
+    const pass = h('input', { type: 'password', class: 'small', placeholder: 'yeni parola', autocomplete: 'new-password',
+      'aria-label': u.username + ' için yeni parola' });
+    const setPass = h('button', { type: 'button', class: 'small' }, 'Parolayı belirle');
+    const act = (fn, done) => async () => {
+      try {
+        await fn();
+        toast(done);
+        if (u.username === me().username && !(await refreshSession())) return;
+        route();
+      } catch (e) {
+        toast(e.message, true);
+      }
+    };
+    saveRoles.addEventListener('click', act(() => api('/users/' + encodeURIComponent(u.username) + '/roles', { roles: checkedRoles(roles) }, 'PUT'),
+      u.username + ': roller kaydedildi'));
+    toggle.addEventListener('click', act(() => api('/users/' + encodeURIComponent(u.username) + '/enabled', { enabled: !u.enabled }, 'PUT'),
+      u.username + (u.enabled ? ' devre dışı bırakıldı' : ' etkinleştirildi')));
+    setPass.addEventListener('click', act(() => api('/users/' + encodeURIComponent(u.username) + '/password', { newPassword: pass.value }, 'PUT'),
+      u.username + ': parola belirlendi'));
+    return h('tr', {},
+      h('td', {}, u.username, u.username === me().username ? h('span', { class: 'muted small' }, ' (siz)') : null),
+      h('td', {}, roles, ' ', saveRoles),
+      h('td', {}, u.enabled ? tag('Etkin', 'ok') : tag('Devre dışı', 'bad'), ' ', toggle),
+      h('td', {}, pass, ' ', setPass),
+      h('td', { class: 'small' }, when(u.createdAt)));
+  });
+
+  const name = h('input', { type: 'text', id: 'new-name', autocomplete: 'off', maxlength: 32 });
+  const pass = h('input', { type: 'password', id: 'new-pass', autocomplete: 'new-password' });
+  const roles = h('span', { class: 'roles' }, roleBoxes('n-', ['TALEP_EDEN']));
+  async function create(ev) {
+    ev.preventDefault();
+    try {
+      const u = await api('/users', { username: name.value, password: pass.value, roles: checkedRoles(roles) });
+      toast('Kullanıcı oluşturuldu: ' + u.username);
+      route();
+    } catch (e) {
+      toast(e.message, true);
+    }
+  }
+  const backup = h('button', { type: 'button' }, 'Veritabanını yedekle');
+  backup.addEventListener('click', async () => {
+    backup.disabled = true;
+    try {
+      const b = await api('/admin/backup', undefined, 'POST');
+      toast('Yedek alındı: ' + b.file + ' (' + Math.round(b.bytes / 1024) + ' KB)');
+    } catch (e) {
+      toast(e.message, true);
+    } finally {
+      backup.disabled = false;
+    }
+  });
+
+  return h('div', {},
+    h('div', { class: 'panel' }, h('h1', {}, 'Kullanıcılar'),
+      h('p', { class: 'muted small' }, 'Kullanıcılar silinmez, devre dışı bırakılır. Etkin en az bir yönetici kalmalıdır. ',
+        'Değişiklikler açık oturumlarda hemen geçerli olur.'),
+      h('table', {}, h('thead', {}, h('tr', {}, ['Kullanıcı', 'Roller', 'Durum', 'Parola', 'Oluşturulma'].map((t) => h('th', {}, t)))),
+        h('tbody', {}, rows))),
+    h('form', { class: 'panel', onsubmit: create }, h('h2', { style: 'margin-top:0' }, 'Yeni kullanıcı'),
+      h('div', { class: 'row', style: 'align-items:flex-end' },
+        h('label', { class: 'field', for: 'new-name', style: 'margin:0' }, h('span', {}, 'Kullanıcı adı (küçük harf, 3–32)'), name),
+        h('label', { class: 'field', for: 'new-pass', style: 'margin:0' }, h('span', {}, 'Parola (en az 8 karakter)'), pass)),
+      h('p', {}, roles), h('button', { class: 'primary', type: 'submit' }, 'Oluştur')),
+    h('div', { class: 'panel' }, h('h2', { style: 'margin-top:0' }, 'Yedek'),
+      h('p', { class: 'muted small' }, 'Uygulama çalışırken tutarlı bir kopya sunucudaki yedek klasörüne yazılır (SRS DB-06).'), backup));
+}
+
+function showPassword() {
+  const current = h('input', { type: 'password', id: 'pw-current', autocomplete: 'current-password' });
+  const next = h('input', { type: 'password', id: 'pw-new', autocomplete: 'new-password' });
+  const again = h('input', { type: 'password', id: 'pw-again', autocomplete: 'new-password' });
+  async function change(ev) {
+    ev.preventDefault();
+    if (next.value !== again.value) {
+      toast('Yeni parolalar aynı değil.', true);
+      return;
+    }
+    try {
+      await api('/auth/password', { currentPassword: current.value, newPassword: next.value });
+      toast('Parolanız değiştirildi.');
+      current.value = next.value = again.value = '';
+    } catch (e) {
+      toast(e.message, true);
+    }
+  }
+  return h('form', { class: 'panel login', onsubmit: change }, h('h1', {}, 'Parolamı değiştir'),
+    h('label', { class: 'field', for: 'pw-current' }, h('span', {}, 'Mevcut parola'), current),
+    h('label', { class: 'field', for: 'pw-new' }, h('span', {}, 'Yeni parola (en az 8 karakter)'), next),
+    h('label', { class: 'field', for: 'pw-again' }, h('span', {}, 'Yeni parola (yeniden)'), again),
+    h('button', { class: 'primary', type: 'submit' }, 'Değiştir'));
+}
+
 // ------------------------------------------------------------------ başlangıç
 
-(function start() {
-  const user = document.getElementById('user');
-  user.value = localStorage.getItem(USER_KEY) || '';
-  user.addEventListener('change', () => localStorage.setItem(USER_KEY, user.value.trim()));
-  window.addEventListener('hashchange', route);
-  route();
+(async function start() {
+  document.getElementById('logout').addEventListener('click', logout);
+  window.addEventListener('hashchange', () => { if (me()) route(); });
+  try {
+    session = await api('/auth/session');
+  } catch (e) {
+    view().replaceChildren(h('div', { class: 'notice bad' }, e.message));
+    return;
+  }
+  renderHeader();
+  if (me()) route();
+  else signedOut();
 }());

@@ -74,6 +74,166 @@ class IntentWorkflowServiceTest {
         return service.submit("deneme niyeti", "uzman");
     }
 
+    // ------------------------------------------------------------------ düzeltme isteği ve görevler ayrılığı
+
+    @Test
+    void reviseRetranslatesWithTheExpertsReasonAndLinksBothChangeSets() {
+        ChangeSet first = submit(ir(rule(1000, "ret", "guest_net", "db_server", "any", "any")));
+        llm.enqueue(ir(rule(1000, "ret", "guest_net", "db_server", "tcp", "https")));
+
+        ChangeSet second = service.revise(first.id(), "denetci", "yalnızca HTTPS engellensin");
+
+        assertThat(second.id()).isEqualTo(first.id() + 1);
+        assertThat(second.revisionOf()).isEqualTo(first.id());
+        assertThat(second.submittedBy()).isEqualTo(first.submittedBy());
+        assertThat(second.intent()).isEqualTo(first.intent());
+        assertThat(second.status()).isEqualTo(ChangeSetStatus.PENDING_APPROVAL);
+        assertThat(second.detail()).startsWith("denetci düzeltme istedi (#" + first.id() + ": yalnızca HTTPS engellensin)");
+        assertThat(second.changes()).singleElement().satisfies(c -> assertThat(c.portName()).isEqualTo("https"));
+        String prompt = llm.received().get(llm.received().size() - 1).user();
+        assertThat(prompt).contains("UZMAN DÜZELTME İSTEĞİ", "yalnızca HTTPS engellensin", "\"islem\":\"ekle\"",
+                "\"kaynak\":\"guest_net\"", "deneme niyeti");
+        assertThat(llm.received().get(0).user()).doesNotContain("UZMAN DÜZELTME");
+
+        ChangeSet old = service.get(first.id());
+        assertThat(old.status()).isEqualTo(ChangeSetStatus.REVISED);
+        assertThat(old.revisedAs()).isEqualTo(second.id());
+        assertThat(old.decision().approved()).isFalse();
+        assertThat(old.decision().note()).isEqualTo("yalnızca HTTPS engellensin");
+        assertThat(old.detail()).contains("#" + second.id());
+        assertThat(service.history(first.id())).extracting(StatusEvent::status, StatusEvent::actor).containsExactly(
+                org.assertj.core.groups.Tuple.tuple(ChangeSetStatus.PENDING_APPROVAL, "uzman"),
+                org.assertj.core.groups.Tuple.tuple(ChangeSetStatus.REVISED, "denetci"));
+        assertThatThrownBy(() -> service.approve(first.id(), "uzman", null))
+                .isInstanceOf(WorkflowException.InvalidTransition.class);
+        assertThat(controller.calls).isEmpty();
+        assertThat(service.approve(second.id(), "uzman", null).status()).isEqualTo(ChangeSetStatus.APPLIED);
+    }
+
+    @Test
+    void blockedChangeSetCanBeRevisedAndAFailedRetranslationIsKept() {
+        ChangeSet blocked = submit(ir(rule(1000, "ret", "any", "web_server", "tcp", "ssh")));
+        llm.enqueue("bozuk", "bozuk", "bozuk");
+
+        ChangeSet retried = service.revise(blocked.id(), "uzman", "yönetim ağını hariç tut");
+
+        assertThat(retried.status()).isEqualTo(ChangeSetStatus.TRANSLATION_FAILED);
+        assertThat(retried.revisionOf()).isEqualTo(blocked.id());
+        // Her yeniden denemede uzman notu durur, şema hatasının özeti ardına eklenir
+        assertThat(llm.received().subList(1, 4)).allSatisfy(r -> assertThat(r.user()).contains("yönetim ağını hariç tut"));
+        assertThat(llm.received().get(2).user()).contains("JSON");
+        assertThat(service.get(blocked.id()).status()).isEqualTo(ChangeSetStatus.REVISED);
+    }
+
+    @Test
+    void reviseIsOnlyForUndecidedChangeSetsAndNeedsAReason() {
+        ChangeSet unclear = submit("{\"durum\":\"belirsiz\",\"soru\":\"Hangi ağ?\"}");
+        ChangeSet pending = submit(ir(rule(1000, "ret", "guest_net", "db_server", "any", "any")));
+        int calls = llm.callCount();
+
+        assertThatThrownBy(() -> service.revise(unclear.id(), "uzman", "neden"))
+                .isInstanceOf(WorkflowException.InvalidTransition.class).hasMessageContaining("NEEDS_CLARIFICATION");
+        assertThatThrownBy(() -> service.revise(pending.id(), "uzman", " "))
+                .isInstanceOf(WorkflowException.InvalidInput.class).hasMessageContaining("gerekçe");
+        assertThatThrownBy(() -> service.revise(pending.id(), "uzman", "x".repeat(1001)))
+                .isInstanceOf(WorkflowException.InvalidInput.class).hasMessageContaining("1000");
+        assertThatThrownBy(() -> service.revise(99, "uzman", "neden")).isInstanceOf(WorkflowException.NotFound.class);
+        assertThat(llm.callCount()).isEqualTo(calls);
+        assertThat(service.get(pending.id()).status()).isEqualTo(ChangeSetStatus.PENDING_APPROVAL);
+    }
+
+    @Test
+    void reviseThatLosesARaceToAnotherDecisionSavesNothing() {
+        ChangeSet pending = submit(ir(rule(1000, "ret", "guest_net", "db_server", "any", "any")));
+        llm.enqueue(ir(rule(1000, "ret", "guest_net", "db_server", "tcp", "https")));
+        LlmProvider racing = new LlmProvider() {
+            public String name() {
+                return llm.name();
+            }
+
+            public String model() {
+                return llm.model();
+            }
+
+            public com.intentacl.llm.LlmResponse complete(com.intentacl.llm.LlmRequest request) {
+                // Model düşünürken başka bir uzman kümeyi reddeder
+                service.reject(pending.id(), "baska", "gerek yok");
+                return llm.complete(request);
+            }
+        };
+        IntentWorkflowService slow = new IntentWorkflowService(new TranslationService(racing, LlmProperties.DEFAULTS),
+                controller, ConflictDetector.withDefaults(), CONTEXT, repository, Clock.systemUTC());
+
+        assertThatThrownBy(() -> slow.revise(pending.id(), "uzman", "yalnızca HTTPS"))
+                .isInstanceOf(WorkflowException.InvalidTransition.class).hasMessageContaining("REJECTED");
+        assertThat(service.list(null)).extracting(ChangeSet::id).containsExactly(pending.id());
+        assertThat(service.get(pending.id()).revisedAs()).isNull();
+    }
+
+    @Test
+    void reviseIsDroppedWhenTheChangeSetChangedWhileTranslating() {
+        ChangeSet pending = submit(ir(rule(1000, "ret", "guest_net", "db_server", "any", "any")));
+        llm.enqueue(ir(rule(1000, "ret", "guest_net", "db_server", "tcp", "https")));
+        LlmProvider racing = new LlmProvider() {
+            public String name() {
+                return llm.name();
+            }
+
+            public String model() {
+                return llm.model();
+            }
+
+            public com.intentacl.llm.LlmResponse complete(com.intentacl.llm.LlmRequest request) {
+                // Model düşünürken başka bir uzmanın onayında ağ yeniden okunur ve küme engellenir;
+                // BLOCKED da düzeltilebilir bir durumdur ama uzman eski hâline bakıyordu
+                repository.save(service.get(pending.id()).transition(ChangeSetStatus.BLOCKED, "ağ değişti",
+                        Instant.parse("2026-12-17T10:05:00Z")));
+                return llm.complete(request);
+            }
+        };
+        IntentWorkflowService slow = new IntentWorkflowService(new TranslationService(racing, LlmProperties.DEFAULTS),
+                controller, ConflictDetector.withDefaults(), CONTEXT, repository, Clock.systemUTC());
+
+        assertThatThrownBy(() -> slow.revise(pending.id(), "uzman", "yalnızca HTTPS"))
+                .isInstanceOf(WorkflowException.InvalidTransition.class).hasMessageContaining("değişti");
+        assertThat(service.list(null)).extracting(ChangeSet::id).containsExactly(pending.id());
+        assertThat(service.get(pending.id()).status()).isEqualTo(ChangeSetStatus.BLOCKED);
+    }
+
+    @Test
+    void revisionIsWrittenAllOrNothing() {
+        ChangeSet pending = submit(ir(rule(1000, "ret", "guest_net", "db_server", "any", "any")));
+        List<StatusEvent> before = service.history(pending.id());
+        ChangeSet replacement = new ChangeSet(0, "x", "ayse", Instant.EPOCH, Instant.EPOCH,
+                ChangeSetStatus.PENDING_APPROVAL, "x", pending.translation(), List.of(), pending.conflicts(), null,
+                List.of(), pending.id(), null);
+
+        assertThatThrownBy(() -> repository.saveRevision(replacement, newId -> {
+            throw new IllegalStateException("eski küme kapatılamadı");
+        })).hasMessageContaining("kapatılamadı");
+        assertThat(repository.findAll()).extracting(ChangeSet::id).containsExactly(pending.id());
+        assertThat(repository.history(pending.id())).isEqualTo(before);
+        assertThat(repository.history(pending.id() + 1)).isEmpty();
+        // Sonraki ekleme aynı kimliği alır: başarısız işlem kimlik harcamaz
+        assertThat(repository.save(replacement).id()).isEqualTo(pending.id() + 1);
+    }
+
+    @Test
+    void separationOfDutiesStopsApprovingOnesOwnIntent() {
+        IntentWorkflowService strict = new IntentWorkflowService(new TranslationService(llm, LlmProperties.DEFAULTS),
+                controller, ConflictDetector.withDefaults(), CONTEXT, repository, Clock.systemUTC(), true);
+        assertThat(strict.separationOfDuties()).isTrue();
+        assertThat(service.separationOfDuties()).isFalse();
+        llm.enqueue(ir(rule(1000, "ret", "guest_net", "db_server", "any", "any")));
+        ChangeSet cs = strict.submit("deneme niyeti", "ayse");
+
+        assertThatThrownBy(() -> strict.approve(cs.id(), "ayse", null))
+                .isInstanceOf(WorkflowException.NotAllowed.class).hasMessageContaining("Görevler ayrılığı");
+        assertThat(strict.get(cs.id()).status()).isEqualTo(ChangeSetStatus.PENDING_APPROVAL);
+        assertThat(controller.calls).isEmpty();
+        assertThat(strict.approve(cs.id(), "uzman", null).status()).isEqualTo(ChangeSetStatus.APPLIED);
+    }
+
     // ------------------------------------------------------------------ niyet girişi
 
     @Test
@@ -536,6 +696,11 @@ class IntentWorkflowServiceTest {
             }
 
             @Override
+            public ChangeSet saveRevision(ChangeSet replacement, java.util.function.LongFunction<ChangeSet> closeOld) {
+                return inner.saveRevision(replacement, closeOld);
+            }
+
+            @Override
             public java.util.Optional<ChangeSet> find(long id) {
                 return inner.find(id);
             }
@@ -574,6 +739,11 @@ class IntentWorkflowServiceTest {
                     throw new IllegalStateException("veritabanı kapandı");
                 }
                 return inner.save(cs);
+            }
+
+            @Override
+            public ChangeSet saveRevision(ChangeSet replacement, java.util.function.LongFunction<ChangeSet> closeOld) {
+                return inner.saveRevision(replacement, closeOld);
             }
 
             @Override

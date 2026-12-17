@@ -61,6 +61,8 @@ import org.slf4j.LoggerFactory;
 public class IntentWorkflowService {
 
     private static final Logger LOG = LoggerFactory.getLogger(IntentWorkflowService.class);
+    private static final tools.jackson.databind.ObjectMapper JSON = tools.jackson.databind.json.JsonMapper.builder()
+            .build();
 
     /** Niyet metninin en fazla uzunluğu (karakter). İstemi ve bağlam penceresini korur. */
     public static final int MAX_INTENT_LENGTH = 1000;
@@ -77,11 +79,24 @@ public class IntentWorkflowService {
     private final NetworkContext context;
     private final ChangeSetRepository repository;
     private final Clock clock;
+    private final boolean separationOfDuties;
     private final Object decisionLock = new Object();
 
+    /** Görevler ayrılığı kapalı kurar. */
     public IntentWorkflowService(TranslationService translator, ControllerAdapter controller,
                                  ConflictDetector detector, NetworkContext context,
                                  ChangeSetRepository repository, Clock clock) {
+        this(translator, controller, detector, context, repository, clock, false);
+    }
+
+    /**
+     * @param separationOfDuties açıksa kimse kendi girdiği niyetten oluşan kümeyi onaylayamaz (SRS FR-30'un
+     *                           görevler ayrılığı maddesi; {@code intentacl.auth.separation-of-duties})
+     */
+    public IntentWorkflowService(TranslationService translator, ControllerAdapter controller,
+                                 ConflictDetector detector, NetworkContext context,
+                                 ChangeSetRepository repository, Clock clock, boolean separationOfDuties) {
+        this.separationOfDuties = separationOfDuties;
         this.translator = Objects.requireNonNull(translator, "translator");
         this.controller = Objects.requireNonNull(controller, "controller");
         this.detector = Objects.requireNonNull(detector, "detector");
@@ -104,9 +119,14 @@ public class IntentWorkflowService {
                     + " karakter olabilir (" + text.length() + " karakter yazıldı)");
         }
         String who = name(submittedBy, "Niyeti giren");
+        return repository.save(translate(text, who, "", null));
+    }
+
+    /** Niyeti çevirip kaydedilmemiş bir küme üretir; {@code expertFeedback} düzeltme isteğinde doludur. */
+    private ChangeSet translate(String text, String who, String expertFeedback, Long revisionOf) {
         NetworkSnapshot network = NetworkSnapshot.of(controller.listRules());
         TranslationResult result = translator.translate(text, context.inventory(),
-                network.toIr(context.inventory()));
+                network.toIr(context.inventory()), expertFeedback);
         Instant now = clock.instant();
         TranslationSummary summary = TranslationSummary.of(result);
 
@@ -131,8 +151,69 @@ public class IntentWorkflowService {
                 detail = describeReport(report);
             }
         }
-        return repository.save(new ChangeSet(0, text, who, now, now, status, detail, summary, changes, report,
-                null, List.of()));
+        return new ChangeSet(0, text, who, now, now, status, detail, summary, changes, report, null, List.of(),
+                revisionOf, null);
+    }
+
+    /**
+     * Uzmanın düzeltme isteği (SRS FR-30): gerekçe, önceki öneriyle birlikte modele geri bildirim olarak
+     * verilir ve niyet yeniden çevrilir. Yeni bir küme üretilir (niyeti giren aynı kalır); eski küme
+     * {@link ChangeSetStatus#REVISED} olur ve yeni kümeye bağlanır. Çeviri kilitsiz yapılır; bu arada
+     * eski kümeye başka bir karar verildiyse yeni küme kaydedilmez.
+     *
+     * @return yeni küme
+     * @throws ControllerException ağ okunamazsa; hiçbir şey kaydedilmez, eski küme değişmez
+     */
+    public ChangeSet revise(long id, String actor, String reason) {
+        String who = name(actor, "Düzeltme isteyen");
+        String why = required(reason, "Düzeltme gerekçesi");
+        if (why.length() > MAX_INTENT_LENGTH) {
+            throw new WorkflowException.InvalidInput("Düzeltme gerekçesi en fazla " + MAX_INTENT_LENGTH
+                    + " karakter olabilir");
+        }
+        ChangeSet old = require(id);
+        requireRevisable(old);
+        ChangeSet translated = translate(old.intent(), old.submittedBy(), expertFeedback(old, why), old.id());
+        ChangeSet fresh = translated.withDetail(who + " düzeltme istedi (#" + old.id() + ": " + why + "). "
+                + translated.detail());
+        synchronized (decisionLock) {
+            ChangeSet current = require(id);
+            requireRevisable(current);
+            // Çeviri sürerken küme değiştiyse (ör. onayda ağ yeniden okunup BLOCKED oldu) uzman eski hâline
+            // bakarak karar vermişti; düzeltme kaydedilmez.
+            if (current.status() != old.status() || !current.updatedAt().equals(old.updatedAt())) {
+                throw new WorkflowException.InvalidTransition("Değişiklik kümesi #" + id + " düzeltme sürerken değişti ("
+                        + current.status() + "); sayfayı yenileyip yeniden karar verin");
+            }
+            Instant now = clock.instant();
+            return repository.saveRevision(fresh, newId -> current.withDecision(new Decision(false, who, why, now))
+                    .withRevision(current.revisionOf(), newId)
+                    .transition(ChangeSetStatus.REVISED, "Uzman düzeltme istedi: " + why + " Niyet yeniden "
+                            + "çevrildi: #" + newId + ".", now));
+        }
+    }
+
+    private static void requireRevisable(ChangeSet cs) {
+        if (!cs.status().canBeRevised()) {
+            throw new WorkflowException.InvalidTransition("Değişiklik kümesi #" + cs.id() + " " + cs.status()
+                    + " durumunda; yalnızca onay bekleyen ya da engellenmiş bir küme için düzeltme istenebilir");
+        }
+    }
+
+    /** Modele verilen düzeltme notu: önceki öneri (ara temsil biçiminde) ve uzmanın gerekçesi. */
+    private String expertFeedback(ChangeSet old, String why) {
+        List<Map<String, Object>> previous = old.changes().stream().map(c -> {
+            Map<String, Object> ir = new java.util.LinkedHashMap<>();
+            ir.put(com.intentacl.validation.IrValidator.OPERATION, c.operation().irValue());
+            ir.putAll(NetworkSnapshot.toIr(c.rule(), context.inventory()));
+            ir.put(com.intentacl.validation.IrValidator.RATIONALE, c.rationale() == null ? "-" : c.rationale());
+            return ir;
+        }).toList();
+        return "UZMAN DÜZELTME İSTEĞİ\n"
+                + "Bu isteğin önceki çevirisi ağ uzmanınca onaylanmadı. Önceki öneri:\n"
+                + (previous.isEmpty() ? "(kural yok)" : JSON.writeValueAsString(previous)) + "\n"
+                + "Uzmanın gerekçesi: " + why + "\n"
+                + "Gerekçeyi dikkate alarak İSTEK bölümündeki isteği yeniden çevir; çıktı biçimi aynıdır.";
     }
 
     /**
@@ -150,6 +231,10 @@ public class IntentWorkflowService {
             if (!cs.status().canBeApproved()) {
                 throw new WorkflowException.InvalidTransition("Değişiklik kümesi #" + id + " " + cs.status()
                         + " durumunda; yalnızca onay bekleyen (PENDING_APPROVAL) bir küme onaylanabilir");
+            }
+            if (separationOfDuties && cs.submittedBy().equals(who)) {
+                throw new WorkflowException.NotAllowed("Görevler ayrılığı: " + who + " kendi girdiği niyetten "
+                        + "oluşan kümeyi onaylayamaz (#" + id + "); başka bir ağ uzmanı onaylamalı");
             }
             controller.prepare();
             NetworkSnapshot network = NetworkSnapshot.of(controller.listRules());
@@ -237,6 +322,11 @@ public class IntentWorkflowService {
 
     public ChangeSet get(long id) {
         return require(id);
+    }
+
+    /** Görevler ayrılığı açık mı (arayüz onay düğmesini buna göre gösterir). */
+    public boolean separationOfDuties() {
+        return separationOfDuties;
     }
 
     /** Kümenin durum geçmişi (denetim izi), en eski önce. */

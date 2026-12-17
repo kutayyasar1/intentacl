@@ -44,7 +44,11 @@ class BackendApplicationTests {
 		// Güncellemeden sonra eski arayüz önbellekten gelmesin (jar içi dosyaların tarihi 1980)
 		mvc.perform(get("/app.js")).andExpect(status().isOk())
 				.andExpect(header().string("Cache-Control", containsString("no-cache")))
-				.andExpect(content().string(containsString("function route()")));
+				.andExpect(content().string(containsString("function route()")))
+				.andExpect(header().doesNotExist("Last-Modified"));
+		// Eski tarihle sorulsa da dosya yeniden gönderilir (304 değil)
+		mvc.perform(get("/app.js").header("If-Modified-Since", "Fri, 01 Feb 1980 00:00:00 GMT"))
+				.andExpect(status().isOk());
 		mvc.perform(get("/app.css")).andExpect(status().isOk());
 	}
 }

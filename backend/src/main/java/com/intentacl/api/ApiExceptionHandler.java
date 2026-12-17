@@ -1,6 +1,7 @@
 package com.intentacl.api;
 
 import com.intentacl.adapter.ControllerException;
+import com.intentacl.auth.UserException;
 import com.intentacl.workflow.WorkflowException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,6 +36,26 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.BAD_REQUEST, "Geçersiz istek", e.getMessage());
     }
 
+    @ExceptionHandler(WorkflowException.NotAllowed.class)
+    ProblemDetail notAllowed(WorkflowException e) {
+        return problem(HttpStatus.FORBIDDEN, "İzin yok", e.getMessage());
+    }
+
+    @ExceptionHandler(UserException.NotFound.class)
+    ProblemDetail userNotFound(UserException e) {
+        return problem(HttpStatus.NOT_FOUND, "Bulunamadı", e.getMessage());
+    }
+
+    @ExceptionHandler(UserException.InvalidInput.class)
+    ProblemDetail userInvalid(UserException e) {
+        return problem(HttpStatus.BAD_REQUEST, "Geçersiz istek", e.getMessage());
+    }
+
+    @ExceptionHandler(UserException.Conflict.class)
+    ProblemDetail userConflict(UserException e) {
+        return problem(HttpStatus.CONFLICT, "Bu durumda yapılamaz", e.getMessage());
+    }
+
     @ExceptionHandler(WorkflowException.InvalidTransition.class)
     ProblemDetail invalidTransition(WorkflowException e) {
         return problem(HttpStatus.CONFLICT, "Bu durumda yapılamaz", e.getMessage());
@@ -63,7 +84,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(ex, p, headers, HttpStatus.BAD_REQUEST, request);
     }
 
-    private static ProblemDetail problem(HttpStatus status, String title, String detail) {
+    static ProblemDetail problem(HttpStatus status, String title, String detail) {
         ProblemDetail p = ProblemDetail.forStatusAndDetail(status, detail);
         p.setTitle(title);
         return p;

@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.util.Objects;
 
 /**
- * Uzmanın kararı. Kullanıcı ve rol birimi (YB-03) gelene kadar karar verenin adı istekte yazılır.
+ * Uzmanın kararı: onay, ret ya da düzeltme isteği. Karar veren, oturum açmış kullanıcıdır (YB-03).
  *
  * @param note onayda isteğe bağlı not, retde zorunlu gerekçe
  */

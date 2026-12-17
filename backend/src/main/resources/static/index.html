@@ -9,15 +9,18 @@
 <body>
   <header class="bar">
     <div class="brand">IntentACL <span class="muted">niyetten ağ erişim kuralına</span></div>
-    <nav class="tabs" aria-label="Ekranlar">
+    <nav class="tabs" id="tabs" aria-label="Ekranlar" hidden>
       <a href="#/niyet" data-tab="niyet">Niyet</a>
       <a href="#/kuyruk" data-tab="kuyruk">Değişiklik kümeleri <span id="pending-count" class="count" hidden></span></a>
       <a href="#/ag" data-tab="ag">Ağ</a>
+      <a href="#/kullanicilar" data-tab="kullanicilar" id="users-tab" hidden>Kullanıcılar</a>
     </nav>
-    <label class="who">
-      <span>Kullanıcı</span>
-      <input id="user" type="text" maxlength="100" placeholder="adınız" autocomplete="name">
-    </label>
+    <div class="who" id="who" hidden>
+      <span id="who-name"></span>
+      <span id="who-roles" class="muted small"></span>
+      <a href="#/parola" class="small">Parola</a>
+      <button type="button" id="logout" class="small">Çıkış</button>
+    </div>
   </header>
   <main id="view" tabindex="-1"></main>
   <div id="toast" role="status" aria-live="polite" hidden></div>

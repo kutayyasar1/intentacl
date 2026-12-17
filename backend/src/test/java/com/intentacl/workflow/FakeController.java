@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /** Bellekte çalışan sahte denetleyici: her anahtarda ayrı kopya, hata enjeksiyonu, çağrı kaydı. */
-final class FakeController implements ControllerAdapter {
+public final class FakeController implements ControllerAdapter {
 
     static final AclRule DEFAULT_POLICY = AclRule.of("varsayilan", 1, "izin", "any", "any", "any", "any");
 
@@ -27,7 +27,7 @@ final class FakeController implements ControllerAdapter {
     /** Her ekleme isteğinde, kural eklenmeden önce çağrılır. */
     java.util.function.Consumer<AclRule> onAdd = r -> { };
 
-    FakeController(String... switches) {
+    public FakeController(String... switches) {
         this.switches = List.of(switches);
         for (String sw : this.switches) {
             rules.add(new ControllerRule(sw, 1, DEFAULT_POLICY));
