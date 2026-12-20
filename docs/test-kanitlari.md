@@ -20,7 +20,7 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 | Atlanan | 6 (sanal makine ya da gerçek LLM gerektirdiği için atlanan sınamalar) |
 | Dosya tabanlı test vakası | **267** (233 çakışma + 34 bağdaştırıcı) |
 | Çeviri test kümesi | **100 vaka / 200 niyet cümlesi** (yürütme gerçek LLM gerektirir) |
-| Ölçülen çeviri doğruluğu | **%89,0** (178/200) `qwen2.5:7b-instruct`, **%86,5** (173/200) `llama3.1:8b`, istem v8 (v6: %84,0 ve %85,0; v4: %74,0 ve %70,0); hata payı ±%1,5 |
+| Ölçülen çeviri doğruluğu | **Sınama kümesi (yansız, 120 cümle): %80,0 `qwen2.5:7b-instruct`, %84,2 `llama3.1:8b`** (%95 aralık %72–86 ve %77–90). Geliştirme kümesi (200 cümle, istem buna bakılarak yazıldı): %89,0 ve %86,5, istem v8 (v6: %84,0 ve %85,0; v4: %74,0 ve %70,0) |
 | Elle yürütülen ağ denetimi | **20** (14 işlevsel + 6 negatif) |
 | Kapsam eşiği | %80 satır ve dal, `verify` aşamasında **zorunlu** (SRS NFR-MNT-05) |
 
@@ -291,6 +291,34 @@ Sağlayıcı hatası bütün koşularda 0'dır. Bulgular:
   qwen v6'ya göre +10 cümle, hiç kayıp yok; llama v7'ye göre −1 cümle (hata payı içinde; model hazır
   kuralı ekleyip yanındaki izin kuralını bozdu). Ayrıntı: `OKU.md`, "v7" ve "v8" bölümleri.
 
+### Sınama kümesi: yansız ölçüm (21.12.2026)
+
+Aşağıdaki "Yöntem sınırlaması"nı gidermek için ayrı bir sınama kümesi hazırlandı (`datasets/sinama/`):
+40 yeni vaka, 120 cümle (her vakada iki İngilizce, bir Türkçe). Cümleleri, geliştirme kümesini yazandan
+farklı bir model (OpenAI GPT, Codex üzerinden) yazdı; eski kümedeki hiçbir kalıp–kaynak–hedef–hizmet
+birleşimi tekrar edilmedi. Beklenen çıktılar ekipçe tek tek okundu; ikinci bir bağımsız okumadan sonra
+ölçümden **önce** 22 cümle netleştirildi ve küme commit'lenerek donduruldu. Küme istem ayarında hiç
+kullanılmadı ve kullanılmayacak.
+
+| | qwen2.5:7b-instruct | llama3.1:8b |
+|---|---:|---:|
+| **Sınama kümesi (120)** | **%80,0** (%72,0–86,2) | **%84,2** (%76,6–89,6) |
+| Geliştirme kümesi (200) | %89,0 | %86,5 |
+| İngilizce / Türkçe | %78,8 / %82,5 | %82,5 / %87,5 |
+| Vaka düzeyi (üç cümle de doğru) | %62,5 | %65,0 |
+| Yeniden denemesiz doğru | %65,8 | %65,0 |
+| `belirsiz_niyet` | 0/9 | 3/9 |
+
+- qwen'in geliştirme kümesindeki %89,0'ı sınama aralığının dışında kalıyor: istem o kümeye kısmen uydurulmuş.
+  llama'nın farkı aralık içinde.
+- Türkçe isteklerde belirgin bir düşüş yok (Türkçe cümleler daha kısa olduğu için kontrollü bir dil
+  karşılaştırması değildir).
+- En büyük zayıflık: bağlam dışı bir şeye atıf yapan belirsiz isteklerde model soru sormak yerine makul bir
+  ad seçip kural yazıyor. Bu kurallar çakışma denetiminden ve uzman onayından yine geçer.
+- Bilinmeyen adlar 9/9 yakalandı, ama çoğunu modelden sonra **doğrulayıcı** yakaladı (model kendisi qwen 1,
+  llama 0). Bu, LLM çıktısına güvenmeyen mimarinin ölçülmüş bir katkısıdır.
+- Ayrıntı ve hata dökümü: `datasets/sinama/OKU.md`.
+
 Raporların tamamı ve her denemenin ham kaydı: `datasets/ceviri/sonuclar/`. Çözümleme ve kalıp
 kırılımı aynı klasördeki `OKU.md` dosyasındadır.
 
@@ -301,7 +329,7 @@ karşılaştırılamazdı.
 
 **Yöntem sınırlaması — raporda gizlenmemelidir.** İstem sürümleri, aynı 200 cümlede ölçülen
 hatalara bakılarak yazıldı ve kullanılacak sürüm yine aynı kümedeki sonuca göre seçildi. Ayrı
-bir sınama kümesi tutulmadığı için %89,0 ve %86,5 (v6 için %84,0 ve %85,0, v4 için %74,0) **yansız bir doğruluk tahmini değildir**;
+bir sınama kümesi tutulmadığı için %89,0 ve %86,5 (v6 için %84,0 ve %85,0, v4 için %74,0) **yansız bir doğruluk tahmini değildir** (21.12.2026'dan beri yansız sayı sınama kümesinden gelir, yukarıda);
 kümeye uydurulmuş olabilir. v6'nın denetimi iki kuralın anlamından çıkar ve kümeye özgü metin içermez,
 ama ne zaman ekleneceğine yine bu kümedeki hatalara bakılarak karar verildi. Rapora "bu istem bu küme
 üzerinde %89,0 doğruluk gösterdi" biçiminde, kümenin istem
