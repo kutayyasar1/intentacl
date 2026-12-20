@@ -417,6 +417,26 @@ yürütülmüş kabul denemeleridir; toplama katılmamıştır.
 | 5 | 20 vakalık deney başlatılıp 3 saniye sonra iki kez durdurma istendi | “Durduruldu”, 3/40 cümle işlenmiş, rapor yazılmış; denetim kaydında tek “Deney durduruldu” |
 | 6 | Uygulama aynı veritabanıyla yeniden başlatıldı | Günlükte “Model ayarları veritabanından okundu: sürüm #1”; raporlar klasörde duruyor |
 
+### 7.7 Ağ doğrulaması ve geri alma, gerçek ağda (21.12.2026)
+
+Sanal makinede Ryu `rest_firewall` ve `agent/intentacl_topo.py` (tek OVS anahtarı; guest1, guest2, web,
+acct, mgmt) çalışırken; arka uç `intentacl.verification.agent-url=http://127.0.0.1:8000` ile, ajan VM'den
+host'un 127.0.0.1 adresine bağlı port yönlendirmesiyle. Elle yürütülmüş kabul denemesidir; toplama
+katılmamıştır.
+
+| # | Adım | Gözlenen |
+|---|---|---|
+| 1 | Ajanın `/health` ve `/hosts` uçları | `ok`; 5 host ve adresleri |
+| 2 | Niyet: "guest_net, web_server sunucusuna yalnızca https ile erişebilsin, geri kalan bütün erişimi engellensin." | Çeviri: [1110] izin guest_net → web_server tcp/https, [1000] ret guest_net → web_server any. Çakışma: yalnızca bilgi (genelleme, bilinçli istisna) |
+| 3 | Onay | İki kural Ryu'ya yazıldı (kural 2 ve 3); doğrulama kendiliğinden çalıştı: guest1 → 10.0.1.10 **TCP 443 bağlantısı kuruldu (beklenen: erişim var) — Uyumlu**; guest1 → 10.0.1.10 **ping yanıtsız (beklenen: erişim yok) — Uyumlu** |
+| 4 | Ret kuralı Ryu'dan doğrudan silindi (denetleyicinin kuralı kaybetmesi), "Yeniden doğrula" | **Uyumsuz:** "Eklenen kural ağda yok"; izin kuralı yine Uyumlu. Küme uyarılı görünür |
+| 5 | "Kümeyi geri al" | Yeni küme #2 (`revertOf` = 1): yalnızca izin kuralının silinmesi; ağda artık olmayan ret kuralı "ağda artık yok" diye atlandı |
+| 6 | Geri alma kümesinin onayı | İzin kuralı silindi, ağda yalnızca varsayılan izin kaldı. Doğrulama: TCP 443 erişimi var (varsayılan izin) — Uyumlu |
+| 7 | Denetim kaydı | Niyet, onay, üç doğrulama (sayılarıyla), geri alma isteği ve onayı sırasıyla kayıtlı |
+
+Bu deneme 10. bölümdeki "YB-13/14 canlı yürütme" eksiğini kapatır. Görülen tek aksaklık ortamdandı:
+Mininet'i temizleyen `sudo mn -c` komutu çalışan Ryu'yu da kapatır; Ryu yeniden başlatıldı.
+
 7.2 ile 7.3 karşılaştırmalıdır: aynı komutlar, tek değişken kuralın ağda olup olmaması. 7.4'te
 altı hatalı senaryonun hiçbirinde denetleyiciye kural yazılmamıştır.
 
@@ -499,7 +519,6 @@ Bunlar STD'de **açıkça** kapsam dışı bildirilmelidir; gizlenmesi belgenin 
 | FR-13 (maliyet kaydı) | Alan ve hesap vardır; yerel modelde birim fiyat 0 olduğu için gerçek bir maliyet sayısı ölçülmedi |
 | SW-02 (ikinci denetleyici bağdaştırıcısı) | Arayüz (SW-01) tanımlı ve Ryu ile gerçekleştirildi; ONOS gerçekleştirmesi yapılmadı |
 | YB-10, 11 | Gerçekleştirilmedi; test tasarımı yapılabilir, yürütme yapılamaz. (17.12.2026: YB-02, YB-04 ve YB-17; 18.12.2026: YB-03; 20.12.2026: YB-15 ve YB-16; 21.12.2026: YB-13 ve YB-14 gerçekleştirildi. YB-10'un onay/ret ve YB-11'in uygulama sırası şimdilik YB-04 içinde) |
-| YB-13/14 canlı yürütme | Ajan ve istemci birim testleriyle ve Windows'ta yerel betiklerle sınandı; sanal makinedeki Mininet'e karşı uçtan uca yürütme henüz yapılmadı (port yönlendirmesi ve yeni topoloji betiği gerekir) |
 | YB-01 otomatik tarayıcı sınaması | Bütün ekranlar (UI-10 ve UI-11 dahil) gerçekleştirildi. Arayüzün otomatik tarayıcı sınaması yok; elle denendi (7.5, 7.6) |
 
 **14.12.2026 değişikliği:** YB-06 ve YB-07 bu listeden çıkmıştır; ikisi de gerçekleştirilmiş ve
