@@ -144,7 +144,8 @@ public class TranslationService {
             switch (validation.outcome()) {
                 case VALID -> {
                     // Kendi kuralları birbirini gölgeleyen çeviri, hak varsa nedeniyle yeniden istenir
-                    List<SelfConsistency.Problem> found = SelfConsistency.find(validation.rules());
+                    List<SelfConsistency.Problem> found = SelfConsistency.find(validation.rules(),
+                            validator.remainingActive(validation, inventory, activeRules));
                     List<String> clashes = found.stream().map(SelfConsistency.Problem::message).toList();
                     if (!clashes.isEmpty() && number < eng.properties().maxAttempts()) {
                         attempts.add(fromResponse(eng, number, response, TranslationAttempt.Status.VALIDATION_ERROR,

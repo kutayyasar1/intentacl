@@ -152,8 +152,15 @@ public class IrValidator {
     }
 
     /** Ağda kalacak aktif kurallar: adresi çözülebilenler, bu yanıtta silinmesi istenenler hariç. */
-    private List<AclRule> remainingActive(ValidationResult result, Inventory inventory,
-                                          List<Map<String, Object>> activeRules) {
+    /**
+     * Yanıttaki silmeler uygulandıktan sonra ağda kalacak aktif kurallar (çözümlenmiş). Çözümlenemeyen
+     * aktif kurallar atlanır; {@code activeRules} {@code null} ise boş liste.
+     */
+    public List<AclRule> remainingActive(ValidationResult result, Inventory inventory,
+                                         List<Map<String, Object>> activeRules) {
+        if (activeRules == null) {
+            return List.of();
+        }
         Set<Integer> deleted = new java.util.HashSet<>();
         for (CandidateRule c : result.rules()) {
             if (c.isDelete() && c.deleteTargetIndex() != null) {

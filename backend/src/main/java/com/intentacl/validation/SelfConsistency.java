@@ -3,13 +3,20 @@ package com.intentacl.validation;
 import com.intentacl.conflict.ConflictType;
 import com.intentacl.conflict.RulePairClassifier;
 import com.intentacl.rule.AclRule;
+import com.intentacl.rule.Action;
 import com.intentacl.conflict.MatchSpace;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 /**
- * Bir çevirinin kendi ekleme kuralları birbiriyle çelişiyor mu (SRS FR-10 kapsamında anlam denetimi)?
+ * Bir çevirinin kendi ekleme kuralları birbiriyle çelişiyor ya da hiçbir şey değiştirmiyor mu (SRS FR-10
+ * kapsamında anlam denetimi)?
+ *
+ * <p><b>Etkisiz izin</b> (istem v7, somut düzeltmesi v8): bir izin kuralıyla kesişen hiçbir ret kuralı yoksa, ne aynı yanıtta
+ * ne ağda, kural hiçbir trafiği değiştirmez; ağın varsayılanı izindir. En sık görüldüğü yer yine "X, Y'ye
+ * yalnızca S ile erişsin" isteğidir: model izni yazıp "geri kalanı engelle" kuralını unutur. Ağdaki bir
+ * ret kuralını delen izin kuralı (bilinçli istisna) etkilidir ve işaretlenmez.
  *
  * <p>Aynı yanıttaki iki kural arasında <b>gölgeleme</b> (büyük öncelikli kural, farklı eylemli küçük
  * öncelikli kuralı tamamen kapsıyor) ya da <b>doğrudan çelişki</b> (aynı öncelik, kesişen alan, farklı
@@ -37,17 +44,31 @@ public final class SelfConsistency {
      *
      * @param message modele ve uzmana gösterilen açıklama
      * @param fix     somut düzeltme ("1. kuralın önceliğini 1110 yap"); verilemiyorsa boş
+     * @param kind    sorunun türü
      */
-    public record Problem(String message, String fix) {
+    public record Problem(String message, String fix, Kind kind) {
     }
 
-    /** Ekleme kuralları arasındaki gölgeleme ve doğrudan çelişkiler; sıra numaraları yanıttaki sıradır (1'den). */
+    /** Sorun türü. */
+    public enum Kind {
+        /** Öncelik sırası: gölgeleme ya da aynı öncelikte çelişki. */
+        ORDER,
+        /** Hiçbir trafiği değiştirmeyen izin kuralı. */
+        NO_EFFECT
+    }
+
+    /** Ağda kural yokken {@link #find(List, List)}; sıra numaraları yanıttaki sıradır (1'den). */
     public static List<String> problems(List<CandidateRule> rules) {
-        return find(rules).stream().map(Problem::message).toList();
+        return find(rules, List.of()).stream().map(Problem::message).toList();
     }
 
-    /** {@link #problems} ile aynı, düzeltme önerileriyle birlikte. */
-    public static List<Problem> find(List<CandidateRule> rules) {
+    /**
+     * Ekleme kuralları arasındaki gölgeleme ve doğrudan çelişkiler ile etkisiz izin kuralları.
+     *
+     * @param rules  çevirinin kuralları
+     * @param active yanıttaki silmelerden sonra ağda kalacak aktif kurallar
+     */
+    public static List<Problem> find(List<CandidateRule> rules, List<AclRule> active) {
         List<Problem> problems = new ArrayList<>();
         for (int i = 0; i < rules.size(); i++) {
             for (int j = i + 1; j < rules.size(); j++) {
@@ -66,7 +87,7 @@ public final class SelfConsistency {
                     int lowIndex = aHigh ? j : i;
                     AclRule high = rules.get(highIndex).rule();
                     problems.add(new Problem(shadowing(highIndex, high, lowIndex, rules.get(lowIndex).rule()),
-                            raise(lowIndex, high)));
+                            raise(lowIndex, high), Kind.ORDER));
                 } else if (type.get() == ConflictType.DIRECT_CONTRADICTION) {
                     MatchSpace ma = MatchSpace.of(a.rule());
                     MatchSpace mb = MatchSpace.of(b.rule());
@@ -74,26 +95,86 @@ public final class SelfConsistency {
                     String fix = ma.covers(mb) ? raise(j, a.rule()) : mb.covers(ma) ? raise(i, b.rule()) : "";
                     problems.add(new Problem((i + 1) + ". kural (" + label(a.rule()) + ") ile " + (j + 1)
                             + ". kural (" + label(b.rule()) + ") aynı öncelikte ve eylemleri farklı; hangisinin"
-                            + " uygulanacağı belirsiz.", fix));
+                            + " uygulanacağı belirsiz.", fix, Kind.ORDER));
                 }
+            }
+        }
+        for (int i = 0; i < rules.size(); i++) {
+            CandidateRule c = rules.get(i);
+            if (!c.isDelete() && c.rule().action() == Action.ALLOW && !c.rule().isDefaultPolicy()
+                    && !touchesADeny(c.rule(), rules, active)) {
+                problems.add(new Problem((i + 1) + ". kural (" + label(c.rule()) + ") hiçbir trafiği değiştirmiyor:"
+                        + " onunla kesişen bir ret kuralı ne bu yanıtta ne ağda var ve ağda varsayılan olarak her"
+                        + " trafik zaten serbest.", denyRest(i, c), Kind.NO_EFFECT));
             }
         }
         return List.copyOf(problems);
     }
 
+    /**
+     * Etkisiz izin için somut düzeltme (istem v8): eklenecek ret kuralı hazır JSON olarak verilir. v7 yalnızca
+     * "aynı kaynak ve hedef için bir ret kuralı da yaz" diyordu; qwen2.5:7b üç denemede de aynı izin kuralını
+     * döndürdü (sıra sorununda v5 → v6 geçişinde görülenin aynısı). Kural kendiliğinden eklenmez: istek
+     * sınırlama içermiyorsa engelleme erişim keser; karar modelin yeni yanıtına ve sonunda uzmana kalır.
+     */
+    private static String denyRest(int index, CandidateRule allow) {
+        int priority = allow.rule().priority();
+        int deny = Math.max(AclRule.MIN_PRIORITY, priority - 10);
+        String raise = deny < priority ? "" : " ve " + (index + 1) + ". kuralın \"oncelik\" değerini " + (deny + 10)
+                + " yap";
+        return "İstek erişimi bir hizmetle SINIRLIYORSA (\"yalnızca\", \"sadece\", \"başka hiçbir şey\", \"geri"
+                + " kalanı engellensin\" gibi), " + (index + 1) + ". kuralı aynen bırak, kurallar listesine şu ret"
+                + " kuralını EKLE" + raise + ": {\"oncelik\":" + deny + ",\"eylem\":\"ret\",\"kaynak\":\""
+                + allow.sourceName() + "\",\"hedef\":\"" + allow.destinationName() + "\",\"protokol\":\"any\","
+                + "\"hedef_port\":\"any\",\"gerekce\":\"izin verilen hizmet dışındaki erişim engellenir\"}."
+                + " İstek bir sınırlama içermiyorsa ve istenen erişim zaten açıksa durum \"belirsiz\" döndür ve"
+                + " erişimin zaten açık olduğunu söyleyip ne istendiğini sor.";
+    }
+
+    /** İzin kuralıyla kesişen bir ret kuralı var mı (yanıttaki eklemeler ya da ağda kalacak kurallar)? */
+    private static boolean touchesADeny(AclRule allow, List<CandidateRule> rules, List<AclRule> active) {
+        MatchSpace space = MatchSpace.of(allow);
+        for (CandidateRule other : rules) {
+            if (!other.isDelete() && other.rule().action() == Action.DENY
+                    && MatchSpace.of(other.rule()).intersects(space)) {
+                return true;
+            }
+        }
+        for (AclRule rule : active) {
+            if (rule.action() == Action.DENY && MatchSpace.of(rule).intersects(space)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Modele yeniden deneme isteminde gönderilecek açıklama: neden ve somut düzeltme. */
     public static String feedbackForLlm(List<Problem> problems) {
-        StringBuilder text = new StringBuilder("Önceki yanıtındaki kurallar birbiriyle çelişiyor:");
-        problems.forEach(p -> text.append("\n- ").append(p.message()));
-        List<String> fixes = problems.stream().map(Problem::fix).filter(f -> !f.isEmpty()).distinct().toList();
-        text.append("\nBÜYÜK öncelik sayısı önce değerlendirilir; istisna olan dar kuralın sayısı BÜYÜK olmalıdır.");
-        if (fixes.isEmpty()) {
-            text.append("\nKurallara farklı öncelikler verip yanıtı yeniden ver.");
-        } else {
+        List<Problem> order = problems.stream().filter(p -> p.kind() == Kind.ORDER).toList();
+        List<Problem> noEffect = problems.stream().filter(p -> p.kind() == Kind.NO_EFFECT).toList();
+        StringBuilder text = new StringBuilder();
+        if (!order.isEmpty()) {
+            text.append("Önceki yanıtındaki kurallar birbiriyle çelişiyor:");
+            order.forEach(p -> text.append("\n- ").append(p.message()));
+            List<String> fixes = order.stream().map(Problem::fix).filter(f -> !f.isEmpty()).distinct().toList();
+            text.append("\nBÜYÜK öncelik sayısı önce değerlendirilir; istisna olan dar kuralın sayısı BÜYÜK olmalıdır.");
+            if (fixes.isEmpty()) {
+                text.append("\nKurallara farklı öncelikler verip yanıtı yeniden ver.");
+            } else {
+                text.append("\nYapman gereken düzeltme:");
+                fixes.forEach(f -> text.append("\n- ").append(f));
+                text.append("\nBaşka hiçbir alanı değiştirme ve hiçbir kuralı çıkarma; kuralların hepsi gerekli."
+                        + " Önceki yanıtı bu düzeltmeyle aynen yeniden ver.");
+            }
+        }
+        if (!noEffect.isEmpty()) {
+            if (!text.isEmpty()) {
+                text.append("\n\n");
+            }
+            text.append("Önceki yanıtında etkisiz kural var:");
+            noEffect.forEach(p -> text.append("\n- ").append(p.message()));
             text.append("\nYapman gereken düzeltme:");
-            fixes.forEach(f -> text.append("\n- ").append(f));
-            text.append("\nBaşka hiçbir alanı değiştirme ve hiçbir kuralı çıkarma; kuralların hepsi gerekli."
-                    + " Önceki yanıtı bu düzeltmeyle aynen yeniden ver.");
+            noEffect.forEach(p -> text.append("\n- ").append(p.fix()));
         }
         return text.toString();
     }

@@ -35,12 +35,13 @@ public final class PromptTemplate {
     /**
      * İstem şablonunun sürümü. Şablon değişirse artırılır (SRS FR-13).
      *
-     * <p>v5 ve v6'nın sistem iletisi v4 ile aynıdır. Fark, kuralları birbirini gölgeleyen bir yanıtın
-     * yeniden istenmesidir ({@link com.intentacl.validation.SelfConsistency}): v5 yalnızca nedeni
-     * anlatıyordu, v6 somut düzeltmeyi de söyler. Modelin gördüğü istem bu durumda değiştiği için
-     * sürüm artırıldı.
+     * <p>v5–v8'in sistem iletisi v4 ile aynıdır. Fark, sorunlu bir yanıtın yeniden istenmesidir
+     * ({@link com.intentacl.validation.SelfConsistency}): v5 kuralları birbirini gölgeleyen yanıtın yalnızca
+     * nedenini anlatıyordu, v6 somut düzeltmeyi de söyler, v7 hiçbir trafiği değiştirmeyen izin kuralını da
+     * geri gönderir, v8 bu etkisiz izin için eklenecek ret kuralını hazır JSON olarak verir (v7'nin genel
+     * tarifini qwen2.5:7b yok saydı). Modelin gördüğü istem bu durumlarda değiştiği için sürüm artırıldı.
      */
-    public static final String VERSION = "v6";
+    public static final String VERSION = "v8";
 
     private static final ObjectMapper JSON = JsonMapper.builder().build();
 

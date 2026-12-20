@@ -18,11 +18,15 @@ ham kaydını içerir (SRS FR-13: sağlayıcı, model, istem sürümü, ham çı
 | `qwen2.5-7b-instruct-istem-v5` | qwen2.5:7b-instruct | v5: çelişen çeviri nedeniyle geri gönderilir | **%75,5** (151/200) | 20.12.2026 |
 | `qwen2.5-7b-instruct-istem-v6` | qwen2.5:7b-instruct | v6: nedeni ve somut düzeltmeyle | **%84,0** (168/200) | 20.12.2026 |
 | `llama3.1-8b-istem-v6` | llama3.1:8b | v6 | **%85,0** (170/200) | 20.12.2026 |
+| `qwen2.5-7b-instruct-istem-v7` | qwen2.5:7b-instruct | v7: etkisiz izin tarifle geri gönderilir | **%84,0** (168/200) | 20.12.2026 |
+| `llama3.1-8b-istem-v7` | llama3.1:8b | v7 | **%87,0** (174/200) | 20.12.2026 |
+| `qwen2.5-7b-instruct-istem-v8` | qwen2.5:7b-instruct | v8: eklenecek ret kuralı hazır JSON | **%89,0** (178/200) | 21.12.2026 |
+| `llama3.1-8b-istem-v8` | llama3.1:8b | v8 | **%86,5** (173/200) | 21.12.2026 |
 
-Kullanılan istem sürümü **v6**'dır (20.12.2026'dan önce v4, 17.12.2026'dan önce v2). v4 yalnızca bir
+Kullanılan istem sürümü **v8**'dir (21.12.2026'dan önce v6, 20.12.2026'dan önce v4, 17.12.2026'dan önce v2). v4 yalnızca bir
 istem değişikliği değildir; ara temsile silme alanı eklenmesiyle birlikte gelir (aşağıdaki "v4"
 bölümü). v5 ve v6'nın sistem iletisi v4 ile aynıdır; fark yeniden deneme geri bildirimindedir
-(aşağıdaki "v5 ve v6" bölümü).
+(aşağıdaki "v5 ve v6" bölümü). v7 ve v8 de yalnızca geri bildirimi değiştirir (aşağıdaki "v7" ve "v8" bölümleri).
 
 Koşu ortamı: RTX 3070 Laptop (8 GB VRAM), sıcaklık 0, en fazla iki yeniden deneme.
 Ortanca gecikme 2570 ms, sağlayıcı hatası 7/200 (%3,5).
@@ -275,5 +279,70 @@ tahminler değildir.
 `tek_hizmete_izin` hâlâ en zayıf kalıptır. Kalan hataların çoğu artık başka türdendir: model
 **yalnızca izin kuralını yazıyor**, "geri kalanı engelle" kuralını hiç yazmıyor (qwen 11, llama 4
 cümle). Ağın varsayılanı izin olduğu için bu kural hiçbir şeyi değiştirmez. Aynı yolla ("bu kural
-etkisiz; istek bir kısıtlama içeriyorsa onu da yaz") denetlenip geri gönderilebilir. Henüz
-yapılmadı.
+etkisiz; istek bir kısıtlama içeriyorsa onu da yaz") denetlenip geri gönderilebilir. Bu, v7'de
+yapıldı (aşağıda).
+
+## v7: etkisiz izin kuralının geri gönderilmesi (20.12.2026)
+
+v7, kesişen hiçbir ret kuralı olmayan (ne aynı yanıtta ne ağda) izin kuralını "hiçbir trafiği
+değiştirmiyor" diye modele geri gönderir. Geri bildirim, tarif olarak şunu söyler: istek erişimi bir
+hizmetle **sınırlıyorsa** aynı kaynak ve hedef için `any`/`any` bir ret kuralı da yaz, izin kuralının
+önceliği ondan büyük olsun; istek bir sınırlama içermiyorsa durum `belirsiz` döndür. Ağdaki bir ret
+kuralını delen izin (bilinçli istisna) etkilidir ve geri gönderilmez.
+
+| Kalıp | qwen v6 | qwen v7 | llama v6 | llama v7 |
+|---|---:|---:|---:|---:|
+| tek_hizmete_izin | 22/40 | 22/40 | 32/40 | **36/40** |
+| silme | 16/24 | 16/24 | 14/24 | 14/24 |
+| öteki yedi kalıp | aynı | aynı | aynı | aynı |
+| **Toplam** | **%84,0** | **%84,0** | **%85,0** | **%87,0** |
+
+- **llama** 4 cümle kazandı, hiç cümle kaybetmedi. Kazanılan 4 cümlenin hepsi tek hizmete izin kalıbında.
+  Çevrilemeyen 3 cümle (`CEVIRILEMEDI`: üç denemede de şema hatası) v6'da da yanlıştı.
+- **qwen** cümle cümle v6'nın aynısını verdi (kazanılan 0, kaybedilen 0). Denetim çalışıyor: 11 cümlede
+  geri bildirim gönderildi. Ama qwen üç denemede de aynı tek izin kuralını döndürdü. Bu, sıra
+  sorununda v5'te görülenin aynısıdır: nedeni ve tarifi anlatan geri bildirimi küçük model yok sayıyor.
+- Ortanca gecikme llama v7'de 7,5 sn ölçüldü (v6'da 4,0 sn). Bu artışın sebebi istem değil: koşu
+  sırasında aynı makinede kod derlemesi ve ikinci bir kod inceleme aracı çalışıyordu. Token artışı
+  (%6, llama; %12, qwen) istemden gelir. qwen v7'nin gecikmesi 4,2 sn'dir.
+
+Bundan çıkan ders v6'dakinin aynısıdır: küçük modele ne yapacağı **somut** olarak söylenmeli. v8 bu
+yüzden eklenecek ret kuralını hazır JSON olarak verir.
+
+## v8: eklenecek kuralın hazır verilmesi (21.12.2026)
+
+v8'de etkisiz izin için geri bildirim, eklenecek ret kuralını tam olarak yazar: "1. kuralı aynen bırak,
+kurallar listesine şu ret kuralını EKLE: {"oncelik":990,"eylem":"ret","kaynak":...,"protokol":"any",
+"hedef_port":"any",...}". Ret, izin kuralının 10 altına konur (en az 2); izin bu kadar aşağıdaysa
+izin kuralının yeni önceliği de sayıyla söylenir. Koşu son koddan derlenen jar'la, makinede başka
+ağır iş yokken yapıldı.
+
+| Kalıp | qwen v6 | qwen v7 | qwen v8 | llama v6 | llama v7 | llama v8 |
+|---|---:|---:|---:|---:|---:|---:|
+| tek_hizmete_izin | 22/40 | 22/40 | **32/40** | 32/40 | 36/40 | 35/40 |
+| silme | 16/24 | 16/24 | 16/24 | 14/24 | 14/24 | 14/24 |
+| öteki yedi kalıp | aynı | aynı | aynı | aynı | aynı | aynı |
+| **Toplam** | %84,0 | %84,0 | **%89,0** | %85,0 | %87,0 | %86,5 |
+| Yeniden istenen cümle | 32 | 45 | 45 | 42 | 50 | 50 |
+| Ortanca gecikme | 3541 ms | 4239 ms | 4559 ms | 4014 ms | 7488 ms* | 3952 ms |
+| Token | 466 835 | 523 309 | 498 409 | 443 669 | 470 841 | 473 351 |
+
+\* Makinede derleme ve kod incelemesi aynı anda çalışıyordu (v7 bölümü).
+
+- **qwen** v6'ya göre 10 cümle kazandı, hiçbirini kaybetmedi; kazanılanların hepsi tek hizmete izin
+  kalıbında. v7'nin tarifini yok sayan model, hazır kuralı kopyalıyor.
+- **llama** v7'ye göre 1 cümle kaybetti (hata payı içinde, ±3 cümle). Kaybedilen cümlede
+  (`T2-013#2`) model ilk denemede sıra hatası yaptı; düzeltmede ret kuralını çıkardı; v8'in verdiği
+  ret kuralını üçüncü denemede ekledi ama bu kez izin kuralının protokolünü de `any` yaptı ve yanıt
+  şemadan geçmedi. Yani llama hazır kuralı alıyor ama yanındaki kuralı bozabiliyor.
+- İki model artık %86,5–89,0 aralığında; fark hata payının biraz üstünde ve sürüme göre yön
+  değiştirdiği için "qwen daha iyi" denemez.
+- **Yöntem uyarısı aynen geçerlidir.** %89,0 ve %86,5 yansız tahmin değildir (yukarıda).
+
+### Kalan hatalar
+
+`tek_hizmete_izin` hâlâ en zayıf kalıp (qwen 8, llama 5 hata). qwen'de kalan hatalar çoğunlukla
+yanlış kural (öncelik ya da hizmet), llama'da üç deneme sonunda şemadan geçmeyen yanıt. `silme`
+(qwen 16/24, llama 14/24) hiçbir sürümde değişmedi; bu kalıbın hataları ağdaki kuralı bulamamaktan
+gelir ve geri bildirimle düzelmiyor.
+
