@@ -1,10 +1,14 @@
 package com.intentacl.api;
 
 import com.intentacl.adapter.ControllerException;
+import com.intentacl.audit.AuditEventType;
+import com.intentacl.audit.AuditTrail;
 import com.intentacl.auth.UserException;
 import com.intentacl.workflow.WorkflowException;
+import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -26,6 +30,17 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger LOG = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
+    private final AuditTrail audit;
+
+    ApiExceptionHandler() {
+        this(AuditTrail.discarding());
+    }
+
+    @Autowired
+    public ApiExceptionHandler(AuditTrail audit) {
+        this.audit = audit;
+    }
+
     @ExceptionHandler(WorkflowException.NotFound.class)
     ProblemDetail notFound(WorkflowException e) {
         return problem(HttpStatus.NOT_FOUND, "Bulunamadı", e.getMessage());
@@ -37,7 +52,10 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     @ExceptionHandler(WorkflowException.NotAllowed.class)
-    ProblemDetail notAllowed(WorkflowException e) {
+    ProblemDetail notAllowed(WorkflowException e, HttpServletRequest request) {
+        // Rolü yeten ama kuralın izin vermediği istek (ör. görevler ayrılığı)
+        audit.record(request.getRemoteUser(), request.getRemoteAddr(), AuditEventType.YETKISIZ_ISTEK,
+                request.getMethod() + " " + request.getRequestURI(), e.getMessage());
         return problem(HttpStatus.FORBIDDEN, "İzin yok", e.getMessage());
     }
 

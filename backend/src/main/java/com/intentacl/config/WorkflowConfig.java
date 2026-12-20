@@ -1,10 +1,14 @@
 package com.intentacl.config;
 
 import com.intentacl.adapter.ControllerAdapter;
+import com.intentacl.audit.AuditLog;
+import com.intentacl.audit.AuditTrail;
+import com.intentacl.audit.InMemoryAuditLog;
 import com.intentacl.auth.InMemoryUserRepository;
 import com.intentacl.auth.UserRepository;
 import com.intentacl.conflict.ConflictDetector;
 import com.intentacl.context.NetworkContext;
+import com.intentacl.persistence.JdbcAuditLog;
 import com.intentacl.persistence.JdbcChangeSetRepository;
 import com.intentacl.persistence.JdbcUserRepository;
 import com.intentacl.translation.TranslationService;
@@ -88,6 +92,26 @@ public class WorkflowConfig {
             case "memory" -> new InMemoryUserRepository();
             default -> throw new IllegalStateException(STORE + " ayarı \"jdbc\" ya da \"memory\" olmalı: \"" + store + "\"");
         };
+    }
+
+    /** Denetim kaydının deposu (YB-15); {@code intentacl.store} ayarına göre veritabanı ya da bellek. */
+    @Bean
+    public AuditLog auditLog(Environment environment, ObjectProvider<DataSource> dataSource) {
+        Binder binder = Binder.get(environment);
+        String store = binder.bind(STORE, String.class).orElse("jdbc").strip();
+        return switch (store) {
+            case "jdbc" -> {
+                binder.bind("spring.datasource.url", String.class).ifBound(WorkflowConfig::createSqliteDirectory);
+                yield new JdbcAuditLog(dataSource.getObject());
+            }
+            case "memory" -> new InMemoryAuditLog();
+            default -> throw new IllegalStateException(STORE + " ayarı \"jdbc\" ya da \"memory\" olmalı: \"" + store + "\"");
+        };
+    }
+
+    @Bean
+    public AuditTrail auditTrail(AuditLog auditLog) {
+        return new AuditTrail(auditLog, Clock.systemUTC());
     }
 
     /** SQLite veritabanı dosyasını oluşturur ama klasörünü oluşturmaz; ilk açılışta klasör yoksa oluşturulur. */

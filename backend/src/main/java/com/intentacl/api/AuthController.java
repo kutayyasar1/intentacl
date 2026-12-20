@@ -4,6 +4,8 @@ import com.intentacl.api.ApiRequests.LoginRequest;
 import com.intentacl.api.ApiRequests.PasswordChangeRequest;
 import com.intentacl.api.ApiViews.SessionView;
 import com.intentacl.api.ApiViews.UserView;
+import com.intentacl.audit.AuditEventType;
+import com.intentacl.audit.AuditTrail;
 import com.intentacl.auth.UserService;
 import com.intentacl.workflow.IntentWorkflowService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -16,6 +18,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
@@ -52,16 +56,18 @@ public class AuthController {
     private final SessionAuthenticationStrategy sessionStrategy;
     private final UserService users;
     private final IntentWorkflowService workflow;
+    private final AuditTrail audit;
     private final SecurityContextHolderStrategy holder = SecurityContextHolder.getContextHolderStrategy();
 
     public AuthController(AuthenticationManager authenticationManager, SecurityContextRepository contextRepository,
                           SessionAuthenticationStrategy sessionStrategy, UserService users,
-                          IntentWorkflowService workflow) {
+                          IntentWorkflowService workflow, AuditTrail audit) {
         this.authenticationManager = authenticationManager;
         this.contextRepository = contextRepository;
         this.sessionStrategy = sessionStrategy;
         this.users = users;
         this.workflow = workflow;
+        this.audit = audit;
     }
 
     @GetMapping("/session")
@@ -83,7 +89,11 @@ public class AuthController {
                     request.password() == null ? "" : request.password()));
         } catch (AuthenticationException e) {
             // Kullanıcının var olup olmadığı ya da devre dışı olduğu söylenmez
-            LOG.info("Başarısız oturum açma denemesi: \"{}\" ({})", name, e.getClass().getSimpleName());
+            LOG.info("Başarısız oturum açma denemesi: \"{}\" ({})", AuditTrail.clean(name, 100),
+                    e.getClass().getSimpleName());
+            // Yanıt nedeni söylemez; denetim kaydı (yalnızca Yönetici görür) söyler
+            audit.record(name.isEmpty() ? "?" : name, http.getRemoteAddr(), AuditEventType.OTURUM_ACILAMADI, "",
+                    reason(e));
             ProblemDetail p = ApiExceptionHandler.problem(HttpStatus.UNAUTHORIZED, "Oturum açılamadı",
                     "Kullanıcı adı ya da parola yanlış, ya da kullanıcı devre dışı.");
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(p);
@@ -98,12 +108,27 @@ public class AuthController {
         holder.setContext(context);
         contextRepository.saveContext(context, http, response);
         LOG.info("Oturum açıldı: {}", auth.getName());
+        audit.record(auth.getName(), http.getRemoteAddr(), AuditEventType.OTURUM_ACILDI, "", "");
         return ResponseEntity.ok(new SessionView(UserView.of(users.get(auth.getName())), workflow.separationOfDuties()));
     }
 
     @PostMapping("/password")
-    public UserView changePassword(@RequestBody PasswordChangeRequest request, Principal principal) {
-        return UserView.of(users.changeOwnPassword(principal.getName(), request.currentPassword(),
+    public UserView changePassword(@RequestBody PasswordChangeRequest request, Principal principal,
+                                   HttpServletRequest http) {
+        UserView view = UserView.of(users.changeOwnPassword(principal.getName(), request.currentPassword(),
                 request.newPassword()));
+        audit.record(principal.getName(), http.getRemoteAddr(), AuditEventType.PAROLA_DEGISTIRILDI,
+                "kullanıcı " + view.username(), "");
+        return view;
+    }
+
+    private static String reason(AuthenticationException e) {
+        if (e instanceof DisabledException) {
+            return "kullanıcı devre dışı";
+        }
+        if (e instanceof BadCredentialsException) {
+            return "kullanıcı adı ya da parola yanlış";
+        }
+        return e.getClass().getSimpleName();
     }
 }

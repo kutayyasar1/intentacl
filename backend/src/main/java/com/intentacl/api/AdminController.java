@@ -1,12 +1,16 @@
 package com.intentacl.api;
 
+import com.intentacl.audit.AuditEventType;
+import com.intentacl.audit.AuditTrail;
 import com.intentacl.persistence.JdbcChangeSetRepository;
 import com.intentacl.workflow.ChangeSetRepository;
 import com.intentacl.workflow.WorkflowException;
+import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.Principal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -36,17 +40,23 @@ public class AdminController {
     private final ChangeSetRepository repository;
     private final Path backupDir;
     private final Clock clock;
+    private final AuditTrail audit;
 
     @Autowired
     public AdminController(ChangeSetRepository repository,
-                           @Value("${intentacl.store.backup-dir:data/yedekler}") String backupDir) {
-        this(repository, Path.of(backupDir), Clock.systemUTC());
+                           @Value("${intentacl.store.backup-dir:data/yedekler}") String backupDir, AuditTrail audit) {
+        this(repository, Path.of(backupDir), Clock.systemUTC(), audit);
     }
 
     AdminController(ChangeSetRepository repository, Path backupDir, Clock clock) {
+        this(repository, backupDir, clock, AuditTrail.discarding());
+    }
+
+    AdminController(ChangeSetRepository repository, Path backupDir, Clock clock, AuditTrail audit) {
         this.repository = repository;
         this.backupDir = backupDir;
         this.clock = clock;
+        this.audit = audit;
     }
 
     /** Alınan yedek: dosyanın tam yolu, boyutu ve alındığı an (UTC). */
@@ -54,7 +64,7 @@ public class AdminController {
     }
 
     @PostMapping("/backup")
-    public BackupView backup() {
+    public BackupView backup(Principal admin, HttpServletRequest http) {
         if (!(repository instanceof JdbcChangeSetRepository db)) {
             throw new WorkflowException.InvalidTransition(
                     "Kümeler bellekte tutuluyor (intentacl.store=memory); yedeklenecek veritabanı yok");
@@ -64,7 +74,10 @@ public class AdminController {
             Files.createDirectories(backupDir);
             Path file = backupDir.resolve("intentacl-" + NAME.format(at) + ".db").toAbsolutePath();
             db.backupTo(file);
-            return new BackupView(file.toString(), Files.size(file), at);
+            BackupView view = new BackupView(file.toString(), Files.size(file), at);
+            audit.record(admin == null ? "?" : admin.getName(), http.getRemoteAddr(), AuditEventType.YEDEK_ALINDI,
+                    file.getFileName().toString(), view.bytes() + " bayt, " + file);
+            return view;
         } catch (IllegalArgumentException e) {
             throw new WorkflowException.InvalidInput(e.getMessage());
         } catch (IOException e) {

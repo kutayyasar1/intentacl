@@ -148,6 +148,7 @@ function renderHeader() {
   document.getElementById('tabs').hidden = !user;
   document.getElementById('who').hidden = !user;
   document.getElementById('users-tab').hidden = !has('YONETICI');
+  document.getElementById('audit-tab').hidden = !has('YONETICI');
   if (user) {
     document.getElementById('who-name').textContent = user.username;
     document.getElementById('who-roles').textContent = user.roleLabels.join(', ');
@@ -251,6 +252,7 @@ function changeSetChanged(id) {
 const routes = [
   [/^#\/niyet$/, 'niyet', showIntent],
   [/^#\/kullanicilar$/, 'kullanicilar', showUsers],
+  [/^#\/denetim$/, 'denetim', showAudit],
   [/^#\/parola$/, '', showPassword],
   [/^#\/kuyruk(?:\?durum=([A-Z_]*))?$/, 'kuyruk', (m) => showQueue(m[1] ?? 'PENDING_APPROVAL')],
   [/^#\/kume\/(\d+)$/, 'kuyruk', (m) => showChangeSet(Number(m[1]))],
@@ -723,6 +725,97 @@ async function showUsers() {
       h('p', {}, roles), h('button', { class: 'primary', type: 'submit' }, 'Oluştur')),
     h('div', { class: 'panel' }, h('h2', { style: 'margin-top:0' }, 'Yedek'),
       h('p', { class: 'muted small' }, 'Uygulama çalışırken tutarlı bir kopya sunucudaki yedek klasörüne yazılır (SRS DB-06).'), backup));
+}
+
+// ------------------------------------------------------------------ denetim kaydı (YB-15, UI-09)
+
+const AUDIT_ALERT = new Set(['OTURUM_ACILAMADI', 'YETKISIZ_ISTEK']);
+const AUDIT_WARN = new Set(['KULLANICI_DEVRE_DISI', 'ROLLER_DEGISTI', 'PAROLA_BELIRLENDI', 'KUME_REDDEDILDI']);
+let auditFilter = { type: '', actor: '' }; // "Yenile"den sonra süzgeç kaybolmasın
+
+/** Hedef bir değişiklik kümesiyse bağlantı olur ("küme #3" ya da "küme #3 → #4"). */
+function auditTarget(target) {
+  const cell = h('td', { class: 'small' });
+  let rest = target;
+  for (let m = rest.match(/#(\d+)/); m; m = rest.match(/#(\d+)/)) {
+    cell.append(rest.slice(0, m.index), h('a', { href: '#/kume/' + m[1] }, '#' + m[1]));
+    rest = rest.slice(m.index + m[0].length);
+  }
+  cell.append(rest);
+  return cell;
+}
+
+async function showAudit() {
+  if (!has('YONETICI')) return h('p', { class: 'notice' }, 'Bu ekran yalnızca Yönetici rolü içindir.');
+  const types = await api('/audit/types');
+  const typeSel = h('select', { id: 'audit-type' }, h('option', { value: '' }, 'Hepsi'),
+    ...types.map((t) => h('option', { value: t.name }, t.label)));
+  typeSel.value = auditFilter.type;
+  const actor = h('input', { type: 'text', id: 'audit-actor', placeholder: 'kullanıcı adı (tam)', autocomplete: 'off' });
+  actor.value = auditFilter.actor;
+  const tbody = h('tbody', {});
+  const more = h('button', { type: 'button', class: 'small' }, 'Daha eski kayıtlar');
+  const summary = h('p', { class: 'muted small' });
+  let next = null;
+  let shown = 0;
+  let token = 0;
+
+  const row = (e) => h('tr', {},
+    h('td', { class: 'small nowrap' }, when(e.at)),
+    h('td', {}, e.actor),
+    h('td', {}, tag(e.typeLabel, AUDIT_ALERT.has(e.type) ? 'bad' : AUDIT_WARN.has(e.type) ? 'warn' : '')),
+    auditTarget(e.target),
+    h('td', { class: 'small' }, e.detail),
+    h('td', { class: 'mono small' }, e.address));
+
+  // Sayfalama yalnızca "Süz" ile uygulanmış süzgeci kullanır: kutular değişip "Süz"e basılmadan
+  // "Daha eski kayıtlar" istenirse eski süzgeçle devam edilir, sonuçlar karışmaz.
+  async function load(append) {
+    const t = ++token;
+    const q = new URLSearchParams();
+    if (auditFilter.type) q.set('type', auditFilter.type);
+    if (auditFilter.actor.trim()) q.set('actor', auditFilter.actor.trim().toLowerCase());
+    if (append && next) q.set('before', next);
+    more.disabled = true;
+    try {
+      const page = await api('/audit?' + q.toString());
+      if (t !== token) return;
+      if (!append) {
+        tbody.replaceChildren();
+        shown = 0;
+      }
+      tbody.append(...page.events.map(row));
+      shown += page.events.length;
+      next = page.next;
+      more.hidden = next === null;
+      if (!shown) tbody.append(h('tr', {}, h('td', { colspan: 6, class: 'empty' }, 'Kayıt yok.')));
+      summary.textContent = shown + ' kayıt gösteriliyor' + (next === null ? '' : ' (daha eskileri var)')
+        + ' · ' + DATE.format(new Date()) + ' anında okundu.';
+    } catch (e) {
+      if (t === token) toast(e.message, true);
+    } finally {
+      more.disabled = false;
+    }
+  }
+  function apply(ev) {
+    ev.preventDefault();
+    auditFilter = { type: typeSel.value, actor: actor.value };
+    next = null;
+    load(false);
+  }
+  more.addEventListener('click', () => load(true));
+  await load(false);
+
+  return h('div', { class: 'panel' }, h('h1', {}, 'Denetim kaydı'),
+    h('p', { class: 'muted small' }, 'Kim, ne zaman, nereden, ne yaptı. Kayıtlar değiştirilemez ve silinemez. ',
+      'Başarısız oturum açma denemelerinde “yapan”, denenen kullanıcı adıdır; parola hiçbir zaman kaydedilmez.'),
+    h('form', { class: 'row', onsubmit: apply, style: 'align-items:flex-end; margin-bottom:8px' },
+      h('label', { class: 'field', for: 'audit-type', style: 'margin:0' }, h('span', {}, 'Olay'), typeSel),
+      h('label', { class: 'field', for: 'audit-actor', style: 'margin:0' }, h('span', {}, 'Yapan'), actor),
+      h('button', { class: 'primary', type: 'submit' }, 'Süz')),
+    summary,
+    h('table', {}, h('thead', {}, h('tr', {}, ['Zaman', 'Yapan', 'Olay', 'Hedef', 'Ayrıntı', 'Adres'].map((t) => h('th', {}, t)))), tbody),
+    h('p', {}, more));
 }
 
 function showPassword() {

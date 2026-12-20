@@ -247,6 +247,94 @@ class SecurityIntegrationTest {
     }
 
     @Test
+    void auditTrailRecordsWhoDidWhatButNeverAPassword() throws Exception {
+        Cookie csrf = mvc.perform(get("/api/auth/session")).andReturn().getResponse().getCookie("XSRF-TOKEN");
+        mvc.perform(json(post("/api/auth/login"), "{\"username\":\"Yonetici\",\"password\":\"yanlis-parola\"}")
+                .cookie(csrf).header("X-XSRF-TOKEN", csrf.getValue())).andExpect(status().isUnauthorized());
+        Login admin = login("yonetici", "ilk-parola-1");
+        createUser("ikisi", "\"TALEP_EDEN\",\"AG_UZMANI\"");
+        createUser("ayse", "\"TALEP_EDEN\"");
+        mvc.perform(json(as(put("/api/users/ayse/roles"), "yonetici", "ilk-parola-1"), "{\"roles\":[\"AG_UZMANI\"]}"))
+                .andExpect(status().isOk());
+        mvc.perform(json(as(put("/api/users/ayse/enabled"), "yonetici", "ilk-parola-1"), "{\"enabled\":false}"))
+                .andExpect(status().isOk());
+        mvc.perform(json(as(put("/api/users/ayse/enabled"), "yonetici", "ilk-parola-1"), "{\"enabled\":true}"))
+                .andExpect(status().isOk());
+        mvc.perform(json(as(put("/api/users/ayse/password"), "yonetici", "ilk-parola-1"),
+                "{\"newPassword\":\"yeni-gizli-parola\"}")).andExpect(status().isOk());
+        mvc.perform(json(as(post("/api/auth/password"), "ikisi", "gizli-parola"),
+                "{\"currentPassword\":\"gizli-parola\",\"newPassword\":\"baska-parola-1\"}")).andExpect(status().isOk());
+        mvc.perform(admin.apply(post("/api/admin/backup"))).andExpect(status().isOk());
+        llm.enqueue(ADD);
+        mvc.perform(json(as(post("/api/intents"), "ikisi", "baska-parola-1"), "{\"text\":\"Misafirler engellensin\"}"))
+                .andExpect(status().isCreated());
+        mvc.perform(as(post("/api/change-sets/1/approve"), "ikisi", "baska-parola-1")).andExpect(status().isForbidden());
+        mvc.perform(as(get("/api/audit"), "ayse", "yeni-gizli-parola")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/admin/backup").session(admin.session())).andExpect(status().isForbidden());
+        mvc.perform(admin.apply(post("/api/auth/logout"))).andExpect(status().isNoContent());
+
+        MvcResult result = mvc.perform(as(get("/api/audit"), "yonetici", "ilk-parola-1")).andExpect(status().isOk())
+                .andReturn();
+        String body = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
+        java.util.List<String> types = com.jayway.jsonpath.JsonPath.read(body, "$.events[*].type");
+        assertThat(types).containsExactly("OTURUM_KAPATILDI", "YETKISIZ_ISTEK", "YETKISIZ_ISTEK", "YETKISIZ_ISTEK",
+                "NIYET_GIRILDI", "YEDEK_ALINDI", "PAROLA_DEGISTIRILDI", "PAROLA_BELIRLENDI", "KULLANICI_ETKINLESTIRILDI",
+                "KULLANICI_DEVRE_DISI", "ROLLER_DEGISTI", "KULLANICI_OLUSTURULDU", "KULLANICI_OLUSTURULDU",
+                "OTURUM_ACILDI", "OTURUM_ACILAMADI", "ILK_YONETICI_OLUSTURULDU");
+        java.util.List<String> actors = com.jayway.jsonpath.JsonPath.read(body, "$.events[*].actor");
+        assertThat(actors).containsExactly("yonetici", "yonetici", "ayse", "ikisi", "ikisi", "yonetici", "ikisi",
+                "yonetici", "yonetici", "yonetici", "yonetici", "yonetici", "yonetici", "yonetici", "yonetici", "sistem");
+        java.util.List<String> details = com.jayway.jsonpath.JsonPath.read(body, "$.events[*].detail");
+        java.util.List<String> targets = com.jayway.jsonpath.JsonPath.read(body, "$.events[*].target");
+        assertThat(details.get(1)).isEqualTo("CSRF belirteci eksik ya da geçersiz");
+        assertThat(targets.get(1)).isEqualTo("POST /api/admin/backup");
+        assertThat(details.get(2)).isEqualTo("rolü yetmiyor");
+        assertThat(targets.get(2)).isEqualTo("GET /api/audit");
+        assertThat(details.get(3)).contains("Görevler ayrılığı");
+        assertThat(targets.get(3)).isEqualTo("POST /api/change-sets/1/approve");
+        assertThat(details.get(10)).isEqualTo("Talep Eden → Ağ Uzmanı");
+        assertThat(details.get(14)).isEqualTo("kullanıcı adı ya da parola yanlış");
+        assertThat(details.get(15)).isEqualTo("parola ayardan alındı");
+        assertThat(body).doesNotContain("parola-1", "gizli-parola", "yanlis-parola");
+
+        // Yalnızca Yönetici görür; oturumsuz istek 401
+        mvc.perform(get("/api/audit")).andExpect(status().isUnauthorized());
+        mvc.perform(as(get("/api/audit/types"), "ikisi", "baska-parola-1")).andExpect(status().isForbidden());
+        mvc.perform(as(get("/api/audit").param("type", "OTURUM_ACILAMADI"), "yonetici", "ilk-parola-1"))
+                .andExpect(jsonPath("$.events[0].actor").value("yonetici"))
+                .andExpect(jsonPath("$.events[0].typeLabel").value("Oturum açılamadı"));
+    }
+
+    @Test
+    void failedBasicLoginsAndForcedLogoutsAreAudited() throws Exception {
+        createUser("ayse", "\"TALEP_EDEN\"");
+        mvc.perform(as(get("/api/change-sets"), " Ayse ", "yanlis-parola")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/change-sets").header(HttpHeaders.AUTHORIZATION, "Basic %%%"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/change-sets")).andExpect(status().isUnauthorized()); // bilgi yok: kayda geçmez
+        Login ayse = login("ayse", "gizli-parola");
+        mvc.perform(json(as(put("/api/users/ayse/enabled"), "yonetici", "ilk-parola-1"), "{\"enabled\":false}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/change-sets").session(ayse.session())).andExpect(status().isUnauthorized());
+
+        String failed = mvc.perform(as(get("/api/audit").param("type", "OTURUM_ACILAMADI"), "yonetici", "ilk-parola-1"))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        java.util.List<String> actors = com.jayway.jsonpath.JsonPath.read(failed, "$.events[*].actor");
+        java.util.List<String> details = com.jayway.jsonpath.JsonPath.read(failed, "$.events[*].detail");
+        java.util.List<String> targets = com.jayway.jsonpath.JsonPath.read(failed, "$.events[*].target");
+        assertThat(actors).containsExactly("?", "ayse");
+        // Çözülemeyen başlık da Spring'de yanlış kimlik bilgisi sayılır
+        assertThat(details).containsOnly("HTTP Basic: kullanıcı adı ya da parola yanlış").hasSize(2);
+        assertThat(targets).containsOnly("GET /api/change-sets");
+        assertThat(failed).doesNotContain("yanlis-parola");
+
+        mvc.perform(as(get("/api/audit").param("type", "OTURUM_KAPATILDI"), "yonetici", "ilk-parola-1"))
+                .andExpect(jsonPath("$.events.length()").value(1))
+                .andExpect(jsonPath("$.events[0].actor").value("ayse"))
+                .andExpect(jsonPath("$.events[0].detail").value("kullanıcı devre dışı; oturum sunucu tarafından kapatıldı"));
+    }
+
+    @Test
     void incompleteRequestsAreRejectedWithoutChangingAnything() throws Exception {
         createUser("ayse", "\"TALEP_EDEN\"");
         Cookie csrf = mvc.perform(get("/api/auth/session")).andReturn().getResponse().getCookie("XSRF-TOKEN");

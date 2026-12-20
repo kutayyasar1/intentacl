@@ -1,5 +1,6 @@
 package com.intentacl.api;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
@@ -13,6 +14,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.intentacl.adapter.ControllerAdapter;
 import com.intentacl.adapter.ControllerException;
 import com.intentacl.adapter.ControllerRule;
+import com.intentacl.audit.AuditEvent;
+import com.intentacl.audit.AuditEventType;
+import com.intentacl.audit.AuditQuery;
+import com.intentacl.audit.AuditTrail;
+import com.intentacl.audit.InMemoryAuditLog;
 import com.intentacl.conflict.ConflictDetector;
 import com.intentacl.conflict.ProtectedFlow;
 import com.intentacl.context.NetworkContext;
@@ -20,8 +26,12 @@ import com.intentacl.llm.LlmProperties;
 import com.intentacl.llm.LlmProvider;
 import com.intentacl.rule.AclRule;
 import com.intentacl.translation.TranslationService;
+import com.intentacl.workflow.ChangeSet;
+import com.intentacl.workflow.ChangeSetRepository;
+import com.intentacl.workflow.ChangeSetStatus;
 import com.intentacl.workflow.InMemoryChangeSetRepository;
 import com.intentacl.workflow.IntentWorkflowService;
+import com.intentacl.workflow.StatusEvent;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.ArrayList;
@@ -89,6 +99,7 @@ class ChangeSetControllerTest {
 
     LlmProvider.Scripted llm = LlmProvider.scripted();
     Network network = new Network();
+    InMemoryAuditLog auditLog = new InMemoryAuditLog();
     MockMvc mvc;
 
     @BeforeEach
@@ -99,8 +110,9 @@ class ChangeSetControllerTest {
         IntentWorkflowService service = new IntentWorkflowService(new TranslationService(llm, LlmProperties.DEFAULTS),
                 network, ConflictDetector.withDefaults(), context, new InMemoryChangeSetRepository(),
                 Clock.systemUTC());
-        mvc = MockMvcBuilders.standaloneSetup(new ChangeSetController(service), new NetworkController(service))
-                .setControllerAdvice(new ApiExceptionHandler()).build();
+        AuditTrail audit = new AuditTrail(auditLog, Clock.systemUTC());
+        mvc = MockMvcBuilders.standaloneSetup(new ChangeSetController(service, audit), new NetworkController(service))
+                .setControllerAdvice(new ApiExceptionHandler(audit)).build();
     }
 
     /** Oturum açmış kullanıcı adına istek (kimlik doğrulama SecurityConfig'te, burada yalnızca ad). */
@@ -179,6 +191,21 @@ class ChangeSetControllerTest {
                 .andExpect(jsonPath("$[2].status").value("APPLIED"))
                 .andExpect(jsonPath("$[2].actor").value("uzman"));
         mvc.perform(get("/api/change-sets/42/history")).andExpect(status().isNotFound());
+
+        // Denetim kaydı: yalnızca başarılı işlemler, en yeni önce (YB-15)
+        List<AuditEvent> events = auditLog.find(new AuditQuery(null, null, null, 50));
+        assertThat(events).extracting(AuditEvent::type).containsExactly(AuditEventType.KUME_REDDEDILDI,
+                AuditEventType.NIYET_GIRILDI, AuditEventType.KUME_ONAYLANDI, AuditEventType.NIYET_GIRILDI);
+        assertThat(events.get(0)).satisfies(e -> {
+            assertThat(e.actor()).isEqualTo("uzman");
+            assertThat(e.target()).isEqualTo("küme #2");
+            assertThat(e.detail()).isEqualTo("sonuç: REJECTED");
+        });
+        assertThat(events.get(1).detail()).isEqualTo("sonuç: BLOCKED");
+        assertThat(events.get(2).detail()).isEqualTo("sonuç: APPLIED");
+        assertThat(events.get(3).actor()).isEqualTo("ayse");
+        // Serbest metin (niyet, not, gerekçe) kayda kopyalanmaz: içinde gizli bilgi olabilir; metin kümededir
+        assertThat(events).allSatisfy(e -> assertThat(e.detail()).doesNotContain("Misafirler", "tamam", "yönetim"));
     }
 
     @Test
@@ -207,6 +234,73 @@ class ChangeSetControllerTest {
                 .andExpect(jsonPath("$[0].origin.approvedBy").value("uzman"))
                 .andExpect(jsonPath("$[0].origin.intent").isNotEmpty())
                 .andExpect(jsonPath("$[0].origin.appliedAt").isNotEmpty());
+
+        List<AuditEvent> events = auditLog.find(new AuditQuery(null, null, null, 50));
+        assertThat(events).extracting(AuditEvent::type).containsExactly(AuditEventType.KUME_ONAYLANDI,
+                AuditEventType.DUZELTME_ISTENDI, AuditEventType.NIYET_GIRILDI);
+        assertThat(events.get(0).detail()).isEqualTo("sonuç: APPLIED");
+        assertThat(events.get(1).target()).isEqualTo("küme #1 → #2");
+        assertThat(events.get(1).detail()).isEqualTo("yeni küme: PENDING_APPROVAL");
+    }
+
+    @Test
+    void anApprovalWhoseResultCannotBeSavedIsStillAudited() throws Exception {
+        // Küme ağa uygulanır ama sonucu kaydedilemez: onay gerçekten verildi, denetim kaydına geçmeli
+        InMemoryChangeSetRepository inner = new InMemoryChangeSetRepository();
+        ChangeSetRepository failing = new ChangeSetRepository() {
+            @Override
+            public ChangeSet save(ChangeSet cs) {
+                if (cs.status() == ChangeSetStatus.APPLIED) {
+                    throw new IllegalStateException("disk dolu");
+                }
+                return inner.save(cs);
+            }
+
+            @Override
+            public ChangeSet saveRevision(ChangeSet replacement, java.util.function.LongFunction<ChangeSet> closeOld) {
+                return inner.saveRevision(replacement, closeOld);
+            }
+
+            @Override
+            public java.util.Optional<ChangeSet> find(long id) {
+                return inner.find(id);
+            }
+
+            @Override
+            public List<ChangeSet> findAll() {
+                return inner.findAll();
+            }
+
+            @Override
+            public List<ChangeSet> findByStatus(ChangeSetStatus status) {
+                return inner.findByStatus(status);
+            }
+
+            @Override
+            public List<StatusEvent> history(long id) {
+                return inner.history(id);
+            }
+        };
+        NetworkContext context = new NetworkContext(
+                NetworkContext.load(Path.of("../datasets/envanter.json"), null).inventory(), List.of());
+        IntentWorkflowService service = new IntentWorkflowService(new TranslationService(llm, LlmProperties.DEFAULTS),
+                network, ConflictDetector.withDefaults(), context, failing, Clock.systemUTC());
+        AuditTrail audit = new AuditTrail(auditLog, Clock.systemUTC());
+        mvc = MockMvcBuilders.standaloneSetup(new ChangeSetController(service, audit))
+                .setControllerAdvice(new ApiExceptionHandler(audit)).build();
+
+        submit(ADD).andExpect(status().isCreated());
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> postJson("/api/change-sets/1/approve", "{}"))
+                .hasRootCauseMessage("disk dolu");
+        AuditEvent approval = auditLog.find(new AuditQuery(AuditEventType.KUME_ONAYLANDI, null, null, 5)).get(0);
+        assertThat(approval.target()).isEqualTo("küme #1");
+        assertThat(approval.detail()).startsWith("sonuç bilinmiyor").contains("IllegalStateException");
+
+        // Bilinen hatalar (ör. yanlış durum) kayda geçmez: onay verilmedi
+        auditLog = new InMemoryAuditLog();
+        setUp();
+        postJson("/api/change-sets/9/approve", "{}").andExpect(status().isNotFound());
+        assertThat(auditLog.find(new AuditQuery(null, null, null, 5))).isEmpty();
     }
 
     @Test

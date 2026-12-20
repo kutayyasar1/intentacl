@@ -92,7 +92,16 @@ public class UserService {
         }
     }
 
+    /** Rol değişikliği: önceki ve sonraki hâl, aynı kilit altında okunmuş. */
+    public record RoleChange(AppUser before, AppUser after) {
+    }
+
     public AppUser setRoles(String username, Collection<Role> roles) {
+        return changeRoles(username, roles).after();
+    }
+
+    /** Rolleri atar; denetim kaydı için önceki hâli de döndürür (başka bir yöneticinin araya giremeyeceği). */
+    public RoleChange changeRoles(String username, Collection<Role> roles) {
         Set<Role> r = roles(roles);
         synchronized (lock) {
             AppUser user = require(username);
@@ -101,7 +110,7 @@ public class UserService {
             }
             AppUser saved = repository.save(user.withRoles(r, clock.instant()));
             LOG.info("Kullanıcının rolleri değişti: {} {} → {}", user.username(), user.roles(), r);
-            return saved;
+            return new RoleChange(user, saved);
         }
     }
 

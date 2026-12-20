@@ -152,7 +152,7 @@ class JdbcChangeSetRepositoryTest {
         // SRS DB-04
         JdbcClient jdbc = JdbcClient.create(db);
         assertThat(jdbc.sql("SELECT \"version\" FROM \"flyway_schema_history\" WHERE \"success\" AND \"version\" IS NOT NULL")
-                .query(String.class).list()).containsExactly("1", "2");
+                .query(String.class).list()).containsExactly("1", "2", "3");
     }
 
     @Test

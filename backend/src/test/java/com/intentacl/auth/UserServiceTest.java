@@ -84,6 +84,9 @@ class UserServiceTest {
         assertThatThrownBy(() -> users.setRoles("yonetici", List.of(Role.AG_UZMANI)))
                 .isInstanceOf(UserException.Conflict.class);
 
+        UserService.RoleChange change = users.changeRoles("uzman", List.of(Role.AG_UZMANI, Role.YONETICI));
+        assertThat(change.before().roles()).doesNotContain(Role.YONETICI);
+        assertThat(change.after().roles()).contains(Role.YONETICI);
         AppUser both = users.setRoles("uzman", List.of(Role.AG_UZMANI, Role.YONETICI, Role.AG_UZMANI));
         assertThat(both.roles()).containsExactlyInAnyOrder(Role.AG_UZMANI, Role.YONETICI);
         assertThat(users.setEnabled("yonetici", false).enabled()).isFalse();

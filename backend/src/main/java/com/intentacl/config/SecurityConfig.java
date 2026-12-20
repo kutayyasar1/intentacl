@@ -1,5 +1,7 @@
 package com.intentacl.config;
 
+import com.intentacl.audit.AuditEventType;
+import com.intentacl.audit.AuditTrail;
 import com.intentacl.auth.AppUser;
 import com.intentacl.auth.Role;
 import com.intentacl.auth.UserRepository;
@@ -28,13 +30,18 @@ import org.springframework.core.env.Environment;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
@@ -76,7 +83,7 @@ import tools.jackson.databind.json.JsonMapper;
  * GET  /api/auth/session, POST /api/auth/login         herkes
  * POST /api/intents                                    Talep Eden
  * POST /api/change-sets/{id}/approve|reject|revise     Ağ Uzmanı (SRS NFR-SEC-02)
- * /api/users/**, /api/admin/**                         Yönetici
+ * /api/users/**, /api/admin/**, /api/audit           Yönetici
  * diğer /api/**                                        oturum açmış herkes
  * arayüz dosyaları                                     herkes (giriş ekranı oradadır)
  * </pre>
@@ -105,9 +112,13 @@ public class SecurityConfig {
 
     @Bean
     public UserService userService(UserRepository userRepository, PasswordEncoder passwordEncoder,
-                                   Environment environment) {
+                                   Environment environment, AuditTrail audit) {
         UserService service = new UserService(userRepository, passwordEncoder, Clock.systemUTC());
-        service.createInitialAdmin(Binder.get(environment).bind(INITIAL_ADMIN_PASSWORD, String.class).orElse(""));
+        String password = Binder.get(environment).bind(INITIAL_ADMIN_PASSWORD, String.class).orElse("");
+        if (service.createInitialAdmin(password)) {
+            audit.record(AuditTrail.SYSTEM, "", AuditEventType.ILK_YONETICI_OLUSTURULDU, "kullanıcı yonetici",
+                    password.isBlank() ? "parola rastgele üretildi ve günlüğe yazıldı" : "parola ayardan alındı");
+        }
         return service;
     }
 
@@ -149,13 +160,23 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, CookieCsrfTokenRepository csrfTokenRepository,
                                                    SecurityContextRepository securityContextRepository,
-                                                   UserRepository userRepository) {
+                                                   UserRepository userRepository, AuditTrail audit) {
         CsrfTokenRequestAttributeHandler csrfHandler = new CsrfTokenRequestAttributeHandler();
         // Belirteç her istekte yüklenir; çerez ilk sayfa açılışında yazılır
         csrfHandler.setCsrfRequestAttributeName(null);
-        AuthenticationEntryPoint unauthenticated = (request, response, e) -> problem(response,
-                HttpStatus.UNAUTHORIZED, "Oturum açılmamış", "Bu işlem için oturum açın.");
+        AuthenticationEntryPoint unauthenticated = (request, response, e) -> {
+            // Kimlik bilgisi gönderilip reddedildiyse (curl -u ile yanlış parola) kayda geçer; hiç bilgi
+            // gönderilmediyse (InsufficientAuthenticationException) geçmez
+            if (!(e instanceof InsufficientAuthenticationException)) {
+                audit.record(basicUser(request), request.getRemoteAddr(), AuditEventType.OTURUM_ACILAMADI,
+                        request.getMethod() + " " + request.getRequestURI(), "HTTP Basic: " + failure(e));
+            }
+            problem(response, HttpStatus.UNAUTHORIZED, "Oturum açılmamış", "Bu işlem için oturum açın.");
+        };
         AccessDeniedHandler denied = (request, response, e) -> {
+            audit.record(currentUser(), request.getRemoteAddr(),
+                    AuditEventType.YETKISIZ_ISTEK, request.getMethod() + " " + request.getRequestURI(),
+                    e instanceof CsrfException ? "CSRF belirteci eksik ya da geçersiz" : "rolü yetmiyor");
             if (e instanceof CsrfException) {
                 problem(response, HttpStatus.FORBIDDEN, "Güvenlik belirteci geçersiz",
                         "CSRF belirteci eksik ya da geçersiz; sayfayı yenileyip yeniden deneyin.");
@@ -169,22 +190,66 @@ public class SecurityConfig {
                 .httpBasic(b -> b.authenticationEntryPoint(unauthenticated))
                 .formLogin(AbstractHttpConfigurer::disable)
                 .logout(l -> l.logoutUrl("/api/auth/logout")
+                        .addLogoutHandler((request, response, auth) -> {
+                            if (auth != null) {
+                                audit.record(auth.getName(), request.getRemoteAddr(), AuditEventType.OTURUM_KAPATILDI,
+                                        "", "");
+                            }
+                        })
                         .logoutSuccessHandler((request, response, auth) -> response.setStatus(204)))
                 .exceptionHandling(e -> e.authenticationEntryPoint(unauthenticated).accessDeniedHandler(denied))
                 .headers(h -> h.contentSecurityPolicy(csp -> csp.policyDirectives(
                         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
                                 + "img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")))
-                .addFilterAfter(new CurrentUserFilter(userRepository), SecurityContextHolderFilter.class)
+                .addFilterAfter(new CurrentUserFilter(userRepository, audit), SecurityContextHolderFilter.class)
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.GET, "/api/auth/session").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/intents").hasRole(Role.TALEP_EDEN.name())
                         .requestMatchers(HttpMethod.POST, "/api/change-sets/*/approve", "/api/change-sets/*/reject",
                                 "/api/change-sets/*/revise").hasRole(Role.AG_UZMANI.name())
-                        .requestMatchers("/api/users/**", "/api/admin/**").hasRole(Role.YONETICI.name())
+                        .requestMatchers("/api/users/**", "/api/admin/**", "/api/audit/**", "/api/audit")
+                        .hasRole(Role.YONETICI.name())
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll());
         return http.build();
+    }
+
+    /**
+     * İsteği yapan kullanıcı. CSRF denetimi, istek kullanıcı bilgisiyle sarılmadan önce yapıldığı için
+     * ad güvenlik bağlamından okunur; oturum açmamış istekte "?".
+     */
+    static String currentUser() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth == null || auth instanceof AnonymousAuthenticationToken || !auth.isAuthenticated() ? "?"
+                : auth.getName();
+    }
+
+    /** Basic başlığındaki kullanıcı adı (parola hiçbir zaman okunmaz); çözülemezse "?". */
+    static String basicUser(HttpServletRequest request) {
+        String header = request.getHeader(HttpHeaders.AUTHORIZATION);
+        if (header == null || !header.regionMatches(true, 0, "Basic ", 0, 6)) {
+            return "?";
+        }
+        try {
+            String decoded = new String(java.util.Base64.getDecoder().decode(header.substring(6).strip()),
+                    StandardCharsets.UTF_8);
+            int colon = decoded.indexOf(':');
+            String name = normalize(colon < 0 ? "" : decoded.substring(0, colon));
+            return name.isEmpty() ? "?" : name;
+        } catch (IllegalArgumentException e) {
+            return "?";
+        }
+    }
+
+    static String failure(AuthenticationException e) {
+        if (e instanceof DisabledException) {
+            return "kullanıcı devre dışı";
+        }
+        if (e instanceof BadCredentialsException) {
+            return "kullanıcı adı ya da parola yanlış";
+        }
+        return e.getClass().getSimpleName();
     }
 
     static String normalize(String username) {
@@ -216,11 +281,13 @@ public class SecurityConfig {
     static final class CurrentUserFilter extends OncePerRequestFilter {
 
         private final UserRepository users;
+        private final AuditTrail audit;
         private final SecurityContextHolderStrategy holder = SecurityContextHolder.getContextHolderStrategy();
         private final HttpSessionSecurityContextRepository sessions = new HttpSessionSecurityContextRepository();
 
-        CurrentUserFilter(UserRepository users) {
+        CurrentUserFilter(UserRepository users, AuditTrail audit) {
             this.users = users;
+            this.audit = audit;
         }
 
         @Override
@@ -235,6 +302,8 @@ public class SecurityConfig {
                     HttpSession session = request.getSession(false);
                     if (session != null) {
                         session.invalidate();
+                        audit.record(auth.getName(), request.getRemoteAddr(), AuditEventType.OTURUM_KAPATILDI, "",
+                                "kullanıcı devre dışı; oturum sunucu tarafından kapatıldı");
                     }
                 } else if (!names(auth.getAuthorities()).equals(names(authorities(user.get())))) {
                     SecurityContext context = holder.createEmptyContext();

@@ -1,17 +1,22 @@
 package com.intentacl.api;
 
+import com.intentacl.adapter.ControllerException;
 import com.intentacl.api.ApiRequests.DecisionRequest;
 import com.intentacl.api.ApiRequests.IntentRequest;
 import com.intentacl.api.ApiViews.ChangeSetView;
 import com.intentacl.api.ApiViews.StatusEventView;
+import com.intentacl.audit.AuditEventType;
+import com.intentacl.audit.AuditTrail;
 import com.intentacl.workflow.ChangeSetStatus;
 import com.intentacl.workflow.IntentWorkflowService;
 import com.intentacl.workflow.WorkflowException;
+import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.security.Principal;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -41,14 +46,24 @@ import org.springframework.web.bind.annotation.RestController;
 public class ChangeSetController {
 
     private final IntentWorkflowService workflow;
+    private final AuditTrail audit;
 
-    public ChangeSetController(IntentWorkflowService workflow) {
+    ChangeSetController(IntentWorkflowService workflow) {
+        this(workflow, AuditTrail.discarding());
+    }
+
+    @Autowired
+    public ChangeSetController(IntentWorkflowService workflow, AuditTrail audit) {
         this.workflow = workflow;
+        this.audit = audit;
     }
 
     @PostMapping("/intents")
-    public ResponseEntity<ChangeSetView> submit(@RequestBody IntentRequest request, Principal user) {
+    public ResponseEntity<ChangeSetView> submit(@RequestBody IntentRequest request, Principal user,
+                                                HttpServletRequest http) {
         ChangeSetView view = ChangeSetView.of(workflow.submit(request.text(), user.getName()));
+        audit.record(user.getName(), http.getRemoteAddr(), AuditEventType.NIYET_GIRILDI, "küme #" + view.id(),
+                "sonuç: " + view.status());
         return ResponseEntity.created(URI.create("/api/change-sets/" + view.id())).body(view);
     }
 
@@ -69,19 +84,40 @@ public class ChangeSetController {
 
     @PostMapping("/change-sets/{id}/approve")
     public ChangeSetView approve(@PathVariable long id, @RequestBody(required = false) DecisionRequest request,
-                                 Principal user) {
-        return ChangeSetView.of(workflow.approve(id, user.getName(), request == null ? null : request.note()));
+                                 Principal user, HttpServletRequest http) {
+        String note = request == null ? null : request.note();
+        ChangeSetView view;
+        try {
+            view = ChangeSetView.of(workflow.approve(id, user.getName(), note));
+        } catch (WorkflowException | ControllerException e) {
+            throw e; // onay yapılmadı, ağa hiçbir şey yazılmadı
+        } catch (RuntimeException e) {
+            // Ör. küme ağa uygulandı ama sonucu kaydedilemedi: onay gerçekten verildi, kayda geçmeli
+            audit.record(user.getName(), http.getRemoteAddr(), AuditEventType.KUME_ONAYLANDI, "küme #" + id,
+                    "sonuç bilinmiyor: onay sırasında beklenmeyen hata (" + e.getClass().getSimpleName()
+                            + "); küme ağa uygulanmış olabilir");
+            throw e;
+        }
+        audit.record(user.getName(), http.getRemoteAddr(), AuditEventType.KUME_ONAYLANDI, "küme #" + id,
+                "sonuç: " + view.status());
+        return view;
     }
 
     @PostMapping("/change-sets/{id}/reject")
-    public ChangeSetView reject(@PathVariable long id, @RequestBody DecisionRequest request, Principal user) {
-        return ChangeSetView.of(workflow.reject(id, user.getName(), request.note()));
+    public ChangeSetView reject(@PathVariable long id, @RequestBody DecisionRequest request, Principal user,
+                                HttpServletRequest http) {
+        ChangeSetView view = ChangeSetView.of(workflow.reject(id, user.getName(), request.note()));
+        audit.record(user.getName(), http.getRemoteAddr(), AuditEventType.KUME_REDDEDILDI, "küme #" + id,
+                "sonuç: " + view.status());
+        return view;
     }
 
     @PostMapping("/change-sets/{id}/revise")
     public ResponseEntity<ChangeSetView> revise(@PathVariable long id, @RequestBody DecisionRequest request,
-                                                Principal user) {
+                                                Principal user, HttpServletRequest http) {
         ChangeSetView view = ChangeSetView.of(workflow.revise(id, user.getName(), request.note()));
+        audit.record(user.getName(), http.getRemoteAddr(), AuditEventType.DUZELTME_ISTENDI,
+                "küme #" + id + " → #" + view.id(), "yeni küme: " + view.status());
         return ResponseEntity.created(URI.create("/api/change-sets/" + view.id())).body(view);
     }
 
