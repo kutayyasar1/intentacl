@@ -14,7 +14,7 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 
 | Ölçüt | Değer |
 |---|---|
-| Toplam otomatik test | **706** |
+| Toplam otomatik test | **736** |
 | Kalan (başarısız) | **0** |
 | Atlanan | 6 (sanal makine ya da gerçek LLM gerektirdiği için atlanan sınamalar) |
 | Dosya tabanlı test vakası | **267** (233 çakışma + 34 bağdaştırıcı) |
@@ -24,10 +24,10 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 | Kapsam eşiği | %80 satır ve dal, `verify` aşamasında **zorunlu** (SRS NFR-MNT-05) |
 
 **Sayım notu:** Dosya tabanlı 267 vaka ve 3 entegrasyon sınaması, JUnit dinamik testleri olarak
-706 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Çeviri test kümesinin 200 cümlesi
-706'nın **dışındadır**: yürütmesi gerçek bir LLM gerektirdiği için varsayılan derlemede atlanır
+736 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Çeviri test kümesinin 200 cümlesi
+736'nın **dışındadır**: yürütmesi gerçek bir LLM gerektirdiği için varsayılan derlemede atlanır
 (bkz. 5. madde). Otomatik sayımın dışında kalan diğer şey elle yürütülen 20 ağ denetimidir —
-LLM gerektirmeyen ayrı denetim toplamı **726**'dır.
+LLM gerektirmeyen ayrı denetim toplamı **756**'dır.
 
 ## 2. Birim bazında test sayısı ve kapsam
 
@@ -35,24 +35,47 @@ LLM gerektirmeyen ayrı denetim toplamı **726**'dır.
 |---|---:|---:|---:|
 | YB-09 Çakışma Denetleyicisi | 281 | %98,1 | %94,3 |
 | YB-12 Denetleyici Bağdaştırıcıları | 80 (3 atlanan) | %95,8 | %87,4 |
-| YB-07 Çeviri Hizmeti | 33 | %100 | %96,1 |
-| YB-06 LLM Sağlayıcı Katmanı | 29 | %97,7 | %89,4 |
-| Çeviri test kümesi ve puanlayıcı (test aracı) | 27 (1 atlanan) | — | — |
+| YB-07 Çeviri Hizmeti | 33 | %100 | %95,1 |
+| YB-06 LLM Sağlayıcı Katmanı (model ayarları dahil, UI-10) | 38 (29 + 3 model listesi + 6 ayar hizmeti) | %97,7 | %92,3 |
+| YB-16 Deney ve Değerlendirme (test kümesi okuyucu, puanlayıcı, rapor, arayüzden deney) | 40 (26 küme ve puanlayıcı + 4 bozuk küme + 9 deney hizmeti + 1 atlanan gerçek LLM deneyi) | %97,1 | %91,0 |
 | YB-08 Şema ve Anlam Doğrulayıcı (küme içi gereksiz kural denetimi dahil) | 45 | %98,3 | %87,8 |
 | Kural modeli (YB-09/YB-12 altyapısı) | 12 | %96,1 | %88,2 |
 | YB-04 Niyet ve İş Akışı Yöneticisi (düzeltme iste, görevler ayrılığı, kuralların kaynağı, etki özeti ve envanter değişikliğinin ağ denetimi dahil) | 53 (44 + 6 etki özeti + 3 envanter denetimi) | %99,3 | %95,7 |
-| YB-17 Kalıcılık | 62 (13 küme deposu + 3 kullanıcı deposu + 4 denetim kaydı deposu + 2 envanter sürümü deposu + 1 çökme + 39 iş akışı senaryosu veritabanıyla) | %97,4 | %87,5 |
-| YB-02 REST API | 19 (8 küme/ağ + 2 yedek + 6 denetim kaydı + 3 envanter) | %98,0 | %90,4 |
-| YB-03 Kimlik Doğrulama ve Yetkilendirme | 16 (6 kullanıcı hizmeti + 10 uçtan uca güvenlik) | %100 | %95,5 |
+| YB-17 Kalıcılık | 63 (13 küme deposu + 3 kullanıcı deposu + 4 denetim kaydı deposu + 2 envanter sürümü deposu + 1 model ayarı deposu + 1 çökme + 39 iş akışı senaryosu veritabanıyla) | %97,6 | %88,1 |
+| YB-02 REST API | 25 (8 küme/ağ + 2 yedek + 6 denetim kaydı + 3 envanter + 4 ayarlar + 2 deney) | %98,5 | %87,5 |
+| YB-03 Kimlik Doğrulama ve Yetkilendirme | 17 (6 kullanıcı hizmeti + 11 uçtan uca güvenlik) | %100 | %95,5 |
 | YB-15 Denetim Kaydı | 7 (deposu YB-17'de, ucu YB-02'de, uçtan uca kaydı YB-03'te sayıldı) | %100 | %100 |
-| YB-18 Yapılandırma (güvenlik yapılandırması dahil) | 19 | %97,4 | %84,5 |
+| YB-18 Yapılandırma (güvenlik yapılandırması dahil) | 19 | %97,6 | %85,1 |
 | YB-05 Bağlam ve Envanter (envanter düzenleme dahil) | 18 (7 + 11 envanter hizmeti) | %98,5 | %92,7 |
 | Deneme araçları (test aracı) | 3 (2 atlanan) | — | — |
 | Uygulama giriş noktası ve arayüzün sunulması (YB-01) | 2 | %33,3 | — |
 
 Kapsam kapısı `rule`, `conflict`, `validation`, `adapter`, `llm`, `translation`, `context`, `workflow`,
-`api`, `persistence`, `auth` ve `audit` paketlerinde uygulanır; eşiğin altına düşerse derleme başarısız olur. Kanıt: `core/target/site/jacoco/index.html`,
+`api`, `persistence`, `auth`, `audit` ve `experiment` paketlerinde uygulanır; eşiğin altına düşerse derleme başarısız olur. Kanıt: `core/target/site/jacoco/index.html`,
 `backend/target/site/jacoco/index.html`.
+
+**UI-10 (model ayarları) üzerine not.** 20.12.2026'da eklendi. Sınananlar: dosyadaki ayarla başlama,
+her kaydın yeni sürüm olması ve çeviri hizmetine hemen uygulanması (sonraki çeviri yeni modeli kullanır),
+yeniden açılışta son sürümün uygulanması, geçersiz model adı, sıcaklık (aralık dışı ve NaN), yeniden
+deneme ve zaman aşımının reddi, değişiklik yokken ret, eski sürüme dayanan kaydın 409 ile reddi, aynı
+veritabanını kullanan başka bir uygulamanın kaydettiği sürümün önce uygulanması, başka bir sağlayıcı
+için yapılmış kaydın uygulanmaması, kurulamayan sağlayıcıda (ör. API anahtarı yok) hiçbir şeyin
+kaydedilmemesi, denetim kaydına “önce → sonra” özetinin kilit içinde hesaplanıp yazılması, adreslerde
+kullanıcı adı/parola ve sorgu dizgesinin gizlenmesi, model listesinin Ollama (`/api/tags`) ve OpenAI
+uyumlu (`/v1/models`, anahtarla) biçimlerinden okunması ve hata durumları (502). Ayarları herkes görür,
+yalnızca Yönetici değiştirir (`SecurityIntegrationTest`).
+
+**YB-16 üzerine not.** Test kümesi okuyucusu, puanlayıcı ve rapor 20.12.2026'da test kodundan uygulamaya
+taşındı; aynı kod hem `TranslationExperimentTest` hem Deneyler ekranı tarafından kullanılır. Sınananlar
+(gerçek test kümesi, sahte model): bütün cümlelerin puanlanıp rapor klasörüne Markdown, JSON ve CSV
+yazılması, aynı anda tek deney, durdurmanın o anki cümleden sonra etkili olması ve ikinci durdurma
+isteğinin yeni bir istek sayılmaması, sağlayıcı hatalarının sayılıp deneyi düşürmemesi, beklenmeyen bir
+hatanın deneyi “Hata” durumunda bitirmesi, rapor yazılamazsa bunun bildirilmesi ve sonuçların bellekte
+kalması, uygulama kapanırken çalışan deneyin durdurulup raporunun yazılması (süre dolarsa iş
+parçacığının kesilmesi), eski deneylerin listeden düşmesi (son 20), küçük örneklemde bütün kalıpların
+temsil edilmesi, CSV hücrelerinde formül önleme ve tırnaklama, test kümesi okunamazsa dosya yolu
+göstermeyen 503 iletisi, bozuk küme dosyalarının (24 ayrı biçim hatası) anlaşılır iletiyle reddi.
+Deney uçlarına yalnızca Yönetici erişir.
 
 **YB-05 üzerine not.** 20.12.2026'da envanter düzenleme eklendi ve test sayısı 7'den 18'e çıktı.
 Sınananlar: dosyadan başlama ve her kaydın yeni sürüm olması, yeniden açılışta son sürümün okunması,
@@ -323,6 +346,20 @@ yürütülmüş kabul denemeleridir.
 | 23 | “Misafir ağının yazıcıya erişim engelini kaldır” girilip onaylandı | Silme işlemi doğru kurala bağlandı; etki özeti “Engel kaldırılır: … Bu trafiğe artık altındaki kurallar (yoksa varsayılan izin) uygulanır.”; Ryu'da kural kalmadı |
 | 24 | Envanterden korunan akışın kullandığı `mail_server` silinip kaydedilmeye çalışıldı | Reddedildi, envanter değişmedi; ileti ilk sürümde dosya yolu ve “Geçersiz IPv4 adresi” diyordu (bkz. 9. madde, 31. hata) |
 
+### 7.6 Ayarlar ve deney ekranı (20.12.2026)
+
+Yerel Ollama (`qwen2.5:7b-instruct`) ile, arka uç ayrı bir veritabanıyla 8083'te çalışırken. Elle
+yürütülmüş kabul denemeleridir; toplama katılmamıştır.
+
+| # | Adım | Gözlenen |
+|---|---|---|
+| 1 | Yönetici Ayarlar ekranını açtı, “Sağlayıcıdaki modelleri getir”e bastı | Ollama'daki model listelendi; kaynak “application.properties dosyasından” |
+| 2 | Zaman aşımı 60'tan 90 saniyeye çıkarılıp kaydedildi | Sürüm #1; denetim kaydında “Ayarlar değişti: zaman aşımı: 60 sn → 90 sn”. İlk sürümde sayı kutuları sitenin stilini almıyordu (bkz. 9. madde, 33. hata) |
+| 3 | Deneyler ekranında 3 vakalık (6 cümle) deney başlatıldı | Sayfa kendini yeniledi; 16 saniyede bitti, **%66,7** (4/6): `hizmet_engelleme` ve `tam_engelleme` 2/2, `tek_hizmete_izin` 0/2 (izin ve ret kurallarının sırası yanlış). Rapor `data/deneyler/` altında üç dosya |
+| 4 | CSV indirildi | `text/csv`, dosya adı `ceviri-deneyi-1-qwen2.5_7b-instruct.csv`, UTF-8 BOM, noktalı virgüllü başlık ve 6 satır |
+| 5 | 20 vakalık deney başlatılıp 3 saniye sonra iki kez durdurma istendi | “Durduruldu”, 3/40 cümle işlenmiş, rapor yazılmış; denetim kaydında tek “Deney durduruldu” |
+| 6 | Uygulama aynı veritabanıyla yeniden başlatıldı | Günlükte “Model ayarları veritabanından okundu: sürüm #1”; raporlar klasörde duruyor |
+
 7.2 ile 7.3 karşılaştırmalıdır: aynı komutlar, tek değişken kuralın ağda olup olmaması. 7.4'te
 altı hatalı senaryonun hiçbirinde denetleyiciye kural yazılmamıştır.
 
@@ -367,13 +404,15 @@ Bu ölçümler dışındaki her şey sanal makine olmadan yeniden üretilebilir.
 | 29 | Etki özetinde portu belli ama adı `any` olan hizmet “ANY (udp/53)” görünüyordu | Etki özeti | Düzeltildi; ilk sınama koşusu yakaladı |
 | 30 | Envanterde bir adresi değiştirmek, ağda zaten duran bir ret kuralının korunan bir akışı kesmesine yol açabiliyordu; envanter değişikliği ve onay ayrı kilitlerdeydi (onay sürerken korunan akış değişebilirdi); aynı veritabanını kullanan iki uygulama birbirinin envanter sürümünün üzerine yazabiliyordu; açıklama alanının sınırı yalnızca arayüzdeydi (modele giden bağlama çok satırlı metin girebiliyordu) | YB-05 | Düzeltildi: kaydetmeden önce ağ okunup korunan akışlar ret kurallarıyla denetlenir, değişiklik onaylarla aynı kilit altında yapılır, sürüm denetimi ve ekleme tek SQL cümlesidir, sunucu tek satır ve 200 karakter sınırı koyar; sınamaları eklendi |
 | 31 | Korunan akışın kullandığı ad silinince hata iletisi sunucudaki dosya yolunu ve “Geçersiz IPv4 adresi” yazıyordu | YB-05 | Düzeltildi: ileti akışın adını ve eksik adı söyler, dosya yolu dışarı verilmez |
+| 32 | Model ayarları ve deneyler ilk sürümde: ayar kaydı başka bir sağlayıcı için yapılmış olsa da uygulanıyordu (Ollama modeli OpenAI'a gidebilirdi); aynı veritabanını kullanan başka bir uygulama yeni sürüm kaydedince bu uygulama eski ayarla kalıp her kayıtta 409 veriyordu; denetim özeti kilit dışında hesaplanıyordu; deney raporu yazılamazsa yalnızca günlüğe düşüyordu; kapanışta çalışan deneyin sonuçları kaybolabiliyordu; deney bitti görünürken sonuçlar eksik okunabiliyordu; durdurma isteği her seferinde yeniden kayda geçiyordu; küçük örneklem (ör. 60 vaka) silme ve belirsiz niyet kalıplarını hiç almıyordu; test kümesi hatası dosya yolunu gösteriyordu; adreslerdeki parola gösterilebilirdi; deney sayfasından başka sayfaya geçince eski yenileme zamanlayıcısı yeni sayfayı yenileyebiliyordu; 0,25 gibi bir sıcaklık formu kilitliyordu | UI-10, YB-16, YB-01 | Düzeltildi; her biri için sınama eklendi (arayüzdekiler tarayıcıda denendi) |
+| 33 | Ayarlar ve deney ekranındaki sayı kutuları sitenin stilini almıyor, dar ve kırık görünüyordu | YB-01 | Düzeltildi: `input[type=number]` diğer kutularla aynı stilde |
 
 1–3 bağdaştırıcı yazılırken ve gerçek Ryu'ya karşı ilk koşuda bulundu; 4–5 çakışma denetleyicisinin
 veri kümesi genişletilirken bulundu; 7–11 iş akışı yöneticisinin bağımsız kod incelemesinde (17.12.2026)
 bulundu; 12, 13 ve 16 kalıcılık birimi gerçek ortamda zorla kapatılarak denenirken, 14, 15, 18
 ve 19 bağımsız kod incelemesinde, 17 arayüz tarayıcıda denenirken bulundu; 20–22 roller eklenirken
-sınamalarda ve tarayıcıda, 23–24 bağımsız kod incelemesinde, 25 ekibin elle yaptığı denemede, 26–28 ve 30
-bağımsız kod incelemesinde, 29 sınamada, 31 tarayıcıda bulundu. Hepsinin ardından ilgili test vakaları eklendi.
+sınamalarda ve tarayıcıda, 23–24 bağımsız kod incelemesinde, 25 ekibin elle yaptığı denemede, 26–28, 30 ve 32
+bağımsız kod incelemesinde, 29 sınamada, 31 ve 33 tarayıcıda bulundu. Hepsinin ardından ilgili test vakaları eklendi.
 
 **6. hata üzerine not.** LLM katmanının ayarları yazılırken aynı bağlama deseni kullanıldı ve
 çalışmadığı görüldü. Sebep: `Bindable.ofInstance(record)` ile bağlama yapıldığında Spring,
@@ -389,12 +428,12 @@ Bunlar STD'de **açıkça** kapsam dışı bildirilmelidir; gizlenmesi belgenin 
 
 | Konu | Sebep |
 |---|---|
-| YB-16 (model karşılaştırma) | Deney yürütüldü ama **tek modelle** (`qwen2.5:7b-instruct`). Birden çok modelin karşılaştırılması yapılmadı; koşucu bunu destekliyor (`-Dintentacl.deney.model`) |
+| YB-16 (model karşılaştırma) | Deney yürütüldü ama **tek modelle** (`qwen2.5:7b-instruct`). Birden çok modelin karşılaştırılması yapılmadı: makinede ikinci bir model kurulu değil. Deneyler ekranı ve komut satırı koşucusu (`-Dintentacl.deney.model`) bunu destekliyor; ikinci model kurulunca aynı ekrandan yürütülür |
 | Yansız doğruluk tahmini | Ayrı sınama kümesi tutulmadı; istem, üzerinde ölçüldüğü kümeye bakılarak yazıldı (bkz. 5. madde) |
 | FR-13 (maliyet kaydı) | Alan ve hesap vardır; yerel modelde birim fiyat 0 olduğu için gerçek bir maliyet sayısı ölçülmedi |
 | SW-02 (ikinci denetleyici bağdaştırıcısı) | Arayüz (SW-01) tanımlı ve Ryu ile gerçekleştirildi; ONOS gerçekleştirmesi yapılmadı |
-| YB-10, 11, 13, 14, 16 | Gerçekleştirilmedi; test tasarımı yapılabilir, yürütme yapılamaz. (17.12.2026: YB-02, YB-04 ve YB-17; 18.12.2026: YB-03; 20.12.2026: YB-15 gerçekleştirildi. YB-10'un onay/ret ve YB-11'in uygulama sırası şimdilik YB-04 içinde) |
-| YB-01'in kalan ekranları | Ayarlar (UI-10) ve deney (UI-11) yok. Arayüzün otomatik tarayıcı sınaması yok; elle denendi (7.5) |
+| YB-10, 11, 13, 14 | Gerçekleştirilmedi; test tasarımı yapılabilir, yürütme yapılamaz. (17.12.2026: YB-02, YB-04 ve YB-17; 18.12.2026: YB-03; 20.12.2026: YB-15 ve YB-16 gerçekleştirildi. YB-10'un onay/ret ve YB-11'in uygulama sırası şimdilik YB-04 içinde) |
+| YB-01 otomatik tarayıcı sınaması | Bütün ekranlar (UI-10 ve UI-11 dahil) gerçekleştirildi. Arayüzün otomatik tarayıcı sınaması yok; elle denendi (7.5, 7.6) |
 
 **14.12.2026 değişikliği:** YB-06 ve YB-07 bu listeden çıkmıştır; ikisi de gerçekleştirilmiş ve
 birim testleriyle kapsanmıştır. Kapsam dışı kalan, bu birimlerin **gerçek bir modele karşı

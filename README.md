@@ -27,17 +27,18 @@ Doğal dilde ifade edilen erişim niyetlerini ACL kurallarına çeviren, kuralla
 | YB-09 Çakışma Denetleyicisi (`core`, `com.intentacl.conflict`) | Tamamlandı, testli; 233 vakalık test kümesi (`datasets/cakisma/`), bağımsız doğrulayıcı, kapsam ≥ %80 denetimi. Backend'de `ConflictDetectorConfig` ile Spring bileşeni |
 | YB-08 Şema ve Anlam Doğrulayıcı (`com.intentacl.validation`) | Tamamlandı, testli; şema: `backend/src/main/resources/schema/ara-temsil-v1.schema.json` (SDD Ek A). Silme isteklerinin (`"islem": "sil"`) ağdaki karşılığını bulur; karşılığı yoksa model yeniden denetilir. Aynı yanıtta biri ötekini aynı eylemle kapsayan iki kural (fazladan, gereksiz kural) da hatadır ve model yeniden dener |
 | YB-05 Ağ envanteri ve ad çözümleme (`com.intentacl.context`) | Tamamlandı, testli; envanter (`datasets/envanter.json`) ve korunan akışlar (`datasets/korunan-akislar.json`) dosyadan okunur, envanter çeviri istemine verilir. Yönetici envanteri arayüzden düzenler (UI-08); her kayıt veritabanında yeni bir sürümdür, en sonuncusu geçerlidir |
-| YB-15 Denetim kaydı (`com.intentacl.audit`) | Tamamlandı, testli; oturum açma/kapama (başarısızlar dahil), kullanıcı ve rol değişiklikleri, parola işlemleri, yedek, envanter değişikliği, niyet, onay, ret, düzeltme isteği ve yetkisiz istekler yalnızca eklenebilir `denetim_kaydi` tablosuna yazılır. Parola ve serbest metin (niyet, not, gerekçe) yazılmaz |
+| YB-15 Denetim kaydı (`com.intentacl.audit`) | Tamamlandı, testli; oturum açma/kapama (başarısızlar dahil), kullanıcı ve rol değişiklikleri, parola işlemleri, yedek, envanter ve model ayarı değişikliği, deney başlatma ve durdurma, niyet, onay, ret, düzeltme isteği ve yetkisiz istekler yalnızca eklenebilir `denetim_kaydi` tablosuna yazılır. Parola ve serbest metin (niyet, not, gerekçe) yazılmaz |
 | YB-04 Niyet ve iş akışı yöneticisi (`com.intentacl.workflow`) | Tamamlandı, testli; niyet → çeviri → anahtar başına çakışma denetimi → onay kuyruğu → onayda ağ yeniden okunup denetim yinelenir → uygulama (hata hâlinde geri alma ve ağı yeniden okuyarak doğrulama). Ağa yazmadan önce `APPLYING` kaydedilir; uygulama yarıda kapanırsa açılışta fark edilir |
 | YB-17 Kalıcılık (`com.intentacl.persistence`) | Tamamlandı, testli; değişiklik kümeleri ve durum geçmişi (denetim izi) SQLite veritabanında (`backend/data/intentacl.db`), şema Flyway göçleriyle, çalışırken tek çağrıyla yedek. Süreç öldürülse de onaylanmış kayıtlar kaybolmaz (ayrı JVM ile çökme testi) |
 | YB-02 REST API (`com.intentacl.api`) | Tamamlandı, testli; uç noktalar aşağıda, hatalar RFC 9457 biçiminde. Niyeti giren ve karar veren, oturum açmış kullanıcıdır |
 | YB-03 Kimlik doğrulama ve yetkilendirme (`com.intentacl.auth`, `config/SecurityConfig`) | Tamamlandı, testli; oturum + CSRF, bcrypt, üç rol (Talep Eden, Ağ Uzmanı, Yönetici) ve her uç noktada rol denetimi, kullanıcı yönetimi, görevler ayrılığı. Aşağıda “Kullanıcılar ve roller” |
 | YB-12 Ryu bağdaştırıcısı (`com.intentacl.adapter`) | Tamamlandı, testli; 34 vakalık test kümesi (`datasets/bagdastirici/`), her REST çağrısı kaydediliyor, kapsam ≥ %80 denetimi. gerçek Ryu'ya karşı entegrasyon testi sanal makinede geçti (10.12.2026) |
-| YB-06 LLM sağlayıcı katmanı (`com.intentacl.llm`) | Tamamlandı, testli; Ollama ve OpenAI uyumlu API ortak arayüz arkasında (SDD tasarım kararı), sağlayıcı kod değişmeden ayarla seçilir (FR-08) |
+| YB-06 LLM sağlayıcı katmanı (`com.intentacl.llm`) | Tamamlandı, testli; Ollama ve OpenAI uyumlu API ortak arayüz arkasında (SDD tasarım kararı), sağlayıcı kod değişmeden ayarla seçilir (FR-08). Yönetici modeli, sıcaklığı, yeniden deneme sayısını ve zaman aşımını Ayarlar ekranından yeniden başlatmadan değiştirir (UI-10); her kayıt `llm_ayari` tablosunda yeni bir sürümdür |
+| YB-16 Deney ve değerlendirme (`com.intentacl.experiment`) | Tamamlandı, testli; çeviri test kümesi arayüzden seçilen modelle arka planda çalıştırılır, sonuç beklenen çıktıyla puanlanır, ilerleme izlenir, deney durdurulabilir; rapor Markdown, JSON ve CSV (UI-11, FR-42…47). Aynı kod `TranslationExperimentTest` ile komut satırından da çalışır |
 | YB-07 Çeviri hizmeti (`com.intentacl.translation`) | Tamamlandı, testli; şema hatasında en fazla iki yeniden deneme, belirsiz niyette soru döndürür, her deneme kaydedilir (FR-13) |
 | Çeviri test kümesi (`datasets/ceviri/`) | 100 vaka / 200 niyet cümlesi. Deney yerel `qwen2.5:7b-instruct` ile yürütüldü: istem v4 ile **%73,5 doğruluk** (147/200; v2'de %68,5), hata payı ±%1,5. Sonuçlar ve çözümleme: `datasets/ceviri/sonuclar/` |
 | Ryu + Mininet ortamı | Elle doğrulandı (bkz. `docs/ryu-deneme-notlari.md`) |
-| YB-01 Web arayüzü (`backend/src/main/resources/static/`) | Giriş, niyet girişi, değişiklik kümeleri (onay kuyruğu, ayrıntı, onay/ret/düzeltme iste), ağ, envanter düzenleme, kullanıcı ve denetim kaydı ekranları. Arka uç sunar (`http://localhost:8081/`); ayrı derleme yok. Ayarlar ve deney ekranları yok |
+| YB-01 Web arayüzü (`backend/src/main/resources/static/`) | Giriş, niyet girişi, değişiklik kümeleri (onay kuyruğu, ayrıntı, onay/ret/düzeltme iste), ağ, envanter düzenleme, kullanıcı, denetim kaydı, ayarlar ve deney ekranları. Arka uç sunar (`http://localhost:8081/`); ayrı derleme yok |
 | Diğer birimler (YB-10 ayrı onay hizmeti, ...) | Paketler oluşturuldu, gerçekleştirilmedi. YB-10'un onay/ret/düzeltme işi şimdilik YB-04 içinde |
 
 ## Derleme, test ve çalıştırma
@@ -92,6 +93,8 @@ için aşağıdaki “Kullanıcılar ve roller” bölümüne bakın). Ekranlar 
 | Envanteri düzenle (yalnızca Yönetici; Ağ ekranından) | Ad, tür, değer, açıklama satırları; satır ekleme/silme; kaydedince yeni sürüm. Başka bir yönetici araya girdiyse güncel envanteri yükleme önerilir | UI-08 |
 | Kullanıcılar (yalnızca Yönetici) | Kullanıcı oluşturma, rol atama, devre dışı bırakma, parola belirleme; veritabanı yedeği | FR-49 |
 | Denetim kaydı (yalnızca Yönetici) | Kim, ne zaman, nereden, ne yaptı; olay türüne ve kullanıcıya göre süzme, eskiye doğru sayfalama. Başarısız giriş ve yetkisiz istekler kırmızıyla | UI-09 |
+| Ayarlar | Herkes geçerli ayarları görür: LLM sağlayıcısı, adres, model, sıcaklık, yeniden deneme, zaman aşımı, istem sürümü, Ryu adresi, görevler ayrılığı. Yönetici model ayarlarını değiştirir; sağlayıcıdaki modeller listeden seçilebilir | UI-10 |
+| Deneyler (yalnızca Yönetici) | Model ve vaka sayısı seçilip deney başlatılır; ilerleme çubuğu, doğruluk, kalıba göre doğruluk, sonuç türleri, yanlış sonuçlar; durdurma ve CSV indirme | UI-11 |
 
 Zamanlar UTC saklanır, arayüzde İstanbul saatiyle gösterilir (SRS DB-03). Sunucudan gelen metinler
 (niyet, model çıktısı, açıklamalar) hiçbir yerde HTML olarak yorumlanmaz; ayrıca sunucu
@@ -138,13 +141,39 @@ uyuşmazsa uygulama açılmaz ve sürüm numarasını söyler; dosyayı düzelti
 oturum açma (başarısız denemeler ve `curl -u` ile yanlış parola dahil) ve kapama (devre dışı bırakılan
 kullanıcının oturumunun sunucu tarafından kapatılması dahil), kullanıcı oluşturma, rol değişikliği
 (önceki → sonraki), etkinleştirme/devre dışı bırakma, parola değişikliği ve belirleme, yedek, envanter
-değişikliği, niyet girişi, onay, ret, düzeltme isteği ve yetkisiz istekler (rol yetmiyor, CSRF belirteci
+ve model ayarı değişikliği, deney başlatma ve durdurma, niyet girişi, onay, ret, düzeltme isteği ve yetkisiz istekler (rol yetmiyor, CSRF belirteci
 eksik, görevler ayrılığı). Tablo yalnızca eklenebilir: güncelleme ve silme tetikleyicilerle engellenir.
 Parolalar ve serbest metinler (niyet, onay notu, ret ve düzeltme gerekçesi) kayda yazılmaz, çünkü
 içlerinde gizli bilgi olabilir; o metinler kümenin kendi kaydında durur ve kayıttaki küme numarasından
 ulaşılır. Kayıt yazılamazsa işlem durmaz, hata günlüğe yazılır.
 
-Henüz yok: sağlayıcı/model seçimi, ayarlar ve deney ekranları (UI-10, UI-11).
+**Model ayarları** (UI-10, FR-08). Yönetici Ayarlar ekranından modeli, sıcaklığı (0–2), şema hatasında
+yeniden deneme sayısını (0–5) ve tek çağrının zaman aşımını (1–600 sn) değiştirir; “Sağlayıcıdaki modelleri
+getir” Ollama'da kurulu modelleri (OpenAI uyumlu API'de `/v1/models`) listeler. Yeni ayar hemen sonraki
+çevirilerde kullanılır, süren bir çeviri eski ayarla biter. Her kayıt `llm_ayari` tablosuna yeni bir
+sürüm olarak eklenir ve denetim kaydına “önce → sonra” biçiminde geçer; açılışta son sürüm
+`application.properties` dosyasındaki LLM satırlarının yerine geçer. Sağlayıcı ve adres arayüzden
+değiştirilemez: OpenAI uyumlu sağlayıcıda API anahtarı o adrese gönderilir, adresi arayüzden değiştirmek
+anahtarı başka bir sunucuya yollatabilirdi. Kayıt hangi sağlayıcı için yapıldıysa yalnızca o sağlayıcıda
+uygulanır; dosyadaki sağlayıcı sonradan değiştirilirse eski kayıt yok sayılır (Ollama modeli OpenAI'a
+gönderilmez). Gösterilen adreslerde kullanıcı adı/parola ve sorgu dizgesi gizlenir.
+
+**Deneyler** (UI-11, YB-16, FR-42…47). Yönetici Deneyler ekranında model ve vaka sayısını seçip çeviri
+test kümesini (100 vaka, 200 cümle) çalıştırır. Deney arka planda yürür; sayfa 4 saniyede bir yenilenir
+ve doğruluk, kalıba göre doğruluk, sonuç türleri, sağlayıcı hataları, ortanca gecikme, token sayısı ve
+yanlış sonuçlar görünür. Vaka sayısı küçültülürse kalıplar sırayla dolaşılarak seçilir, böylece 9 vakada
+bile bütün kalıplar (silme, belirsiz niyet...) temsil edilir. Sağlayıcı, adres, sıcaklık ve yeniden
+deneme Ayarlar'dan gelir; model deney için ayrıca seçilebilir ve canlı ayarı değiştirmez. Aynı anda tek
+deney çalışır. “Durdur” o anki cümle bitince durdurur. Biten (ya da durdurulan) deneyin raporu
+`backend/data/deneyler/deney-N-<zaman>-<model>/` klasörüne yazılır: `ceviri-raporu.md`,
+`ceviri-sonuclari.json` ve `ceviri-sonuclari.csv` (noktalı virgülle ayrılmış, Excel için UTF-8 BOM; “=”,
+“+”, “-”, “@” ile başlayan hücrelerin önüne tek tırnak konur). CSV ekrandan da indirilir. Deney ağa kural
+yazmaz ve çeviri kayıtlarına girmez, ama canlı çeviriler aynı model sunucusunu kullandığı için yavaşlar.
+Deney listesi bellekte tutulur (son 20); uygulama yeniden başlayınca liste boşalır, raporlar klasörde
+kalır. Uygulama kapanırken çalışan deney durdurulur ve raporu yazılır (en çok 15 sn beklenir). Test
+kümesi `intentacl.experiment.data-dir` klasöründen okunur; deney, kümenin kendi envanterini
+(`datasets/envanter.json`) kullanır, arayüzden düzenlenen envanteri değil, çünkü beklenen çıktılar o
+envantere göre yazılmıştır.
 
 ## Kullanıcılar ve roller (YB-03)
 
@@ -196,6 +225,12 @@ adresler `application.properties` dosyasındadır. Uygulama `backend/` klasörü
 | `GET /api/network/inventory/state` | Envanter ve sürümü (`version`; dosyadan geliyorsa 0), değiştiren, zaman, özet |
 | `PUT /api/network/inventory` `{"baseVersion": n, "objects": [{"name", "type", "value", "description"}]}` | **Yönetici.** Envanteri değiştirir, yeni sürüm döner; `baseVersion` geçerli sürüm değilse 409. `type`: `host`, `alt_ag`, `hizmet` |
 | `GET /api/audit[?type=&actor=&before=&limit=]`, `GET /api/audit/types` | **Yönetici.** Denetim kaydı, en yeni önce (`limit` en fazla 500, varsayılan 100); `next` bir sonraki sayfanın `before` değeri |
+| `GET /api/settings` | Geçerli ayarlar: LLM (`version`; dosyadan geliyorsa 0), Ryu, görevler ayrılığı |
+| `GET /api/settings/llm/models` | **Yönetici.** Sağlayıcıdaki modeller; sağlayıcıya ulaşılamazsa 502 |
+| `PUT /api/settings/llm` `{"baseVersion", "model", "temperature", "maxRetries", "timeoutSeconds"}` | **Yönetici.** Model ayarlarını değiştirir, yeni sürüm döner; `baseVersion` geçerli sürüm değilse 409 |
+| `GET /api/experiments` | **Yönetici.** Test kümesinin büyüklüğü ve son deneyler |
+| `POST /api/experiments` `{"model"?, "limit"?}` | **Yönetici.** Deney başlatır (202); başka bir deney çalışıyorsa 409, test kümesi okunamazsa 503 |
+| `GET /api/experiments/{id}`, `POST /api/experiments/{id}/cancel`, `GET /api/experiments/{id}/csv` | **Yönetici.** İlerleme ve sonuçlar; durdurma; cümle başına sonuçlar (CSV) |
 | `POST /api/admin/backup` | **Yönetici.** Veritabanının tutarlı bir kopyasını `backend/data/yedekler/` altına yazar |
 | `GET /api/users`, `POST /api/users` `{"username", "password", "roles": [...]}` | **Yönetici.** Kullanıcılar; yeni kullanıcı (201) |
 | `PUT /api/users/{ad}/roles` `{"roles": [...]}`, `/enabled` `{"enabled": false}`, `/password` `{"newPassword"}` | **Yönetici.** Rol atama, devre dışı bırakma/etkinleştirme, parola belirleme |
@@ -244,6 +279,7 @@ envanter sürümleri bellekte tutulur.
 | `kullanici` | Kullanıcılar: ad, bcrypt özeti, roller, etkinlik |
 | `denetim_kaydi` | Denetim kaydı (YB-15): zaman, yapan, adres, olay, hedef, ayrıntı; yalnızca eklenebilir |
 | `envanter_surumu` | Envanterin arayüzden kaydedilen sürümleri (UI-08), dosya biçiminde JSON; yalnızca eklenebilir, en büyük numaralı sürüm geçerlidir |
+| `llm_ayari` | Model ayarlarının arayüzden kaydedilen sürümleri (UI-10): sağlayıcı, model, sıcaklık, yeniden deneme, zaman aşımı; yalnızca eklenebilir |
 
 **Yedek** (uygulama çalışırken, tek çağrı):
 
@@ -364,7 +400,8 @@ bütün zincir tek komutta çalışır. Ayrıntı: `backend/playground/README.md
 
 ## Çeviri deneyini çalıştırma
 
-Çeviri doğruluğu ölçümü varsayılan derlemede **atlanır**; yerel bir model gerektirir:
+En kolayı arayüzdür: Yönetici olarak **Deneyler** sekmesi (yukarıda “Deneyler”). Aynı ölçüm komut
+satırından da yürütülebilir. Varsayılan derlemede **atlanır**; yerel bir model gerektirir:
 
 ```
 ollama serve
