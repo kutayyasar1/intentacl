@@ -35,6 +35,16 @@ public class OllamaProvider extends HttpLlmProvider {
     }
 
     @Override
+    protected String modelsPath() {
+        return "/api/tags";
+    }
+
+    @Override
+    protected List<String> parseModels(Map<?, ?> body) {
+        return names(body, "models", "name");
+    }
+
+    @Override
     protected Map<String, Object> requestBody(LlmRequest request) {
         Map<String, Object> options = new LinkedHashMap<>();
         options.put("temperature", properties.temperature());

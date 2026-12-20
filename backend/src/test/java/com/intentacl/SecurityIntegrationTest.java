@@ -306,6 +306,23 @@ class SecurityIntegrationTest {
     }
 
     @Test
+    void everyoneSeesTheSettingsButOnlyAnAdminChangesThem() throws Exception {
+        createUser("uzman", "\"AG_UZMANI\"");
+        mvc.perform(as(get("/api/settings"), "uzman", "gizli-parola")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.llm.version").value(0));
+        mvc.perform(as(get("/api/settings/llm/models"), "uzman", "gizli-parola")).andExpect(status().isForbidden());
+        String body = "{\"baseVersion\":0,\"model\":\"llama3.1:8b\",\"temperature\":0,\"maxRetries\":2,\"timeoutSeconds\":60}";
+        mvc.perform(json(as(put("/api/settings/llm"), "uzman", "gizli-parola"), body)).andExpect(status().isForbidden());
+        mvc.perform(json(as(put("/api/settings/llm"), "yonetici", "ilk-parola-1"), body)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(1)).andExpect(jsonPath("$.model").value("llama3.1:8b"));
+        mvc.perform(get("/api/settings")).andExpect(status().isUnauthorized());
+        mvc.perform(as(get("/api/experiments"), "uzman", "gizli-parola")).andExpect(status().isForbidden());
+        mvc.perform(json(as(post("/api/experiments"), "uzman", "gizli-parola"), "{}")).andExpect(status().isForbidden());
+        mvc.perform(as(get("/api/experiments/1/csv"), "uzman", "gizli-parola")).andExpect(status().isForbidden());
+        mvc.perform(as(get("/api/experiments"), "yonetici", "ilk-parola-1")).andExpect(status().isOk());
+    }
+
+    @Test
     void onlyAnAdminCanEditTheInventory() throws Exception {
         createUser("uzman", "\"AG_UZMANI\"");
         mvc.perform(as(get("/api/network/inventory/state"), "uzman", "gizli-parola")).andExpect(status().isOk())

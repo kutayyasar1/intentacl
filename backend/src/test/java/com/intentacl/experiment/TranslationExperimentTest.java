@@ -1,4 +1,4 @@
-package com.intentacl.translation.dataset;
+package com.intentacl.experiment;
 
 import com.intentacl.context.Inventory;
 import com.intentacl.llm.LlmProperties;
@@ -19,6 +19,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Çeviri doğruluğu deneyi: 100 vakanın 200 niyet cümlesi gerçek bir LLM'e verilir ve sonuç
  * {@code beklenen-v1.json} ile karşılaştırılır.
+ *
+ * <p>Aynı deney arayüzden de çalıştırılabilir (Deneyler sekmesi, {@link ExperimentService}).
  *
  * <p>Gerçek bir model gerektirdiği için varsayılan derlemede çalışmaz. Çalıştırmak için modelin
  * adı verilir; yerel Ollama'nın açık olması gerekir:
@@ -64,16 +66,7 @@ class TranslationExperimentTest {
         Inventory inventory = TranslationCaseFiles.inventory();
         List<TranslationCase> cases = TranslationCaseFiles.load();
         int limit = Integer.getInteger(LIMIT_PROPERTY, cases.size());
-        if (limit < cases.size()) {
-            // Kümenin başından kesmek kalıpları dengesiz bırakır (vakalar kalıba göre sıralıdır),
-            // bu yüzden her kalıptan eşit pay almak için adım adım seçilir.
-            int step = Math.max(1, cases.size() / limit);
-            List<TranslationCase> subset = new ArrayList<>();
-            for (int i = 0; i < cases.size() && subset.size() < limit; i += step) {
-                subset.add(cases.get(i));
-            }
-            cases = subset;
-        }
+        cases = ExperimentService.sample(cases, limit);
         TranslationService service = new TranslationService(LlmProvider.of(properties), properties);
 
         int totalIntents = cases.stream().mapToInt(c -> c.intents().size()).sum();

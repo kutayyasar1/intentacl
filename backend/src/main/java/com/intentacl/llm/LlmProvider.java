@@ -32,6 +32,15 @@ public interface LlmProvider {
     LlmResponse complete(LlmRequest request);
 
     /**
+     * Sağlayıcıda kullanılabilen modellerin adları (ayarlar ekranında model seçmek için, UI-10).
+     *
+     * @throws LlmException sağlayıcıya ulaşılamazsa ya da liste desteklenmiyorsa
+     */
+    default List<String> availableModels() {
+        throw LlmException.badResponse(name() + " sağlayıcısı model listesi vermiyor", 0);
+    }
+
+    /**
      * Verilen ayarlara uygun sağlayıcıyı kurar.
      *
      * @throws IllegalStateException {@code openai} seçilmiş ama API anahtarı ortam değişkeni boşsa

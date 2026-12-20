@@ -12,6 +12,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -47,6 +49,12 @@ abstract class HttpLlmProvider implements LlmProvider {
     protected void authorize(HttpRequest.Builder builder) {
         // Varsayılan: kimlik doğrulama yok (yerel Ollama).
     }
+
+    /** Model listesinin yolu, ör. {@code /api/tags}. */
+    protected abstract String modelsPath();
+
+    /** Model listesi yanıtından model adlarını çıkarır. */
+    protected abstract List<String> parseModels(Map<?, ?> body);
 
     /** Sağlayıcıya özgü yanıt gövdesinden metni ve token sayılarını çıkarır. */
     protected abstract Parsed parse(Map<?, ?> body);
@@ -115,6 +123,50 @@ abstract class HttpLlmProvider implements LlmProvider {
             LOG.debug("{} {} → {}", name(), uri, llmResponse.describe());
         }
         return llmResponse;
+    }
+
+    @Override
+    public List<String> availableModels() {
+        URI uri = URI.create(properties.baseUrl() + modelsPath());
+        HttpRequest.Builder builder = HttpRequest.newBuilder(uri).timeout(properties.timeout()).GET();
+        authorize(builder);
+        long start = System.nanoTime();
+        HttpResponse<String> response;
+        try {
+            response = http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+        } catch (IOException e) {
+            throw unreachable(uri, millisSince(start), e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw unreachable(uri, millisSince(start), e);
+        }
+        if (response.statusCode() != 200) {
+            throw LlmException.badResponse(name() + " model listesini vermedi (HTTP " + response.statusCode() + ")",
+                    response.statusCode());
+        }
+        Object parsed;
+        try {
+            parsed = json.readValue(response.body(), Object.class);
+        } catch (JacksonException e) {
+            throw LlmException.badResponse(name() + " model listesi JSON olarak okunamadı", 200);
+        }
+        if (!(parsed instanceof Map<?, ?> map)) {
+            throw LlmException.badResponse(name() + " model listesi bir JSON nesnesi değil", 200);
+        }
+        return parseModels(map).stream().sorted().toList();
+    }
+
+    /** {@code body[listKey][*][nameKey]} değerlerini toplar; biçim uymazsa boş liste. */
+    protected static List<String> names(Map<?, ?> body, String listKey, String nameKey) {
+        List<String> out = new ArrayList<>();
+        if (body.get(listKey) instanceof List<?> list) {
+            for (Object item : list) {
+                if (item instanceof Map<?, ?> m && m.get(nameKey) instanceof String s && !s.isBlank()) {
+                    out.add(s);
+                }
+            }
+        }
+        return out;
     }
 
     private LlmException unreachable(URI uri, long millis, Throwable cause) {

@@ -5,6 +5,8 @@ import com.intentacl.audit.AuditEventType;
 import com.intentacl.audit.AuditTrail;
 import com.intentacl.auth.UserException;
 import com.intentacl.context.InventoryException;
+import com.intentacl.experiment.ExperimentException;
+import com.intentacl.llm.LlmSettingsException;
 import com.intentacl.workflow.WorkflowException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -83,6 +85,36 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(InventoryException.Conflict.class)
     ProblemDetail inventoryConflict(InventoryException e) {
         return problem(HttpStatus.CONFLICT, "Envanter değişti", e.getMessage());
+    }
+
+    @ExceptionHandler(ExperimentException.Invalid.class)
+    ProblemDetail experimentInvalid(ExperimentException e) {
+        return problem(HttpStatus.BAD_REQUEST, "Deney başlatılamadı", e.getMessage());
+    }
+
+    @ExceptionHandler(ExperimentException.Busy.class)
+    ProblemDetail experimentBusy(ExperimentException e) {
+        return problem(HttpStatus.CONFLICT, "Deney çalışıyor", e.getMessage());
+    }
+
+    @ExceptionHandler(ExperimentException.Unavailable.class)
+    ProblemDetail experimentUnavailable(ExperimentException e) {
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "Test kümesi okunamadı", e.getMessage());
+    }
+
+    @ExceptionHandler(ExperimentException.NotFound.class)
+    ProblemDetail experimentNotFound(ExperimentException e) {
+        return problem(HttpStatus.NOT_FOUND, "Deney bulunamadı", e.getMessage());
+    }
+
+    @ExceptionHandler(LlmSettingsException.Invalid.class)
+    ProblemDetail settingsInvalid(LlmSettingsException e) {
+        return problem(HttpStatus.BAD_REQUEST, "Geçersiz ayar", e.getMessage());
+    }
+
+    @ExceptionHandler(LlmSettingsException.Conflict.class)
+    ProblemDetail settingsConflict(LlmSettingsException e) {
+        return problem(HttpStatus.CONFLICT, "Ayarlar değişti", e.getMessage());
     }
 
     @ExceptionHandler(WorkflowException.InvalidTransition.class)

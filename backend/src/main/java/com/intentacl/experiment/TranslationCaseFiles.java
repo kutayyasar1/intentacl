@@ -1,9 +1,11 @@
-package com.intentacl.translation.dataset;
+package com.intentacl.experiment;
 
 import com.intentacl.context.Inventory;
 import com.intentacl.context.InventoryObject;
 import com.intentacl.context.InventoryObjectType;
-import com.intentacl.testutil.TestJson;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -75,7 +77,12 @@ public final class TranslationCaseFiles {
 
     /** {@code datasets/envanter.json} dosyasındaki ağ envanteri. */
     public static Inventory inventory() {
-        Map<?, ?> root = readObject(dataDirectory().resolve("envanter.json"));
+        return inventory(dataDirectory());
+    }
+
+    /** Verilen {@code datasets} klasöründeki ağ envanteri. */
+    public static Inventory inventory(Path dataDirectory) {
+        Map<?, ?> root = readObject(dataDirectory.resolve("envanter.json"));
         if (!(root.get("nesneler") instanceof List<?> items)) {
             throw new IllegalStateException("envanter.json içinde 'nesneler' dizisi yok");
         }
@@ -97,7 +104,12 @@ public final class TranslationCaseFiles {
 
     /** Beklenen çıktılarla üretilmiş cümleleri birleştirip bütün vakaları döndürür. */
     public static List<TranslationCase> load() {
-        Path ceviri = dataDirectory().resolve("ceviri");
+        return load(dataDirectory());
+    }
+
+    /** Verilen {@code datasets} klasöründeki bütün vakalar. */
+    public static List<TranslationCase> load(Path dataDirectory) {
+        Path ceviri = dataDirectory.resolve("ceviri");
         Map<String, List<String>> intents = loadIntents(ceviri.resolve("uretilen"));
 
         Map<?, ?> root = readObject(ceviri.resolve("beklenen-v1.json"));
@@ -145,7 +157,7 @@ public final class TranslationCaseFiles {
         }
         Map<String, List<String>> result = new LinkedHashMap<>();
         for (Path file : jsonFiles(dir)) {
-            Object parsed = TestJson.parse(read(file));
+            Object parsed = parse(file);
             if (!(parsed instanceof List<?> items)) {
                 throw new IllegalStateException(file.getFileName() + ": dosya bir JSON dizisi değil");
             }
@@ -223,11 +235,21 @@ public final class TranslationCaseFiles {
     }
 
     private static Map<?, ?> readObject(Path file) {
-        Object parsed = TestJson.parse(read(file));
+        Object parsed = parse(file);
         if (!(parsed instanceof Map<?, ?> map)) {
             throw new IllegalStateException(file + ": dosya bir JSON nesnesi değil");
         }
         return map;
+    }
+
+    private static final ObjectMapper JSON = JsonMapper.builder().build();
+
+    private static Object parse(Path file) {
+        try {
+            return JSON.readValue(read(file), Object.class);
+        } catch (JacksonException e) {
+            throw new IllegalStateException(file.getFileName() + ": JSON okunamadı: " + e.getOriginalMessage(), e);
+        }
     }
 
     private static String read(Path file) {

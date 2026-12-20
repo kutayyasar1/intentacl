@@ -1,7 +1,8 @@
-package com.intentacl.translation.dataset;
+package com.intentacl.experiment;
 
-import com.intentacl.testutil.JsonWriter;
 import com.intentacl.translation.PromptTemplate;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -22,6 +23,8 @@ import java.util.TreeMap;
  * sürümü, ham çıktı, gecikme, token sayıları, tahmini maliyet).
  */
 public final class TranslationReport {
+
+    private static final ObjectMapper JSON = JsonMapper.builder().build();
 
     private final String provider;
     private final String model;
@@ -56,6 +59,20 @@ public final class TranslationReport {
     public long providerErrors() {
         return scores.stream().filter(s -> s.result().lastAttempt().status()
                 == com.intentacl.translation.TranslationAttempt.Status.PROVIDER_ERROR).count();
+    }
+
+    /** Kalıba göre {toplam, doğru}. */
+    public Map<String, long[]> byPattern() {
+        return groupBy(TranslationScorer.CaseScore::pattern);
+    }
+
+    /** Sonuç türüne göre sayılar. */
+    public Map<String, Long> outcomes() {
+        return countBy(s -> s.outcome().name());
+    }
+
+    public List<TranslationScorer.CaseScore> scores() {
+        return scores;
     }
 
     private Map<String, long[]> groupBy(java.util.function.Function<TranslationScorer.CaseScore, String> key) {
@@ -107,7 +124,9 @@ public final class TranslationReport {
         try {
             Files.createDirectories(directory);
             Files.writeString(directory.resolve("ceviri-raporu.md"), markdown());
-            Files.writeString(directory.resolve("ceviri-sonuclari.json"), JsonWriter.write(json()));
+            Files.writeString(directory.resolve("ceviri-sonuclari.json"),
+                    JSON.writerWithDefaultPrettyPrinter().writeValueAsString(json()));
+            Files.writeString(directory.resolve("ceviri-sonuclari.csv"), csv());
         } catch (IOException e) {
             throw new UncheckedIOException("Rapor yazılamadı: " + directory, e);
         }
@@ -116,7 +135,7 @@ public final class TranslationReport {
     public String markdown() {
         StringBuilder sb = new StringBuilder();
         sb.append("# Çeviri deneyi raporu\n\n");
-        sb.append("Bu dosya `TranslationExperimentTest` tarafından üretilmiştir; elle düzenlenmez.\n\n");
+        sb.append("Bu dosya deney ekranı ya da `TranslationExperimentTest` tarafından üretilmiştir; elle düzenlenmez.\n\n");
         sb.append("| Alan | Değer |\n|---|---|\n");
         sb.append("| Sağlayıcı | ").append(provider).append(" |\n");
         sb.append("| Model | ").append(model).append(" |\n");
@@ -185,6 +204,37 @@ public final class TranslationReport {
         sb.append("| ").append(header).append(" | Cümle | Oran |\n|---|---:|---:|\n");
         counts.forEach((k, v) -> sb.append("| ").append(k).append(" | ").append(v).append(" | ")
                 .append(String.format("%%%.1f", 100.0 * v / total())).append(" |\n"));
+    }
+
+    /** CSV başlığı. Ayraç noktalı virgüldür (Türkçe Excel varsayılanı). */
+    public static final String CSV_HEADER =
+            "cumle_id;vaka_id;kalip;niyet;sonuc;aciklama;deneme;gecikme_ms;token;tahmini_maliyet_usd";
+
+    /**
+     * Cümle başına bir satırlık CSV (SRS FR-46). Excel'in Türkçe karakterleri doğru açması için UTF-8 BOM ile
+     * başlar. Hücre "=", "+", "-", "@" ile başlıyorsa önüne tek tırnak konur: modelin ürettiği bir metin
+     * elektronik tabloda formül olarak çalışmasın.
+     */
+    public String csv() {
+        StringBuilder sb = new StringBuilder("\uFEFF").append(CSV_HEADER).append("\r\n");
+        for (TranslationScorer.CaseScore s : scores) {
+            sb.append(String.join(";", cell(s.intentId()), cell(s.caseId()), cell(s.pattern()), cell(s.intent()),
+                    cell(s.outcome().name()), cell(s.detail()), String.valueOf(s.attempts()),
+                    String.valueOf(s.result().totalDurationMillis()), String.valueOf(s.result().totalTokens()),
+                    String.format(java.util.Locale.ROOT, "%.6f", s.result().totalCost()))).append("\r\n");
+        }
+        return sb.toString();
+    }
+
+    static String cell(String value) {
+        String v = value == null ? "" : value;
+        if (!v.isEmpty() && "=+-@\t\r".indexOf(v.charAt(0)) >= 0) {
+            v = "'" + v;
+        }
+        if (v.contains(";") || v.contains("\"") || v.contains("\n") || v.contains("\r")) {
+            v = "\"" + v.replace("\"", "\"\"") + "\"";
+        }
+        return v;
     }
 
     private static String escape(String value) {

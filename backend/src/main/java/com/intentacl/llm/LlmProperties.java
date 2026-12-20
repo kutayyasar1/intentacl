@@ -109,6 +109,12 @@ public record LlmProperties(String provider, String baseUrl, String model, doubl
                 costPer1kTokens);
     }
 
+    /** Arayüzden değiştirilebilen alanlar (UI-10): model, sıcaklık, yeniden deneme, zaman aşımı. */
+    public LlmProperties withTuning(String newModel, double newTemperature, int newMaxRetries, Duration newTimeout) {
+        return new LlmProperties(provider, baseUrl, newModel, newTemperature, newTimeout, newMaxRetries, apiKeyEnv,
+                costPer1kTokens);
+    }
+
     public LlmProperties withModel(String newModel) {
         return new LlmProperties(provider, baseUrl, newModel, temperature, timeout, maxRetries, apiKeyEnv,
                 costPer1kTokens);

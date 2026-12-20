@@ -1,7 +1,10 @@
 package com.intentacl.config;
 
+import com.intentacl.llm.InMemoryLlmSettingsRepository;
 import com.intentacl.llm.LlmProperties;
 import com.intentacl.llm.LlmProvider;
+import com.intentacl.llm.LlmSettingsRepository;
+import com.intentacl.llm.LlmSettingsService;
 import com.intentacl.llm.OllamaProvider;
 import com.intentacl.translation.TranslationService;
 import org.junit.jupiter.api.DisplayName;
@@ -19,7 +22,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class LlmConfigTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
-            .withUserConfiguration(LlmConfig.class);
+            .withUserConfiguration(LlmConfig.class)
+            .withPropertyValues("intentacl.store=memory"); // ayar sürümleri bellekte (veritabanı yok)
 
     @Test
     @DisplayName("Ayar verilmezse varsayılanlar kullanılır: yerel Ollama, sıcaklık 0")
@@ -31,7 +35,10 @@ class LlmConfigTest {
             assertThat(properties.maxRetries()).isEqualTo(2);
             assertThat(context.getBean(LlmProvider.class)).isInstanceOf(OllamaProvider.class);
             assertThat(context.getBean(TranslationService.class)).isNotNull();
+            assertThat(context.getBean(LlmSettingsService.class).state().version().id()).isZero();
+            assertThat(context.getBean(LlmSettingsRepository.class)).isInstanceOf(InMemoryLlmSettingsRepository.class);
         });
+        runner.withPropertyValues("intentacl.store=postgres").run(context -> assertThat(context).hasFailed());
     }
 
     @Test

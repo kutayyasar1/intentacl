@@ -149,6 +149,7 @@ function renderHeader() {
   document.getElementById('who').hidden = !user;
   document.getElementById('users-tab').hidden = !has('YONETICI');
   document.getElementById('audit-tab').hidden = !has('YONETICI');
+  document.getElementById('experiment-tab').hidden = !has('YONETICI');
   if (user) {
     document.getElementById('who-name').textContent = user.username;
     document.getElementById('who-roles').textContent = user.roleLabels.join(', ');
@@ -258,6 +259,9 @@ const routes = [
   [/^#\/kume\/(\d+)$/, 'kuyruk', (m) => showChangeSet(Number(m[1]))],
   [/^#\/ag$/, 'ag', showNetwork],
   [/^#\/envanter$/, 'ag', showInventoryEditor],
+  [/^#\/ayarlar$/, 'ayarlar', showSettings],
+  [/^#\/deneyler$/, 'deneyler', showExperiments],
+  [/^#\/deney\/(\d+)$/, 'deneyler', (m) => showExperiment(Number(m[1]))],
 ];
 
 let renderToken = 0;
@@ -721,6 +725,194 @@ async function showInventoryEditor() {
       h('table', { class: 'edit' }, h('thead', {}, h('tr', {}, ['Ad', 'Tür', 'Değer', 'Açıklama', ''].map((t) => h('th', {}, t)))), tbody),
       h('div', { class: 'row', style: 'margin-top:12px' }, add, save),
       status));
+}
+
+// ------------------------------------------------------------------ ayarlar (UI-10, SRS FR-08)
+
+const kv = (rows) => h('table', { class: 'kv' }, h('tbody', {}, rows.map(([k, v]) => h('tr', {}, h('th', {}, k), h('td', {}, v)))));
+
+async function showSettings() {
+  const s = await api('/settings');
+  const llm = s.llm;
+  const source = llm.version === 0 ? 'application.properties dosyasından; henüz arayüzden değiştirilmedi'
+    : 'Sürüm #' + llm.version + ' · ' + llm.actor + ' · ' + when(llm.at);
+  const llmPanel = h('div', { class: 'panel' }, h('h1', {}, 'Ayarlar'), h('h2', {}, 'Dil modeli (LLM)'),
+    kv([['Sağlayıcı', llm.provider], ['Adres', h('span', { class: 'mono' }, llm.baseUrl)], ['Model', h('span', { class: 'mono' }, llm.model)],
+      ['Sıcaklık', String(llm.temperature)], ['Yeniden deneme', llm.maxRetries + ' (şema hatasında)'],
+      ['Zaman aşımı', llm.timeoutSeconds + ' sn'], ['İstem sürümü', llm.promptVersion], ['Kaynak', source]]));
+
+  if (has('YONETICI')) {
+    const model = h('input', { type: 'text', id: 'set-model', value: llm.model, maxlength: 100, autocomplete: 'off', class: 'mono', list: 'model-list' });
+    const list = h('datalist', { id: 'model-list' });
+    const temp = h('input', { type: 'number', id: 'set-temp', value: String(llm.temperature), min: 0, max: 2, step: 'any' });
+    const retries = h('input', { type: 'number', id: 'set-retries', value: String(llm.maxRetries), min: 0, max: 5, step: 1 });
+    const timeout = h('input', { type: 'number', id: 'set-timeout', value: String(llm.timeoutSeconds), min: 1, max: 600, step: 1 });
+    const status = h('div', {});
+    const fetchModels = h('button', { type: 'button' }, 'Sağlayıcıdaki modelleri getir');
+    fetchModels.addEventListener('click', async () => {
+      fetchModels.disabled = true;
+      try {
+        const m = await api('/settings/llm/models');
+        list.replaceChildren(...m.models.map((x) => h('option', { value: x })));
+        status.replaceChildren(h('p', { class: 'notice' }, m.models.length
+          ? 'Sağlayıcıda ' + m.models.length + ' model var: ' + m.models.join(', ') + '. Model kutusunda listeden seçebilirsiniz.'
+          : 'Sağlayıcıda kurulu model yok.'));
+      } catch (e) {
+        status.replaceChildren(h('p', { class: 'notice bad' }, e.message));
+      } finally {
+        fetchModels.disabled = false;
+      }
+    });
+    async function save(ev) {
+      ev.preventDefault();
+      const form = ev.currentTarget;
+      form.inert = true;
+      try {
+        const saved = await api('/settings/llm', { baseVersion: llm.version, model: model.value,
+          temperature: Number(temp.value), maxRetries: Number(retries.value), timeoutSeconds: Number(timeout.value) }, 'PUT');
+        toast('Model ayarları kaydedildi: sürüm #' + saved.version);
+        if (location.hash === '#/ayarlar') route();
+      } catch (e) {
+        status.replaceChildren(h('p', { class: 'notice bad' }, e.message));
+      } finally {
+        form.inert = false;
+      }
+    }
+    llmPanel.append(h('form', { onsubmit: save, style: 'margin-top:12px' }, h('h2', {}, 'Model ayarlarını değiştir'),
+      h('p', { class: 'muted small' }, 'Yeni ayar hemen sonraki çevirilerde kullanılır; süren bir çeviri eski ayarla biter. ',
+        'Her kayıt yeni bir sürüm olarak saklanır ve denetim kaydına geçer. Sağlayıcı ve adres application.properties dosyasından gelir ',
+        '(API anahtarı o adrese gönderildiği için arayüzden değiştirilemez); değiştirmek için uygulamayı yeniden başlatın.'),
+      h('div', { class: 'row', style: 'align-items:flex-end' },
+        h('label', { class: 'field', for: 'set-model', style: 'margin:0;flex:2' }, h('span', {}, 'Model'), model, list),
+        h('label', { class: 'field', for: 'set-temp', style: 'margin:0' }, h('span', {}, 'Sıcaklık (0–2)'), temp),
+        h('label', { class: 'field', for: 'set-retries', style: 'margin:0' }, h('span', {}, 'Yeniden deneme (0–5)'), retries),
+        h('label', { class: 'field', for: 'set-timeout', style: 'margin:0' }, h('span', {}, 'Zaman aşımı (sn)'), timeout)),
+      h('div', { class: 'row', style: 'margin-top:12px' }, fetchModels, h('button', { type: 'submit', class: 'primary' }, 'Kaydet')),
+      status));
+  }
+
+  const other = h('div', { class: 'panel' }, h('h2', { style: 'margin-top:0' }, 'Denetleyici ve kurallar'),
+    kv([['Ryu adresi', h('span', { class: 'mono' }, s.ryu.baseUrl)], ['Anahtar', s.ryu.switchId === 'all' ? 'bütün anahtarlar' : s.ryu.switchId],
+      ['Zaman aşımı', s.ryu.timeoutSeconds + ' sn'],
+      ['Görevler ayrılığı', s.separationOfDuties ? tag('Açık', 'ok') : tag('Kapalı', 'warn')]]),
+    h('p', { class: 'muted small' }, 'Bu ayarlar application.properties dosyasından gelir ve yalnızca gösterilir. ',
+      'Görevler ayrılığı açıkken kimse kendi girdiği niyetten oluşan kümeyi onaylayamaz.'));
+  return h('div', {}, llmPanel, other);
+}
+
+// ------------------------------------------------------------------ deneyler (UI-11, SRS FR-42…47)
+
+const RUN_STATUS = { CALISIYOR: ['Çalışıyor', 'warn'], TAMAMLANDI: ['Tamamlandı', 'ok'], DURDURULDU: ['Durduruldu', ''], HATA: ['Hata', 'bad'] };
+const runTag = (r) => tag(...(RUN_STATUS[r.status] || [r.status, '']));
+const pct = (x) => '%' + x.toFixed(1).replace('.', ',');
+
+async function showExperiments() {
+  if (!has('YONETICI')) return h('div', { class: 'notice' }, 'Deneyleri yalnızca Yönetici görebilir.');
+  const [o, s] = await Promise.all([api('/experiments'), api('/settings')]);
+  const panel = h('div', { class: 'panel' }, h('h1', {}, 'Çeviri deneyleri'),
+    h('p', { class: 'muted small' }, 'Test kümesindeki niyet cümleleri seçilen modele verilir ve her sonuç beklenen çıktıyla karşılaştırılır. ',
+      'Deney arka planda çalışır; ağa kural yazmaz. Bu sırada canlı çeviriler aynı model sunucusunu kullandığı için yavaşlar.'));
+  if (o.datasetError) {
+    panel.append(h('p', { class: 'notice bad' }, o.datasetError));
+  } else {
+    const model = h('input', { type: 'text', id: 'exp-model', value: s.llm.model, maxlength: 100, autocomplete: 'off', class: 'mono', list: 'exp-models' });
+    const models = h('datalist', { id: 'exp-models' });
+    api('/settings/llm/models').then((m) => models.replaceChildren(...m.models.map((x) => h('option', { value: x })))).catch(() => {});
+    const limit = h('input', { type: 'number', id: 'exp-limit', value: String(o.dataset.cases), min: 1, max: o.dataset.cases, step: 1 });
+    const status = h('div', {});
+    async function start(ev) {
+      ev.preventDefault();
+      const form = ev.currentTarget;
+      form.inert = true;
+      try {
+        const run = await api('/experiments', { model: model.value, limit: Number(limit.value) });
+        location.hash = '#/deney/' + run.id;
+      } catch (e) {
+        status.replaceChildren(h('p', { class: 'notice bad' }, e.message));
+      } finally {
+        form.inert = false;
+      }
+    }
+    panel.append(h('form', { onsubmit: start }, h('h2', {}, 'Yeni deney'),
+      h('p', { class: 'small' }, 'Test kümesi: ' + o.dataset.cases + ' vaka, ' + o.dataset.intents + ' niyet cümlesi. Sağlayıcı: ' + s.llm.provider +
+        ', sıcaklık ' + s.llm.temperature + ', yeniden deneme ' + s.llm.maxRetries + ' (Ayarlar sekmesinden). Yerel modelde bütün küme 1–2 saat sürebilir.'),
+      h('div', { class: 'row', style: 'align-items:flex-end' },
+        h('label', { class: 'field', for: 'exp-model', style: 'margin:0;flex:2' }, h('span', {}, 'Model'), model, models),
+        h('label', { class: 'field', for: 'exp-limit', style: 'margin:0' }, h('span', {}, 'Vaka sayısı (1–' + o.dataset.cases + ')'), limit),
+        h('button', { type: 'submit', class: 'primary' }, 'Deneyi başlat')),
+      h('p', { class: 'muted small' }, 'Vaka sayısı küçültülürse her kalıptan eşit pay alınır; her vakada iki cümle vardır.'),
+      status));
+  }
+  const list = h('div', { class: 'panel' }, h('h2', { style: 'margin-top:0' }, 'Son deneyler'));
+  if (!o.runs.length) {
+    list.append(h('p', { class: 'muted' }, 'Henüz deney yok. Uygulama yeniden başlatılınca liste boşalır; raporlar data/deneyler klasöründe kalır.'));
+  } else {
+    list.append(h('table', {}, h('thead', {}, h('tr', {}, ['#', 'Model', 'Başlatan', 'Başladı', 'Durum', 'İlerleme', 'Doğruluk'].map((x) => h('th', {}, x)))),
+      h('tbody', {}, o.runs.map((r) => h('tr', {},
+        h('td', {}, h('a', { href: '#/deney/' + r.id }, '#' + r.id)), h('td', { class: 'mono' }, r.model), h('td', {}, r.actor),
+        h('td', {}, when(r.startedAt)), h('td', {}, runTag(r)), h('td', {}, r.done + ' / ' + r.total),
+        h('td', {}, r.done ? pct(r.accuracy) : '—'))))));
+  }
+  return h('div', {}, panel, list);
+}
+
+async function showExperiment(id) {
+  if (!has('YONETICI')) return h('div', { class: 'notice' }, 'Deneyleri yalnızca Yönetici görebilir.');
+  // Yenileme yalnızca bu çizim hâlâ ekrandaysa yapılır: başka bir sayfaya geçildiyse oradaki form bozulmasın
+  const token = renderToken;
+  const r = await api('/experiments/' + id);
+  if (r.status === 'CALISIYOR') {
+    setTimeout(() => { if (renderToken === token) route(); }, 4000);
+  }
+  const progress = r.total ? Math.round(100 * r.done / r.total) : 0;
+  const head = h('div', { class: 'panel' }, h('p', { class: 'small' }, h('a', { href: '#/deneyler' }, '← Deneyler')),
+    h('h1', {}, 'Deney #' + r.id + ' ', runTag(r)),
+    kv([['Model', h('span', { class: 'mono' }, r.provider + ' / ' + r.model)], ['Başlatan', r.actor], ['Başladı', when(r.startedAt)],
+      ['Bitti', when(r.finishedAt)], ['Küme', r.cases + ' vaka, ' + r.total + ' cümle'],
+      ['İlerleme', h('span', {}, h('progress', { max: r.total, value: r.done }), ' ' + r.done + ' / ' + r.total + ' (%' + progress + ')')],
+      ['Doğruluk', r.done ? h('strong', {}, pct(r.accuracy) + ' (' + r.correct + ' / ' + r.done + ')') : '—'],
+      ['Sağlayıcı hatası', String(r.providerErrors)], ['Ortanca gecikme', r.medianLatencyMs + ' ms'], ['Toplam token', String(r.totalTokens)],
+      ['Rapor', r.reportFolder ? h('span', { class: 'mono' }, 'data/deneyler/' + r.reportFolder) : '—']]));
+  if (r.error) head.append(h('p', { class: 'notice bad' }, r.error));
+  if (r.reportError) head.append(h('p', { class: 'notice bad' }, r.reportError));
+  const actions = h('div', { class: 'row', style: 'margin-top:12px' });
+  if (r.done) actions.append(h('a', { class: 'button', href: '/api/experiments/' + r.id + '/csv', download: '' }, 'CSV indir'));
+  if (r.status === 'CALISIYOR') {
+    const stop = h('button', { type: 'button', class: 'bad' }, r.cancelRequested ? 'Durduruluyor…' : 'Durdur');
+    stop.disabled = r.cancelRequested;
+    stop.addEventListener('click', async () => {
+      stop.disabled = true;
+      try {
+        await api('/experiments/' + r.id + '/cancel', {});
+        toast('Deney o anki cümle bitince duracak.');
+        route();
+      } catch (e) {
+        toast(e.message, true);
+        stop.disabled = false;
+      }
+    });
+    actions.append(stop, h('span', { class: 'muted small' }, 'Sayfa 4 saniyede bir yenilenir.'));
+  }
+  head.append(actions);
+  const parts = [head];
+  if (r.done) {
+    parts.push(h('div', { class: 'panel' }, h('h2', { style: 'margin-top:0' }, 'Kalıba göre doğruluk'),
+      h('table', {}, h('thead', {}, h('tr', {}, ['Kalıp', 'Doğru', 'Toplam', 'Oran'].map((x) => h('th', {}, x)))),
+        h('tbody', {}, r.patterns.map((p) => h('tr', {}, h('td', {}, p.pattern), h('td', {}, String(p.correct)), h('td', {}, String(p.total)),
+          h('td', {}, pct(100 * p.correct / p.total)))))),
+      h('h2', {}, 'Sonuç türleri'),
+      kv(Object.entries(r.outcomes).map(([k, v]) => [k, v + ' (' + pct(100 * v / r.done) + ')']))));
+    const wrong = h('div', { class: 'panel' }, h('h2', { style: 'margin-top:0' }, 'Yanlış sonuçlar (' + (r.done - r.correct) + ')'));
+    if (!r.wrong.length) wrong.append(h('p', { class: 'muted' }, 'Yok.'));
+    else {
+      wrong.append(h('table', {}, h('thead', {}, h('tr', {}, ['Cümle', 'Kalıp', 'Sonuç', 'Niyet', 'Açıklama'].map((x) => h('th', {}, x)))),
+        h('tbody', {}, r.wrong.map((w) => h('tr', {}, h('td', { class: 'mono' }, w.intentId), h('td', {}, w.pattern), h('td', {}, w.outcome),
+          h('td', {}, w.intent), h('td', { class: 'small' }, w.detail))))));
+      if (r.done - r.correct > r.wrong.length) wrong.append(h('p', { class: 'muted small' }, 'İlk ' + r.wrong.length + ' tanesi gösteriliyor; hepsi CSV dosyasında.'));
+    }
+    parts.push(wrong);
+  }
+  return h('div', {}, ...parts);
 }
 
 // ------------------------------------------------------------------ kullanıcılar (YB-03, SRS FR-49)

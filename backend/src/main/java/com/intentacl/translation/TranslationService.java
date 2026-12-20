@@ -48,15 +48,22 @@ public class TranslationService {
             "Önceki yanıtında geçerli bir JSON nesnesi bulunamadı. Yalnızca tek bir JSON nesnesi "
                     + "döndür; açıklama, giriş cümlesi ya da markdown kod çiti ekleme.";
 
-    private final LlmProvider provider;
     private final IrValidator validator;
-    private final LlmProperties properties;
+    /** Sağlayıcı ve ayarları; ayarlar ekranından değiştirilebilir (UI-10). Her çeviri başında bir kez okunur. */
+    private volatile Engine engine;
+
+    /** Birlikte değişen sağlayıcı ve ayarlar. */
+    public record Engine(LlmProvider provider, LlmProperties properties) {
+        public Engine {
+            Objects.requireNonNull(provider, "provider");
+            Objects.requireNonNull(properties, "properties");
+        }
+    }
     private final ObjectMapper json = JsonMapper.builder().build();
 
     public TranslationService(LlmProvider provider, IrValidator validator, LlmProperties properties) {
-        this.provider = Objects.requireNonNull(provider, "provider");
         this.validator = Objects.requireNonNull(validator, "validator");
-        this.properties = Objects.requireNonNull(properties, "properties");
+        this.engine = new Engine(provider, properties);
     }
 
     /** Varsayılan doğrulayıcıyla kurar. */
@@ -95,19 +102,20 @@ public class TranslationService {
 
         List<TranslationAttempt> attempts = new ArrayList<>();
         String feedback = "";
+        Engine eng = engine; // çeviri sürerken model değiştirilse de bu çeviri tek modelle biter
 
-        for (int number = 1; number <= properties.maxAttempts(); number++) {
+        for (int number = 1; number <= eng.properties().maxAttempts(); number++) {
             String combined = expert.isEmpty() ? feedback
                     : feedback.isEmpty() ? expert : expert + "\n\n" + feedback;
             LlmRequest request = PromptTemplate.request(intent, inventory, activeRules, combined);
 
             LlmResponse response;
             try {
-                response = provider.complete(request);
+                response = eng.provider().complete(request);
             } catch (LlmException e) {
                 // Sağlayıcı hatası yeniden denenmez: FR-10 yalnızca şema hatasında yeniden deneme
                 // ister, ulaşılamayan bir sağlayıcı ya da kota hatası aynı istemle düzelmez.
-                attempts.add(attempt(number, "", 0, 0, 0,
+                attempts.add(attempt(eng, number, "", 0, 0, 0,
                         TranslationAttempt.Status.PROVIDER_ERROR, List.of(e.getMessage())));
                 LOG.warn("Çeviri sağlayıcı hatasıyla durdu: {}", e.getMessage());
                 return new TranslationResult(TranslationResult.Outcome.FAILED, List.of(), null, attempts);
@@ -115,7 +123,7 @@ public class TranslationService {
 
             Optional<String> extracted = JsonExtractor.extract(response.text());
             if (extracted.isEmpty()) {
-                attempts.add(fromResponse(number, response, TranslationAttempt.Status.PARSE_ERROR,
+                attempts.add(fromResponse(eng, number, response, TranslationAttempt.Status.PARSE_ERROR,
                         List.of("Yanıtta dengeli bir JSON nesnesi bulunamadı")));
                 feedback = PARSE_FEEDBACK;
                 continue;
@@ -125,7 +133,7 @@ public class TranslationService {
             try {
                 parsed = json.readValue(extracted.get(), Object.class);
             } catch (JacksonException e) {
-                attempts.add(fromResponse(number, response, TranslationAttempt.Status.PARSE_ERROR,
+                attempts.add(fromResponse(eng, number, response, TranslationAttempt.Status.PARSE_ERROR,
                         List.of("JSON ayrıştırılamadı: " + e.getMessage())));
                 feedback = PARSE_FEEDBACK;
                 continue;
@@ -134,13 +142,13 @@ public class TranslationService {
             ValidationResult validation = validator.validate(parsed, inventory, activeRules);
             switch (validation.outcome()) {
                 case VALID -> {
-                    attempts.add(fromResponse(number, response, TranslationAttempt.Status.OK, List.of()));
+                    attempts.add(fromResponse(eng, number, response, TranslationAttempt.Status.OK, List.of()));
                     LOG.debug("Niyet {} denemede çevrildi, {} kural", number, validation.rules().size());
                     return new TranslationResult(TranslationResult.Outcome.TRANSLATED,
                             validation.rules(), null, attempts);
                 }
                 case AMBIGUOUS -> {
-                    attempts.add(fromResponse(number, response, TranslationAttempt.Status.AMBIGUOUS, List.of()));
+                    attempts.add(fromResponse(eng, number, response, TranslationAttempt.Status.AMBIGUOUS, List.of()));
                     return new TranslationResult(TranslationResult.Outcome.AMBIGUOUS,
                             List.of(), validation.question(), attempts);
                 }
@@ -149,12 +157,12 @@ public class TranslationService {
                     // (SDD Çizelge 4.2).
                     Optional<String> question = validation.unknownNameQuestion();
                     if (question.isPresent()) {
-                        attempts.add(fromResponse(number, response, TranslationAttempt.Status.AMBIGUOUS,
+                        attempts.add(fromResponse(eng, number, response, TranslationAttempt.Status.AMBIGUOUS,
                                 messages(validation)));
                         return new TranslationResult(TranslationResult.Outcome.AMBIGUOUS,
                                 List.of(), question.get(), attempts);
                     }
-                    attempts.add(fromResponse(number, response, TranslationAttempt.Status.VALIDATION_ERROR,
+                    attempts.add(fromResponse(eng, number, response, TranslationAttempt.Status.VALIDATION_ERROR,
                             messages(validation)));
                     feedback = validation.feedbackForLlm();
                 }
@@ -171,24 +179,33 @@ public class TranslationService {
     }
 
     public LlmProvider provider() {
-        return provider;
+        return engine.provider();
+    }
+
+    public LlmProperties properties() {
+        return engine.properties();
+    }
+
+    /** Sağlayıcıyı ve ayarları değiştirir; süren çeviriler eskisiyle biter (UI-10). */
+    public void reconfigure(LlmProvider provider, LlmProperties properties) {
+        this.engine = new Engine(provider, properties);
     }
 
     private static List<String> messages(ValidationResult validation) {
         return validation.errors().stream().map(ValidationIssue::message).toList();
     }
 
-    private TranslationAttempt fromResponse(int number, LlmResponse response,
+    private TranslationAttempt fromResponse(Engine eng, int number, LlmResponse response,
                                             TranslationAttempt.Status status, List<String> errors) {
-        return attempt(number, response.text(), response.durationMillis(), response.promptTokens(),
+        return attempt(eng, number, response.text(), response.durationMillis(), response.promptTokens(),
                 response.completionTokens(), status, errors);
     }
 
-    private TranslationAttempt attempt(int number, String raw, long millis, int promptTokens,
+    private TranslationAttempt attempt(Engine eng, int number, String raw, long millis, int promptTokens,
                                        int completionTokens, TranslationAttempt.Status status,
                                        List<String> errors) {
-        return new TranslationAttempt(number, provider.name(), provider.model(), PromptTemplate.VERSION,
+        return new TranslationAttempt(number, eng.provider().name(), eng.provider().model(), PromptTemplate.VERSION,
                 raw, millis, promptTokens, completionTokens,
-                properties.estimatedCost(promptTokens + completionTokens), status, errors, Instant.now());
+                eng.properties().estimatedCost(promptTokens + completionTokens), status, errors, Instant.now());
     }
 }

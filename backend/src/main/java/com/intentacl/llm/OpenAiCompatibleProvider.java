@@ -43,6 +43,16 @@ public class OpenAiCompatibleProvider extends HttpLlmProvider {
     }
 
     @Override
+    protected String modelsPath() {
+        return "/v1/models";
+    }
+
+    @Override
+    protected List<String> parseModels(Map<?, ?> body) {
+        return names(body, "data", "id");
+    }
+
+    @Override
     protected void authorize(HttpRequest.Builder builder) {
         builder.header("Authorization", "Bearer " + apiKey);
     }
