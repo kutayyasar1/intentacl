@@ -11,6 +11,7 @@ import com.intentacl.rule.AclRule;
 import com.intentacl.translation.TranslationAttempt;
 import com.intentacl.workflow.ChangeSet;
 import com.intentacl.workflow.Decision;
+import com.intentacl.workflow.ImpactSummary;
 import com.intentacl.workflow.NetworkSnapshot;
 import com.intentacl.workflow.StatusEvent;
 import com.intentacl.workflow.PlannedChange;
@@ -92,7 +93,7 @@ public final class ApiViews {
                                 String status, String detail, boolean canApprove, boolean canReject,
                                 List<RuleView> changes, List<ConflictView> conflicts, boolean hasBlockingConflict,
                                 TranslationView translation, DecisionView decision, List<String> applyLog,
-                                boolean canRevise, Long revisionOf, Long revisedAs) {
+                                boolean canRevise, Long revisionOf, Long revisedAs, ImpactSummary impact) {
 
         static ChangeSetView of(ChangeSet cs) {
             return new ChangeSetView(cs.id(), cs.intent(), cs.submittedBy(), cs.createdAt(), cs.updatedAt(),
@@ -101,11 +102,10 @@ public final class ApiViews {
                     cs.conflicts().conflicts().stream().map(ConflictView::of).toList(),
                     cs.conflicts().hasBlocking(), TranslationView.of(cs.translation()),
                     DecisionView.of(cs.decision()), cs.applyLog(), cs.status().canBeRevised(), cs.revisionOf(),
-                    cs.revisedAs());
+                    cs.revisedAs(), ImpactSummary.of(cs.intent(), cs.changes()));
         }
     }
 
-    /** Ağda duran bir kural. */
     /**
      * Ağdaki bir kural.
      *

@@ -429,6 +429,7 @@ function changeSetPage(cs, history) {
     h('a', { href: '#/kume/' + cs.revisedAs }, '#' + cs.revisedAs + ' →')));
 
   const parts = [head];
+  if (cs.changes.length) parts.push(impactPanel(cs));
   if (inflight.has(cs.id)) {
     parts.push(h('div', { class: 'panel' }, spinner(inflight.get(cs.id) === 'approve'
       ? 'Bu küme için onay işleniyor: ağ yeniden okunuyor ve kurallar denetleyiciye yazılıyor…' : 'Bu küme için ret işleniyor…')));
@@ -457,6 +458,17 @@ function changeSetPage(cs, history) {
     : h('p', { class: 'notice warn' }, 'Durum geçmişi okunamadı; sayfayı yenileyin.'));
   parts.push(body);
   return h('div', {}, h('p', {}, h('a', { href: '#/kuyruk' }, '← Değişiklik kümeleri')), parts);
+}
+
+/** Küme onaylanırsa (ya da onaylandıysa) ağda ne değişir; niyetle uyuşmayan kurallar için uyarı. */
+function impactPanel(cs) {
+  const title = cs.status === 'APPLIED' ? 'Ağda ne değişti'
+    : (cs.canApprove || cs.status === 'BLOCKED') ? 'Onaylanırsa ne olur?' : 'Etki özeti';
+  const panel = h('div', { class: 'panel' }, h('h2', { style: 'margin-top:0' }, title),
+    h('p', { class: 'summary' }, h('strong', {}, cs.impact.headline)),
+    h('ul', { class: 'impact' }, cs.impact.lines.map((l) => h('li', {}, l))));
+  for (const w of cs.impact.warnings) panel.append(h('p', { class: 'notice warn' }, w));
+  return panel;
 }
 
 function decisionPanel(cs) {

@@ -154,7 +154,10 @@ class ChangeSetControllerTest {
                 .andExpect(jsonPath("$.translation.outcome").value("TRANSLATED"))
                 .andExpect(jsonPath("$.translation.attempts[0].status").value("OK"))
                 .andExpect(jsonPath("$.translation.attempts[0].rawOutput", containsString("guest_net")))
-                .andExpect(jsonPath("$.decision").doesNotExist());
+                .andExpect(jsonPath("$.decision").doesNotExist())
+                .andExpect(jsonPath("$.impact.headline").value("1 yeni engel."))
+                .andExpect(jsonPath("$.impact.lines[0]", startsWith("Engellenir: guest_net (10.0.3.0/24) → ")))
+                .andExpect(jsonPath("$.impact.warnings", hasSize(0)));
     }
 
     @Test
