@@ -114,8 +114,9 @@ ya da yeniden düzeltme isteyebilir. Ağda **zaten duran** bir kuralla gereksizl
 öncelik) uygulamada ikinci kez eklenmez, uygulama kaydına “zaten ağda” yazılır.
 
 Kuralın geldiği niyet, denetleyici numarasına göre değil içeriğe göre bulunur (Ryu yeniden başlayınca
-numaralar sıfırlanır): uygulanmış kümeler uygulanma sırasıyla izlenir, kuralı ilk ekleyen küme kaynak
-sayılır, bir küme kuralı silince bağlantı kalkar ve yeniden ekleyen küme yeni kaynak olur.
+numaralar sıfırlanır): uygulanmış kümeler uygulanma sırasıyla izlenir, kuralı gerçekten kuran (en son
+ekleyen) küme kaynak sayılır; ağda zaten durduğu için kuralı eklemeyen küme kaynak sayılmaz. Bir küme
+kuralı silince bağlantı kalkar ve yeniden ekleyen küme yeni kaynak olur.
 
 **Etki özeti.** Uzman kural tablosunu okumadan önce kümenin ne yapacağını görür: “Engellenir: guest_net
 (10.0.3.0/24) → web_server (10.0.1.10/32), HTTP (tcp/80)”, “Engel kaldırılır: … Bu trafiğe artık altındaki
