@@ -1,6 +1,8 @@
 package com.intentacl.config;
 
 import com.intentacl.adapter.ControllerAdapter;
+import com.intentacl.adapter.ControllerCallStore;
+import com.intentacl.adapter.InMemoryControllerCallStore;
 import com.intentacl.audit.AuditLog;
 import com.intentacl.audit.AuditTrail;
 import com.intentacl.audit.InMemoryAuditLog;
@@ -11,6 +13,7 @@ import com.intentacl.context.InMemoryInventoryVersionRepository;
 import com.intentacl.context.InventoryService;
 import com.intentacl.context.InventoryVersionRepository;
 import com.intentacl.persistence.JdbcAuditLog;
+import com.intentacl.persistence.JdbcControllerCallStore;
 import com.intentacl.persistence.JdbcChangeSetRepository;
 import com.intentacl.persistence.JdbcInventoryVersionRepository;
 import com.intentacl.persistence.JdbcUserRepository;
@@ -114,6 +117,21 @@ public class WorkflowConfig {
                 yield new JdbcUserRepository(dataSource.getObject());
             }
             case "memory" -> new InMemoryUserRepository();
+            default -> throw new IllegalStateException(STORE + " ayarı \"jdbc\" ya da \"memory\" olmalı: \"" + store + "\"");
+        };
+    }
+
+    /** Denetleyici çağrılarının kalıcı kaydı (FR-41); {@code intentacl.store} ayarına göre veritabanı ya da bellek. */
+    @Bean
+    public ControllerCallStore controllerCallStore(Environment environment, ObjectProvider<DataSource> dataSource) {
+        Binder binder = Binder.get(environment);
+        String store = binder.bind(STORE, String.class).orElse("jdbc").strip();
+        return switch (store) {
+            case "jdbc" -> {
+                binder.bind("spring.datasource.url", String.class).ifBound(WorkflowConfig::createSqliteDirectory);
+                yield new JdbcControllerCallStore(dataSource.getObject());
+            }
+            case "memory" -> new InMemoryControllerCallStore();
             default -> throw new IllegalStateException(STORE + " ayarı \"jdbc\" ya da \"memory\" olmalı: \"" + store + "\"");
         };
     }

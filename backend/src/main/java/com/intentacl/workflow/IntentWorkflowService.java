@@ -1,6 +1,7 @@
 package com.intentacl.workflow;
 
 import com.intentacl.adapter.ControllerAdapter;
+import com.intentacl.adapter.ControllerCallLog;
 import com.intentacl.adapter.ControllerException;
 import com.intentacl.adapter.ControllerRule;
 import com.intentacl.adapter.RyuRuleMapper;
@@ -256,35 +257,38 @@ public class IntentWorkflowService {
                 throw new WorkflowException.NotAllowed("Görevler ayrılığı: " + who + " kendi girdiği niyetten "
                         + "oluşan kümeyi onaylayamaz (#" + id + "); başka bir ağ uzmanı onaylamalı");
             }
-            controller.prepare();
-            NetworkSnapshot network = NetworkSnapshot.of(controller.listRules());
-            Instant now = clock.instant();
-            cs = cs.withDecision(new Decision(true, who, note, now));
+            // Bu onaydaki denetleyici çağrıları (geri alma dahil) uygulama kaydında kümeye bağlanır (FR-41)
+            try (ControllerCallLog.Scope ignored = ControllerCallLog.changeSet(id)) {
+                controller.prepare();
+                NetworkSnapshot network = NetworkSnapshot.of(controller.listRules());
+                Instant now = clock.instant();
+                cs = cs.withDecision(new Decision(true, who, note, now));
 
-            List<String> changed = changedDeleteTargets(cs.changes(), network);
-            if (!changed.isEmpty()) {
-                return repository.save(cs.transition(ChangeSetStatus.OUTDATED,
-                        "Küme hazırlandıktan sonra ağ değişti: " + String.join("; ", changed)
-                                + ". Hiçbir değişiklik uygulanmadı; niyeti yeniden girin.", now));
-            }
-            ConflictReport report = detect(cs.changes(), network, context().protectedFlows());
-            cs = cs.withConflicts(report);
-            if (blocks(report)) {
-                return repository.save(cs.transition(ChangeSetStatus.BLOCKED,
-                        "Onay sırasında ağ yeniden okundu ve engelleyici çakışma bulundu; hiçbir değişiklik "
-                                + "uygulanmadı (SRS FR-22).", now));
-            }
-            ChangeSet applying = repository.save(cs.transition(ChangeSetStatus.APPLYING,
-                    "Onaylandı; değişiklikler ağa uygulanıyor.", now));
-            ChangeSet done = apply(applying, network);
-            try {
-                return repository.save(done);
-            } catch (RuntimeException e) {
-                // Ağ değişti ama sonuç yazılamadı: küme APPLYING'de kalır ve bir sonraki açılışta
-                // APPLY_FAILED yapılır. Gerçek sonucu en azından günlükte bırak.
-                LOG.error("Değişiklik kümesi #{} ağa uygulandı ama sonucu kaydedilemedi. Gerçek sonuç: {} — {}. "
-                                + "Uygulama kaydı: {}", id, done.status(), done.detail(), done.applyLog(), e);
-                throw e;
+                List<String> changed = changedDeleteTargets(cs.changes(), network);
+                if (!changed.isEmpty()) {
+                    return repository.save(cs.transition(ChangeSetStatus.OUTDATED,
+                            "Küme hazırlandıktan sonra ağ değişti: " + String.join("; ", changed)
+                                    + ". Hiçbir değişiklik uygulanmadı; niyeti yeniden girin.", now));
+                }
+                ConflictReport report = detect(cs.changes(), network, context().protectedFlows());
+                cs = cs.withConflicts(report);
+                if (blocks(report)) {
+                    return repository.save(cs.transition(ChangeSetStatus.BLOCKED,
+                            "Onay sırasında ağ yeniden okundu ve engelleyici çakışma bulundu; hiçbir değişiklik "
+                                    + "uygulanmadı (SRS FR-22).", now));
+                }
+                ChangeSet applying = repository.save(cs.transition(ChangeSetStatus.APPLYING,
+                        "Onaylandı; değişiklikler ağa uygulanıyor.", now));
+                ChangeSet done = apply(applying, network);
+                try {
+                    return repository.save(done);
+                } catch (RuntimeException e) {
+                    // Ağ değişti ama sonuç yazılamadı: küme APPLYING'de kalır ve bir sonraki açılışta
+                    // APPLY_FAILED yapılır. Gerçek sonucu en azından günlükte bırak.
+                    LOG.error("Değişiklik kümesi #{} ağa uygulandı ama sonucu kaydedilemedi. Gerçek sonuç: {} — {}. "
+                                    + "Uygulama kaydı: {}", id, done.status(), done.detail(), done.applyLog(), e);
+                    throw e;
+                }
             }
         }
     }

@@ -417,12 +417,28 @@ async function showQueue(status) {
 const inflight = new Map();
 
 async function showChangeSet(id) {
-  const [cs, history] = await Promise.all([api('/change-sets/' + id),
-    api('/change-sets/' + id + '/history').catch(() => null)]);
-  return changeSetPage(cs, history);
+  const [cs, history, calls] = await Promise.all([api('/change-sets/' + id),
+    api('/change-sets/' + id + '/history').catch(() => null),
+    has('AG_UZMANI') || has('YONETICI') ? api('/change-sets/' + id + '/controller-calls').catch(() => null) : null]);
+  return changeSetPage(cs, history, calls);
 }
 
-function changeSetPage(cs, history) {
+/** Onay sırasında denetleyiciye yapılan çağrılar (SRS FR-41); en eskisi üstte. */
+function controllerCallsPanel(page) {
+  const calls = page.calls;
+  const rows = [...calls].reverse().map((c) => h('tr', { class: c.success ? '' : 'bad' },
+    h('td', { class: 'small' }, when(c.at)), h('td', { class: 'mono' }, c.method + ' ' + c.path),
+    h('td', { class: 'mono small' }, c.request || '—'),
+    h('td', {}, c.httpStatus ? String(c.httpStatus) : 'yanıt yok'), h('td', {}, c.success ? tag('Başarılı', 'ok') : tag('Başarısız', 'bad')),
+    h('td', { class: 'small' }, c.durationMillis + ' ms'), h('td', { class: 'small' }, c.detail || '')));
+  return h('details', {}, h('summary', {}, 'Denetleyici çağrıları (' + calls.length + ')'),
+    h('p', { class: 'muted small' }, 'Bu kümenin onayında Ryu\'ya yapılan yazma çağrıları ve başarısız çağrılar (geri alma dahil). Kural listesi okumaları yalnızca sunucu günlüğündedir.'),
+    h('table', {}, h('thead', {}, h('tr', {}, ['Zaman', 'İstek', 'Gövde', 'HTTP', 'Sonuç', 'Süre', 'Açıklama'].map((x) => h('th', {}, x)))),
+      h('tbody', {}, rows)),
+    page.next ? h('p', { class: 'muted small' }, 'Yalnızca en yeni ' + calls.length + ' çağrı gösteriliyor; hepsi uygulama_kaydi tablosunda.') : null);
+}
+
+function changeSetPage(cs, history, calls) {
   const head = h('div', { class: 'panel' },
     h('div', { class: 'row' }, h('h1', {}, 'Değişiklik kümesi #' + cs.id), statusTag(cs.status)),
     h('p', { style: 'font-size:16px' }, '“', cs.intent, '”'),
@@ -456,6 +472,7 @@ function changeSetPage(cs, history) {
       cs.decision.actor, ' · ', when(cs.decision.at), cs.decision.note ? ' · “' + cs.decision.note + '”' : ''));
   }
   if (cs.applyLog.length) body.append(h('h2', {}, 'Uygulama kaydı'), h('ol', { class: 'log mono' }, cs.applyLog.map((l) => h('li', {}, l))));
+  if (calls && calls.calls.length) body.append(controllerCallsPanel(calls));
   body.append(h('h2', {}, 'Çeviri'), translationDetails(cs.translation));
   body.append(h('h2', {}, 'Durum geçmişi'), history
     ? h('ul', { class: 'timeline' }, history.map((e) =>

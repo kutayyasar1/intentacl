@@ -32,7 +32,7 @@ Doğal dilde ifade edilen erişim niyetlerini ACL kurallarına çeviren, kuralla
 | YB-17 Kalıcılık (`com.intentacl.persistence`) | Tamamlandı, testli; değişiklik kümeleri ve durum geçmişi (denetim izi) SQLite veritabanında (`backend/data/intentacl.db`), şema Flyway göçleriyle, çalışırken tek çağrıyla yedek. Süreç öldürülse de onaylanmış kayıtlar kaybolmaz (ayrı JVM ile çökme testi) |
 | YB-02 REST API (`com.intentacl.api`) | Tamamlandı, testli; uç noktalar aşağıda, hatalar RFC 9457 biçiminde. Niyeti giren ve karar veren, oturum açmış kullanıcıdır |
 | YB-03 Kimlik doğrulama ve yetkilendirme (`com.intentacl.auth`, `config/SecurityConfig`) | Tamamlandı, testli; oturum + CSRF, bcrypt, üç rol (Talep Eden, Ağ Uzmanı, Yönetici) ve her uç noktada rol denetimi, kullanıcı yönetimi, görevler ayrılığı. Aşağıda “Kullanıcılar ve roller” |
-| YB-12 Ryu bağdaştırıcısı (`com.intentacl.adapter`) | Tamamlandı, testli; 34 vakalık test kümesi (`datasets/bagdastirici/`), her REST çağrısı kaydediliyor, kapsam ≥ %80 denetimi. gerçek Ryu'ya karşı entegrasyon testi sanal makinede geçti (10.12.2026) |
+| YB-12 Ryu bağdaştırıcısı (`com.intentacl.adapter`) | Tamamlandı, testli; 34 vakalık test kümesi (`datasets/bagdastirici/`), her REST çağrısı günlüğe, yazma çağrıları ve başarısız çağrılar `uygulama_kaydi` tablosuna kümesiyle birlikte yazılıyor (FR-40, FR-41), kapsam ≥ %80 denetimi. gerçek Ryu'ya karşı entegrasyon testi sanal makinede geçti (10.12.2026) |
 | YB-06 LLM sağlayıcı katmanı (`com.intentacl.llm`) | Tamamlandı, testli; Ollama ve OpenAI uyumlu API ortak arayüz arkasında (SDD tasarım kararı), sağlayıcı kod değişmeden ayarla seçilir (FR-08). Yönetici modeli, sıcaklığı, yeniden deneme sayısını ve zaman aşımını Ayarlar ekranından yeniden başlatmadan değiştirir (UI-10); her kayıt `llm_ayari` tablosunda yeni bir sürümdür |
 | YB-16 Deney ve değerlendirme (`com.intentacl.experiment`) | Tamamlandı, testli; çeviri test kümesi arayüzden seçilen modelle arka planda çalıştırılır, sonuç beklenen çıktıyla puanlanır, ilerleme izlenir, deney durdurulabilir; rapor Markdown, JSON ve CSV (UI-11, FR-42…47). Aynı kod `TranslationExperimentTest` ile komut satırından da çalışır |
 | YB-07 Çeviri hizmeti (`com.intentacl.translation`) | Tamamlandı, testli; şema hatasında en fazla iki yeniden deneme, belirsiz niyette soru döndürür, her deneme kaydedilir (FR-13) |
@@ -137,6 +137,14 @@ için tek satır ve en fazla 200 karakterdir. Korunan akış dosyası sonradan d
 uyuşmazsa uygulama açılmaz ve sürüm numarasını söyler; dosyayı düzeltin ya da uygulamayı
 `--intentacl.protected-flows-file=` (boş) ile açıp envanteri arayüzden düzeltin.
 
+**Denetleyici çağrı kaydı** (FR-41). Ryu'ya yapılan yazma çağrıları (modülü açma, kural ekleme ve
+silme, geri alma dahil) ve başarısız her çağrı `uygulama_kaydi` tablosuna yazılır: zaman, anahtar,
+yöntem, yol, istek gövdesi, HTTP durumu, yanıt (en çok 4000 karakter), başarılı mı, açıklama, süre ve
+çağrının hangi değişiklik kümesinin onayında yapıldığı. Başarılı okumalar (kural listesi) çok sık
+olduğu için yalnızca sunucu günlüğüne yazılır. Küme ayrıntı ekranında “Denetleyici çağrıları”
+açılınca o kümenin çağrıları görünür. Kayıt yazılamazsa ağdaki işlem yarıda kalmaz, hata günlüğe
+yazılır. Tablo yalnızca eklenebilir.
+
 **Denetim kaydı** (YB-15, UI-09). Güvenlikle ilgili her olay `denetim_kaydi` tablosuna yazılır:
 oturum açma (başarısız denemeler ve `curl -u` ile yanlış parola dahil) ve kapama (devre dışı bırakılan
 kullanıcının oturumunun sunucu tarafından kapatılması dahil), kullanıcı oluşturma, rol değişikliği
@@ -225,6 +233,8 @@ adresler `application.properties` dosyasındadır. Uygulama `backend/` klasörü
 | `GET /api/network/inventory/state` | Envanter ve sürümü (`version`; dosyadan geliyorsa 0), değiştiren, zaman, özet |
 | `PUT /api/network/inventory` `{"baseVersion": n, "objects": [{"name", "type", "value", "description"}]}` | **Yönetici.** Envanteri değiştirir, yeni sürüm döner; `baseVersion` geçerli sürüm değilse 409. `type`: `host`, `alt_ag`, `hizmet` |
 | `GET /api/audit[?type=&actor=&before=&limit=]`, `GET /api/audit/types` | **Yönetici.** Denetim kaydı, en yeni önce (`limit` en fazla 500, varsayılan 100); `next` bir sonraki sayfanın `before` değeri |
+| `GET /api/change-sets/{id}/controller-calls` | Kümenin onayında denetleyiciye yapılan çağrılar (FR-41) |
+| `GET /api/controller-calls[?before=&limit=]` | **Ağ Uzmanı, Yönetici.** Bütün denetleyici çağrıları, en yeni önce |
 | `GET /api/settings` | Geçerli ayarlar: LLM (`version`; dosyadan geliyorsa 0), Ryu, görevler ayrılığı |
 | `GET /api/settings/llm/models` | **Yönetici.** Sağlayıcıdaki modeller; sağlayıcıya ulaşılamazsa 502 |
 | `PUT /api/settings/llm` `{"baseVersion", "model", "temperature", "maxRetries", "timeoutSeconds"}` | **Yönetici.** Model ayarlarını değiştirir, yeni sürüm döner; `baseVersion` geçerli sürüm değilse 409 |
@@ -279,6 +289,7 @@ envanter sürümleri bellekte tutulur.
 | `kullanici` | Kullanıcılar: ad, bcrypt özeti, roller, etkinlik |
 | `denetim_kaydi` | Denetim kaydı (YB-15): zaman, yapan, adres, olay, hedef, ayrıntı; yalnızca eklenebilir |
 | `envanter_surumu` | Envanterin arayüzden kaydedilen sürümleri (UI-08), dosya biçiminde JSON; yalnızca eklenebilir, en büyük numaralı sürüm geçerlidir |
+| `uygulama_kaydi` | Denetleyici çağrıları (FR-41, SRS Çizelge 2.23): yazmalar ve başarısız çağrılar, kümesiyle; yalnızca eklenebilir |
 | `llm_ayari` | Model ayarlarının arayüzden kaydedilen sürümleri (UI-10): sağlayıcı, model, sıcaklık, yeniden deneme, zaman aşımı; yalnızca eklenebilir |
 
 **Yedek** (uygulama çalışırken, tek çağrı):

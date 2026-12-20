@@ -320,6 +320,12 @@ class SecurityIntegrationTest {
         mvc.perform(json(as(post("/api/experiments"), "uzman", "gizli-parola"), "{}")).andExpect(status().isForbidden());
         mvc.perform(as(get("/api/experiments/1/csv"), "uzman", "gizli-parola")).andExpect(status().isForbidden());
         mvc.perform(as(get("/api/experiments"), "yonetici", "ilk-parola-1")).andExpect(status().isOk());
+        // Denetleyici çağrı kaydı (FR-41): uzman ve yönetici bütününü görür
+        mvc.perform(as(get("/api/controller-calls"), "uzman", "gizli-parola")).andExpect(status().isOk());
+        mvc.perform(as(get("/api/controller-calls"), "yonetici", "ilk-parola-1")).andExpect(status().isOk());
+        createUser("talep", "\"TALEP_EDEN\"");
+        mvc.perform(as(get("/api/controller-calls"), "talep", "gizli-parola")).andExpect(status().isForbidden());
+        mvc.perform(as(get("/api/change-sets/1/controller-calls"), "talep", "gizli-parola")).andExpect(status().isForbidden());
     }
 
     @Test

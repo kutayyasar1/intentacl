@@ -11,14 +11,58 @@ import java.util.List;
  * Denetleyici çağrılarının kaydedildiği yer (SRS FR-40: uygulama ve geri alma işlemleri denetim
  * kaydına yazılmalıdır).
  *
- * <p>Kalıcılık katmanı (YB-17) eklenene kadar varsayılan gerçekleştirim çağrıları günlüğe basar.
- * Denetim kaydı birimi (YB-15) geldiğinde aynı arayüzü gerçekleştiren bir sınıf kayıtları
- * {@code uygulama_kaydi} tablosuna yazacaktır; bağdaştırıcıda değişiklik gerekmez
- * (SRS NFR-MNT-02).
+ * <p>Uygulamada çağrılar hem günlüğe basılır hem {@link ControllerCallStore} ile {@code uygulama_kaydi}
+ * tablosuna yazılır (SRS FR-41); bağdaştırıcı bunu bilmez (SRS NFR-MNT-02). İş akışı bir kümeyi
+ * uygularken {@link #changeSet(long)} ile kümenin numarasını bildirir, çağrılar o kümeye bağlanır.
  */
 public interface ControllerCallLog {
 
     void record(ControllerCall call);
+
+    /** O an uygulanan değişiklik kümesi; iş parçacığına bağlıdır. */
+    ThreadLocal<Long> CURRENT_CHANGE_SET = new ThreadLocal<>();
+
+    /** Kapatılınca önceki duruma dönen kapsam ({@code try}-with-resources ile). */
+    interface Scope extends AutoCloseable {
+        @Override
+        void close();
+    }
+
+    /** Bu iş parçacığında kapsam kapanana kadar yapılan çağrılar {@code changeSetId} kümesine bağlanır. */
+    static Scope changeSet(long changeSetId) {
+        Long previous = CURRENT_CHANGE_SET.get();
+        CURRENT_CHANGE_SET.set(changeSetId);
+        return () -> {
+            if (previous == null) {
+                CURRENT_CHANGE_SET.remove();
+            } else {
+                CURRENT_CHANGE_SET.set(previous);
+            }
+        };
+    }
+
+    /** O an uygulanan kümenin numarası; küme dışındaysa {@code null}. */
+    static Long currentChangeSet() {
+        return CURRENT_CHANGE_SET.get();
+    }
+
+    /**
+     * Çağrıyı sırayla bütün kayıtlara verir. Birinin hatası ötekileri ve denetleyici işlemini durdurmaz:
+     * kayıt yazılamadı diye ağdaki işlem yarıda kalmamalı. Hata günlüğe yazılır.
+     */
+    static ControllerCallLog all(ControllerCallLog... logs) {
+        List<ControllerCallLog> list = List.of(logs);
+        return call -> {
+            for (ControllerCallLog log : list) {
+                try {
+                    log.record(call);
+                } catch (RuntimeException e) {
+                    LoggerFactory.getLogger(ControllerCallLog.class)
+                            .error("Denetleyici çağrısı kaydedilemedi: {}", call.describe(), e);
+                }
+            }
+        };
+    }
 
     /** Günlüğe basan varsayılan gerçekleştirim. */
     static ControllerCallLog slf4j() {

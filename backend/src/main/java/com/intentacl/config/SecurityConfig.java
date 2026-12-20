@@ -211,6 +211,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/network/inventory").hasRole(Role.YONETICI.name())
                         .requestMatchers("/api/settings/llm/**", "/api/settings/llm").hasRole(Role.YONETICI.name())
                         .requestMatchers("/api/experiments/**", "/api/experiments").hasRole(Role.YONETICI.name())
+                        .requestMatchers("/api/controller-calls", "/api/change-sets/*/controller-calls")
+                                .hasAnyRole(Role.AG_UZMANI.name(), Role.YONETICI.name())
                         .requestMatchers("/api/users/**", "/api/admin/**", "/api/audit/**", "/api/audit")
                         .hasRole(Role.YONETICI.name())
                         .requestMatchers("/api/**").authenticated()

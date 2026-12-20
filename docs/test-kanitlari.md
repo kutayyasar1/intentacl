@@ -14,7 +14,7 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 
 | Ölçüt | Değer |
 |---|---|
-| Toplam otomatik test | **736** |
+| Toplam otomatik test | **744** |
 | Kalan (başarısız) | **0** |
 | Atlanan | 6 (sanal makine ya da gerçek LLM gerektirdiği için atlanan sınamalar) |
 | Dosya tabanlı test vakası | **267** (233 çakışma + 34 bağdaştırıcı) |
@@ -24,28 +24,28 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 | Kapsam eşiği | %80 satır ve dal, `verify` aşamasında **zorunlu** (SRS NFR-MNT-05) |
 
 **Sayım notu:** Dosya tabanlı 267 vaka ve 3 entegrasyon sınaması, JUnit dinamik testleri olarak
-736 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Çeviri test kümesinin 200 cümlesi
-736'nın **dışındadır**: yürütmesi gerçek bir LLM gerektirdiği için varsayılan derlemede atlanır
+744 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Çeviri test kümesinin 200 cümlesi
+744'ün **dışındadır**: yürütmesi gerçek bir LLM gerektirdiği için varsayılan derlemede atlanır
 (bkz. 5. madde). Otomatik sayımın dışında kalan diğer şey elle yürütülen 20 ağ denetimidir —
-LLM gerektirmeyen ayrı denetim toplamı **756**'dır.
+LLM gerektirmeyen ayrı denetim toplamı **764**'tür.
 
 ## 2. Birim bazında test sayısı ve kapsam
 
 | Birim | Test | Satır kapsamı | Dal kapsamı |
 |---|---:|---:|---:|
 | YB-09 Çakışma Denetleyicisi | 281 | %98,1 | %94,3 |
-| YB-12 Denetleyici Bağdaştırıcıları | 80 (3 atlanan) | %95,8 | %87,4 |
+| YB-12 Denetleyici Bağdaştırıcıları (çağrı kaydı dahil, FR-40/41) | 84 (80 + 3 çağrı kaydı + 1 bozuk yanıtın kaydı; 3 atlanan) | %95,8 | %89,1 |
 | YB-07 Çeviri Hizmeti | 33 | %100 | %95,1 |
 | YB-06 LLM Sağlayıcı Katmanı (model ayarları dahil, UI-10) | 38 (29 + 3 model listesi + 6 ayar hizmeti) | %97,7 | %92,3 |
 | YB-16 Deney ve Değerlendirme (test kümesi okuyucu, puanlayıcı, rapor, arayüzden deney) | 40 (26 küme ve puanlayıcı + 4 bozuk küme + 9 deney hizmeti + 1 atlanan gerçek LLM deneyi) | %97,1 | %91,0 |
 | YB-08 Şema ve Anlam Doğrulayıcı (küme içi gereksiz kural denetimi dahil) | 45 | %98,3 | %87,8 |
 | Kural modeli (YB-09/YB-12 altyapısı) | 12 | %96,1 | %88,2 |
-| YB-04 Niyet ve İş Akışı Yöneticisi (düzeltme iste, görevler ayrılığı, kuralların kaynağı, etki özeti ve envanter değişikliğinin ağ denetimi dahil) | 53 (44 + 6 etki özeti + 3 envanter denetimi) | %99,3 | %95,7 |
-| YB-17 Kalıcılık | 63 (13 küme deposu + 3 kullanıcı deposu + 4 denetim kaydı deposu + 2 envanter sürümü deposu + 1 model ayarı deposu + 1 çökme + 39 iş akışı senaryosu veritabanıyla) | %97,6 | %88,1 |
-| YB-02 REST API | 25 (8 küme/ağ + 2 yedek + 6 denetim kaydı + 3 envanter + 4 ayarlar + 2 deney) | %98,5 | %87,5 |
+| YB-04 Niyet ve İş Akışı Yöneticisi (düzeltme iste, görevler ayrılığı, kuralların kaynağı, etki özeti, envanter değişikliğinin ağ denetimi ve çağrıların kümeye bağlanması dahil) | 54 (44 + 6 etki özeti + 3 envanter denetimi + 1 çağrı bağlama) | %99,3 | %95,0 |
+| YB-17 Kalıcılık | 64 (13 küme deposu + 3 kullanıcı deposu + 4 denetim kaydı deposu + 2 envanter sürümü deposu + 1 model ayarı deposu + 1 denetleyici çağrı deposu + 1 çökme + 39 iş akışı senaryosu veritabanıyla) | %98,0 | %90,7 |
+| YB-02 REST API | 26 (8 küme/ağ + 2 yedek + 6 denetim kaydı + 3 envanter + 4 ayarlar + 2 deney + 1 denetleyici çağrıları) | %98,6 | %87,9 |
 | YB-03 Kimlik Doğrulama ve Yetkilendirme | 17 (6 kullanıcı hizmeti + 11 uçtan uca güvenlik) | %100 | %95,5 |
 | YB-15 Denetim Kaydı | 7 (deposu YB-17'de, ucu YB-02'de, uçtan uca kaydı YB-03'te sayıldı) | %100 | %100 |
-| YB-18 Yapılandırma (güvenlik yapılandırması dahil) | 19 | %97,6 | %85,1 |
+| YB-18 Yapılandırma (güvenlik yapılandırması dahil) | 20 | %96,9 | %83,7 |
 | YB-05 Bağlam ve Envanter (envanter düzenleme dahil) | 18 (7 + 11 envanter hizmeti) | %98,5 | %92,7 |
 | Deneme araçları (test aracı) | 3 (2 atlanan) | — | — |
 | Uygulama giriş noktası ve arayüzün sunulması (YB-01) | 2 | %33,3 | — |
@@ -76,6 +76,15 @@ parçacığının kesilmesi), eski deneylerin listeden düşmesi (son 20), küç
 temsil edilmesi, CSV hücrelerinde formül önleme ve tırnaklama, test kümesi okunamazsa dosya yolu
 göstermeyen 503 iletisi, bozuk küme dosyalarının (24 ayrı biçim hatası) anlaşılır iletiyle reddi.
 Deney uçlarına yalnızca Yönetici erişir.
+
+**FR-41 (denetleyici çağrı kaydı) üzerine not.** 20.12.2026'da eklendi. Sınananlar: yazma
+çağrılarının ve başarısız her çağrının saklanıp başarılı okumaların saklanmaması, onaydaki çağrıların
+(geri alma dahil) kümenin numarasıyla, küme dışındakilerin numarasız saklanması, iç içe kapsamın
+önceki kümeye dönmesi, kayıt yazılamazsa diğer kayıtların ve ağdaki işlemin sürmesi, uzun gövdelerin
+kısaltılması, satırların değiştirilememesi ve silinememesi, var olmayan kümeye bağlanamaması (yabancı
+anahtar), sayfalama (son sayfada “sonraki sayfa” bildirilmez) ve HTTP 200 dönen ama içi bozuk bir
+yanıtın (kural listesinde `switch_id` yok, eklenen kuralda `rule_id` yok) kayda başarısız ve tek kez
+yazılması. Çağrıları yalnızca Ağ Uzmanı ve Yönetici görür (`SecurityIntegrationTest`).
 
 **YB-05 üzerine not.** 20.12.2026'da envanter düzenleme eklendi ve test sayısı 7'den 18'e çıktı.
 Sınananlar: dosyadan başlama ve her kaydın yeni sürüm olması, yeniden açılışta son sürümün okunması,
@@ -406,12 +415,13 @@ Bu ölçümler dışındaki her şey sanal makine olmadan yeniden üretilebilir.
 | 31 | Korunan akışın kullandığı ad silinince hata iletisi sunucudaki dosya yolunu ve “Geçersiz IPv4 adresi” yazıyordu | YB-05 | Düzeltildi: ileti akışın adını ve eksik adı söyler, dosya yolu dışarı verilmez |
 | 32 | Model ayarları ve deneyler ilk sürümde: ayar kaydı başka bir sağlayıcı için yapılmış olsa da uygulanıyordu (Ollama modeli OpenAI'a gidebilirdi); aynı veritabanını kullanan başka bir uygulama yeni sürüm kaydedince bu uygulama eski ayarla kalıp her kayıtta 409 veriyordu; denetim özeti kilit dışında hesaplanıyordu; deney raporu yazılamazsa yalnızca günlüğe düşüyordu; kapanışta çalışan deneyin sonuçları kaybolabiliyordu; deney bitti görünürken sonuçlar eksik okunabiliyordu; durdurma isteği her seferinde yeniden kayda geçiyordu; küçük örneklem (ör. 60 vaka) silme ve belirsiz niyet kalıplarını hiç almıyordu; test kümesi hatası dosya yolunu gösteriyordu; adreslerdeki parola gösterilebilirdi; deney sayfasından başka sayfaya geçince eski yenileme zamanlayıcısı yeni sayfayı yenileyebiliyordu; 0,25 gibi bir sıcaklık formu kilitliyordu | UI-10, YB-16, YB-01 | Düzeltildi; her biri için sınama eklendi (arayüzdekiler tarayıcıda denendi) |
 | 33 | Ayarlar ve deney ekranındaki sayı kutuları sitenin stilini almıyor, dar ve kırık görünüyordu | YB-01 | Düzeltildi: `input[type=number]` diğer kutularla aynı stilde |
+| 34 | Bağdaştırıcı çağrıyı, yanıtın içini kendisi denetlemeden önce kaydediyordu: HTTP 200 dönen ama içinde `switch_id` ya da `rule_id` olmayan yanıt kayda “başarılı” geçiyor, okuma olduğu için hiç saklanmıyor ya da işlem hata verdiği hâlde başarılı görünüyordu. Ryu'nun ham hata iletisi kısaltılmadan açıklamaya yazılıyordu | YB-12 (FR-40/41) | Düzeltildi: çağrı denetimden sonra gerçek sonucuyla bir kez kaydedilir, açıklama en çok 500 karakter; sınaması eklendi |
 
 1–3 bağdaştırıcı yazılırken ve gerçek Ryu'ya karşı ilk koşuda bulundu; 4–5 çakışma denetleyicisinin
 veri kümesi genişletilirken bulundu; 7–11 iş akışı yöneticisinin bağımsız kod incelemesinde (17.12.2026)
 bulundu; 12, 13 ve 16 kalıcılık birimi gerçek ortamda zorla kapatılarak denenirken, 14, 15, 18
 ve 19 bağımsız kod incelemesinde, 17 arayüz tarayıcıda denenirken bulundu; 20–22 roller eklenirken
-sınamalarda ve tarayıcıda, 23–24 bağımsız kod incelemesinde, 25 ekibin elle yaptığı denemede, 26–28, 30 ve 32
+sınamalarda ve tarayıcıda, 23–24 bağımsız kod incelemesinde, 25 ekibin elle yaptığı denemede, 26–28, 30, 32 ve 34
 bağımsız kod incelemesinde, 29 sınamada, 31 ve 33 tarayıcıda bulundu. Hepsinin ardından ilgili test vakaları eklendi.
 
 **6. hata üzerine not.** LLM katmanının ayarları yazılırken aynı bağlama deseni kullanıldı ve

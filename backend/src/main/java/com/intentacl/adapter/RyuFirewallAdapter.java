@@ -113,6 +113,13 @@ public class RyuFirewallAdapter implements ControllerAdapter {
      */
     public void enableModule() {
         Response response = send("PUT", ENABLE_PATH + properties.switchId(), null, properties.switchId());
+        recorded(response, r -> {
+            checkEnabled(r);
+            return null;
+        });
+    }
+
+    private void checkEnabled(Response response) {
         if (response.body() == null) {
             throw new ControllerException("Güvenlik duvarı modülü etkinleştirilemedi – "
                     + response.call().detail(), response.call());
@@ -156,6 +163,10 @@ public class RyuFirewallAdapter implements ControllerAdapter {
     @Override
     public List<ControllerRule> listRules() {
         Response response = send("GET", RULES_PATH + properties.switchId(), null, properties.switchId());
+        return recorded(response, this::readRules);
+    }
+
+    private List<ControllerRule> readRules(Response response) {
         requireSuccess(response, "Kurallar listelenemedi");
         List<ControllerRule> rules = new ArrayList<>();
         for (Map<String, Object> entry : asObjectList(response.body(), response)) {
@@ -206,14 +217,34 @@ public class RyuFirewallAdapter implements ControllerAdapter {
         Response response = send("POST", RULES_PATH + switchId, body, switchId);
         if (response.body() == null) {
             // HTTP 200 dışı yanıt ya da okunamayan gövde: hiçbir anahtara kural eklenmedi.
+            callLog.record(response.call());
             throw new ControllerException("Kural eklenemedi: " + rule.describe() + " – "
                     + response.call().detail(), response.call());
         }
+        List<ControllerRule> added = new ArrayList<>();
+        List<String> failures = new ArrayList<>();
+        try {
+            readPostResult(rule, body, response, added, failures);
+        } catch (ControllerException e) {
+            callLog.record(response.call().failedBecause(e.getMessage()));
+            throw e;
+        }
+        if (!failures.isEmpty()) {
+            // Önce bu çağrının gerçek sonucu, sonra geri alma çağrıları kaydedilir (sıra korunur)
+            callLog.record(response.call().failedBecause(String.join("; ", failures)));
+            rollback(added, rule);
+            throw new ControllerException("Kural eklenemedi: " + rule.describe() + " – "
+                    + String.join("; ", failures), response.call());
+        }
+        callLog.record(response.call());
+        return added;
+    }
+
+    private void readPostResult(AclRule rule, Map<String, Object> body, Response response,
+                                List<ControllerRule> added, List<String> failures) {
         // Yanıtı anahtar anahtar okuyoruz: "all" ile gönderilen kural anahtarlara sırayla
         // eklenir ve bir anahtarda hata çıkarsa Ryu öncekileri geri almaz (6.4). Bu yüzden
         // başarılı olanları toplayıp hata hâlinde kendimiz siliyoruz.
-        List<ControllerRule> added = new ArrayList<>();
-        List<String> failures = new ArrayList<>();
         for (Map<String, Object> entry : asObjectList(response.body(), response)) {
             String entrySwitch = text(entry.get("switch_id"));
             for (Map<String, Object> result : commandResults(entry.get("command_result"), response)) {
@@ -235,12 +266,6 @@ public class RyuFirewallAdapter implements ControllerAdapter {
         if (added.isEmpty() && failures.isEmpty()) {
             failures.add("yanıtta hiç sonuç yok");
         }
-        if (!failures.isEmpty()) {
-            rollback(added, rule);
-            throw new ControllerException("Kural eklenemedi: " + rule.describe() + " – "
-                    + String.join("; ", failures), response.call());
-        }
-        return added;
     }
 
     @Override
@@ -249,6 +274,13 @@ public class RyuFirewallAdapter implements ControllerAdapter {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put(RyuRuleMapper.RULE_ID, Integer.toString(rule.ruleId()));
         Response response = send("DELETE", RULES_PATH + rule.switchId(), body, rule.switchId());
+        recorded(response, r -> {
+            checkDeleted(rule, r);
+            return null;
+        });
+    }
+
+    private void checkDeleted(ControllerRule rule, Response response) {
         if (response.body() == null) {
             throw new ControllerException("Kural silinemedi: " + rule.describe() + " – "
                     + response.call().detail(), response.call());
@@ -330,7 +362,24 @@ public class RyuFirewallAdapter implements ControllerAdapter {
     }
 
     /**
-     * Yanıtı değerlendirir ve çağrıyı kaydeder. HTTP 200 olsa bile yanıttaki bütün
+     * Çağrıyı, bağdaştırıcının yanıt üzerindeki kendi denetimi bittikten sonra gerçek sonucuyla bir kez
+     * kaydeder (FR-40, FR-41): denetim başarısızsa çağrı HTTP 200 olsa da başarısız yazılır.
+     */
+    private <T> T recorded(Response response, java.util.function.Function<Response, T> check) {
+        T value;
+        try {
+            value = check.apply(response);
+        } catch (ControllerException e) {
+            // Çağrı zaten başarısızsa (HTTP hatası, result "failure") nedeni kendi açıklamasındadır
+            callLog.record(response.call().success() ? response.call().failedBecause(e.getMessage()) : response.call());
+            throw e;
+        }
+        callLog.record(response.call());
+        return value;
+    }
+
+    /**
+     * Yanıtı değerlendirir; kaydı çağıran yapar ({@link #recorded}). HTTP 200 olsa bile yanıttaki bütün
      * {@code result} alanları "success" değilse çağrı başarısız sayılır (6.4).
      */
     private Response finish(String method, String path, String requestBody, String switchId, int status,
@@ -341,7 +390,7 @@ public class RyuFirewallAdapter implements ControllerAdapter {
         boolean success = status == 200;
         if (!success) {
             // Geçersiz istekte gövde düz metindir; iletisi doğrudan kullanılır (6.4).
-            detail = responseBody.isBlank() ? "HTTP " + status : responseBody.strip();
+            detail = responseBody.isBlank() ? "HTTP " + status : ControllerCall.truncate(responseBody.strip());
         } else {
             try {
                 parsed = json.readValue(responseBody, Object.class);
@@ -357,7 +406,6 @@ public class RyuFirewallAdapter implements ControllerAdapter {
         }
         ControllerCall call = new ControllerCall(NAME, switchId, method, path, requestBody, status,
                 responseBody, success, detail, millis, Instant.now());
-        callLog.record(call);
         return new Response(call, parsed);
     }
 

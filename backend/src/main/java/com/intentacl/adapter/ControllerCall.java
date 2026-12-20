@@ -53,6 +53,16 @@ public record ControllerCall(
         Objects.requireNonNull(at, "at");
     }
 
+    /**
+     * Bağdaştırıcının yanıtı inceledikten sonra başarısız saydığı çağrı (ör. HTTP 200 ama yanıtta
+     * {@code rule_id} yok). Kayda gerçek sonuç yazılsın diye kullanılır.
+     */
+    public ControllerCall failedBecause(String reason) {
+        String why = truncate(reason == null ? "" : reason);
+        return new ControllerCall(controller, switchId, method, path, requestBody, httpStatus, responseBody, false,
+                detail.isBlank() || why.contains(detail) ? why : detail + "; " + why, durationMillis, at);
+    }
+
     /** Tek satırlık günlük iletisi. */
     public String describe() {
         return method + " " + path + " → " + (httpStatus == 0 ? "yanıt yok" : httpStatus)

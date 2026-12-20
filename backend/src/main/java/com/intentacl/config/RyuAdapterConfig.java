@@ -2,11 +2,14 @@ package com.intentacl.config;
 
 import com.intentacl.adapter.ControllerAdapter;
 import com.intentacl.adapter.ControllerCallLog;
+import com.intentacl.adapter.ControllerCallStore;
+import org.springframework.beans.factory.ObjectProvider;
 import com.intentacl.adapter.RyuFirewallAdapter;
 import com.intentacl.adapter.RyuProperties;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.core.env.Environment;
 
 import java.time.Duration;
@@ -28,10 +31,16 @@ public class RyuAdapterConfig {
 
     static final String PREFIX = "intentacl.ryu";
 
-    /** Denetleyici çağrılarının kaydı. Denetim kaydı birimi (YB-15) gelince burası değişecek. */
+    /**
+     * Denetleyici çağrılarının kaydı: günlüğe basılır (FR-40) ve kalıcı kayıt varsa {@code uygulama_kaydi}
+     * tablosuna da yazılır (FR-41). Kalıcı kayıt da bir {@link ControllerCallLog} olduğu için bu birincildir.
+     */
     @Bean
-    public ControllerCallLog controllerCallLog() {
-        return ControllerCallLog.slf4j();
+    @Primary
+    public ControllerCallLog controllerCallLog(ObjectProvider<ControllerCallStore> store) {
+        ControllerCallStore persistent = store.getIfAvailable();
+        return persistent == null ? ControllerCallLog.slf4j()
+                : ControllerCallLog.all(ControllerCallLog.slf4j(), persistent);
     }
 
     /**

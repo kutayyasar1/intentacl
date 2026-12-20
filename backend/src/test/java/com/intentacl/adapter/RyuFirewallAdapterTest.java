@@ -38,6 +38,29 @@ class RyuFirewallAdapterTest {
     // ------------------------------------------------------------------ erişilemeyen denetleyici
 
     @Test
+    @DisplayName("HTTP 200 ama içi bozuk yanıt kayda başarısız yazılır, tek kez (FR-41)")
+    void aBrokenSuccessResponseIsRecordedAsAFailureOnce() {
+        try (RyuStubServer stub = RyuStubServer.start()) {
+            ControllerCallLog.Recording log = ControllerCallLog.recording();
+            RyuFirewallAdapter adapter = new RyuFirewallAdapter(stub.properties(), log);
+            // Kural listesinde switch_id yok
+            stub.enqueue(StubResponse.json(List.of(Map.of("access_control_list", List.of()))));
+            assertThrows(ControllerException.class, adapter::listRules);
+            // Kural eklendi deniyor ama rule_id yok
+            stub.enqueue(StubResponse.json(List.of(Map.of("switch_id", "0000000000000001", "command_result",
+                    List.of(Map.of("result", "success", "details", "Rule added."))))));
+            assertThrows(ControllerException.class, () -> adapter.addRule(
+                    com.intentacl.rule.AclRule.of("r", 1000, "ret", "10.0.3.0/24", "10.0.1.10/32", "icmp", "any")));
+            assertEquals(2, log.calls().size(), log.calls().toString());
+            assertFalse(log.calls().get(0).success());
+            assertTrue(log.calls().get(0).detail().contains("switch_id yok"), log.calls().get(0).detail());
+            assertFalse(log.calls().get(1).success());
+            assertTrue(log.calls().get(1).detail().contains("rule_id okunamadı"), log.calls().get(1).detail());
+            assertEquals(200, log.calls().get(1).httpStatus());
+        }
+    }
+
+    @Test
     @DisplayName("Denetleyiciye ulaşılamazsa reachable=false olur (FR-34: küme ONAYLANDI kalır)")
     void unreachableControllerIsReported() throws IOException {
         int freePort;

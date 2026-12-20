@@ -1,7 +1,10 @@
 package com.intentacl.config;
 
 import com.intentacl.adapter.ControllerAdapter;
+import com.intentacl.adapter.ControllerCall;
 import com.intentacl.adapter.ControllerCallLog;
+import com.intentacl.adapter.ControllerCallStore;
+import com.intentacl.adapter.InMemoryControllerCallStore;
 import com.intentacl.adapter.RyuProperties;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -24,6 +27,17 @@ class RyuAdapterConfigTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withUserConfiguration(RyuAdapterConfig.class);
+
+    @Test
+    @DisplayName("Kalıcı çağrı kaydı varsa çağrılar hem günlüğe hem kayda yazılır (FR-41)")
+    void callsGoToThePersistentStoreWhenThereIsOne() {
+        runner.withBean(ControllerCallStore.class, InMemoryControllerCallStore::new).run(context -> {
+            ControllerCallStore store = context.getBean(ControllerCallStore.class);
+            context.getBean(ControllerCallLog.class).record(new ControllerCall("ryu", "all", "POST", "/firewall/rules/all",
+                    "", 200, "", true, "", 1, java.time.Instant.now()));
+            assertThat(store.find(null, null, 5)).hasSize(1);
+        });
+    }
 
     @Test
     @DisplayName("Ayar verilmezse SRS COM-05 varsayılanları kullanılır")
