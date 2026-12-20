@@ -32,6 +32,11 @@ import com.intentacl.workflow.ChangeSetStatus;
 import com.intentacl.workflow.InMemoryChangeSetRepository;
 import com.intentacl.workflow.IntentWorkflowService;
 import com.intentacl.workflow.StatusEvent;
+import com.intentacl.verification.AgentClient;
+import com.intentacl.verification.InMemoryVerificationStore;
+import com.intentacl.verification.VerificationException;
+import com.intentacl.verification.VerificationService;
+import com.intentacl.rule.Protocol;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.ArrayList;
@@ -107,11 +112,21 @@ class ChangeSetControllerTest {
         NetworkContext context = new NetworkContext(
                 NetworkContext.load(Path.of("../datasets/envanter.json"), null).inventory(),
                 List.of(ProtectedFlow.of("k1", "Yönetimden web SSH", "10.0.9.0/24", "10.0.1.10/32", "tcp", "22")));
-        IntentWorkflowService service = new IntentWorkflowService(new TranslationService(llm, LlmProperties.DEFAULTS),
+        service = new IntentWorkflowService(new TranslationService(llm, LlmProperties.DEFAULTS),
                 network, ConflictDetector.withDefaults(), context, new InMemoryChangeSetRepository(),
                 Clock.systemUTC());
+        withAgent(null);
+    }
+
+    IntentWorkflowService service;
+
+    /** Ağ doğrulamasını verilen ajanla (null: kapalı) kurar (YB-13). */
+    void withAgent(AgentClient agent) {
         AuditTrail audit = new AuditTrail(auditLog, Clock.systemUTC());
-        mvc = MockMvcBuilders.standaloneSetup(new ChangeSetController(service, audit), new NetworkController(service))
+        VerificationService verification = new VerificationService(service, agent, new InMemoryVerificationStore(),
+                Clock.systemUTC());
+        mvc = MockMvcBuilders.standaloneSetup(new ChangeSetController(service, audit, verification),
+                        new VerificationController(verification, audit), new NetworkController(service))
                 .setControllerAdvice(new ApiExceptionHandler(audit)).build();
     }
 
@@ -289,7 +304,8 @@ class ChangeSetControllerTest {
         IntentWorkflowService service = new IntentWorkflowService(new TranslationService(llm, LlmProperties.DEFAULTS),
                 network, ConflictDetector.withDefaults(), context, failing, Clock.systemUTC());
         AuditTrail audit = new AuditTrail(auditLog, Clock.systemUTC());
-        mvc = MockMvcBuilders.standaloneSetup(new ChangeSetController(service, audit))
+        mvc = MockMvcBuilders.standaloneSetup(new ChangeSetController(service, audit,
+                        new VerificationService(service, null, new InMemoryVerificationStore(), Clock.systemUTC())))
                 .setControllerAdvice(new ApiExceptionHandler(audit)).build();
 
         submit(ADD).andExpect(status().isCreated());
@@ -362,5 +378,88 @@ class ChangeSetControllerTest {
         mvc.perform(get("/api/network/protected-flows")).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name").value("Yönetimden web SSH"))
                 .andExpect(jsonPath("$[0].port").value("22"));
+    }
+
+    /** guest1 ve web hostları; erişilebilir denemeler {@code open} kümesinde. */
+    static final class Agent implements AgentClient {
+        final java.util.Set<String> open = new java.util.HashSet<>();
+        boolean down;
+
+        @Override
+        public List<AgentHost> hosts() {
+            if (down) {
+                throw new VerificationException.AgentUnavailable("bağlantı reddedildi", null);
+            }
+            return List.of(new AgentHost("guest1", "10.0.3.15"), new AgentHost("web", "10.0.1.10"));
+        }
+
+        @Override
+        public ProbeResult probe(String source, String destination, Protocol protocol, Integer port) {
+            return new ProbeResult(open.contains(source + ">" + destination + ":" + protocol.irValue()), "sahte", 3);
+        }
+    }
+
+    static final String GUEST_WEB_PING = "{\"durum\":\"tamam\",\"kurallar\":[{\"oncelik\":1000,\"eylem\":\"ret\","
+            + "\"kaynak\":\"guest_net\",\"hedef\":\"web_server\",\"protokol\":\"icmp\",\"hedef_port\":\"any\","
+            + "\"gerekce\":\"deneme\"}]}";
+
+    @Test
+    void approvedChangeSetIsVerifiedAndCanBeReverted() throws Exception {
+        Agent agent = new Agent();
+        withAgent(agent);
+        agent.open.add("guest1>10.0.1.10:icmp"); // kural ağda etkisiz
+        submit(GUEST_WEB_PING);
+        postJson("/api/change-sets/1/approve", "{}").andExpect(jsonPath("$.status").value("APPLIED"));
+        mvc.perform(get("/api/change-sets/1/verification")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.enabled").value(true))
+                .andExpect(jsonPath("$.run").value(1))
+                .andExpect(jsonPath("$.failed").value(true))
+                .andExpect(jsonPath("$.counts.UYUMSUZ").value(1))
+                .andExpect(jsonPath("$.results[0].expected").value("ERISIM_YOK"))
+                .andExpect(jsonPath("$.results[0].observed").value(true));
+
+        agent.open.clear();
+        postJson("/api/change-sets/1/verify", "{}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.run").value(2))
+                .andExpect(jsonPath("$.failed").value(false))
+                .andExpect(jsonPath("$.results[0].verdict").value("UYUMLU"));
+
+        postJson("/api/change-sets/1/revert", "{}").andExpect(status().isCreated())
+                .andExpect(header().string("Location", "/api/change-sets/2"))
+                .andExpect(jsonPath("$.intent").value("#1 kümesini geri al"))
+                .andExpect(jsonPath("$.revertOf").value(1))
+                .andExpect(jsonPath("$.canRevise").value(false))
+                .andExpect(jsonPath("$.status").value("PENDING_APPROVAL"))
+                .andExpect(jsonPath("$.changes[0].operation").value("sil"));
+        postJson("/api/change-sets/2/verify", "{}").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Bu durumda doğrulanamaz"));
+
+        agent.down = true;
+        postJson("/api/change-sets/2/approve", "{}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("APPLIED")); // doğrulanamasa da onay geçerli
+        postJson("/api/change-sets/2/verify", "{}").andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.title").value("Doğrulama ajanına ulaşılamadı"));
+        mvc.perform(get("/api/change-sets/2/verification")).andExpect(jsonPath("$.results", hasSize(0)))
+                .andExpect(jsonPath("$.run").value(nullValue()));
+
+        List<AuditEvent> events = auditLog.find(new AuditQuery(null, null, null, 50));
+        assertThat(events).extracting(AuditEvent::type).containsSubsequence(AuditEventType.DOGRULAMA_YAPILDI,
+                AuditEventType.KUME_ONAYLANDI, AuditEventType.GERI_ALMA_ISTENDI, AuditEventType.DOGRULAMA_YAPILDI,
+                AuditEventType.DOGRULAMA_YAPILDI, AuditEventType.KUME_ONAYLANDI);
+        assertThat(events.get(0).detail()).startsWith("doğrulama yapılamadı");
+        assertThat(events).filteredOn(e -> e.type() == AuditEventType.GERI_ALMA_ISTENDI).singleElement()
+                .satisfies(e -> assertThat(e.target()).isEqualTo("küme #1 → #2"));
+        assertThat(events).filteredOn(e -> e.type() == AuditEventType.DOGRULAMA_YAPILDI)
+                .extracting(AuditEvent::detail).contains("doğrulama 1: UYUMSUZ 1", "doğrulama 2: UYUMLU 1");
+    }
+
+    @Test
+    void verificationIsOffWithoutAnAgent() throws Exception {
+        submit(GUEST_WEB_PING);
+        postJson("/api/change-sets/1/approve", "{}").andExpect(jsonPath("$.status").value("APPLIED"));
+        mvc.perform(get("/api/change-sets/1/verification")).andExpect(jsonPath("$.enabled").value(false))
+                .andExpect(jsonPath("$.failed").value(false));
+        postJson("/api/change-sets/1/verify", "{}").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Ağ doğrulaması kapalı"));
     }
 }

@@ -7,6 +7,7 @@ import com.intentacl.auth.UserException;
 import com.intentacl.context.InventoryException;
 import com.intentacl.experiment.ExperimentException;
 import com.intentacl.llm.LlmSettingsException;
+import com.intentacl.verification.VerificationException;
 import com.intentacl.workflow.WorkflowException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -115,6 +116,22 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(LlmSettingsException.Conflict.class)
     ProblemDetail settingsConflict(LlmSettingsException e) {
         return problem(HttpStatus.CONFLICT, "Ayarlar değişti", e.getMessage());
+    }
+
+    @ExceptionHandler(VerificationException.Disabled.class)
+    ProblemDetail verificationDisabled(VerificationException e) {
+        return problem(HttpStatus.CONFLICT, "Ağ doğrulaması kapalı", e.getMessage());
+    }
+
+    @ExceptionHandler(VerificationException.NotApplicable.class)
+    ProblemDetail verificationNotApplicable(VerificationException e) {
+        return problem(HttpStatus.CONFLICT, "Bu durumda doğrulanamaz", e.getMessage());
+    }
+
+    @ExceptionHandler(VerificationException.AgentUnavailable.class)
+    ProblemDetail agentUnavailable(VerificationException e) {
+        LOG.warn("Doğrulama ajanı hatası: {}", e.getMessage());
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "Doğrulama ajanına ulaşılamadı", e.getMessage());
     }
 
     @ExceptionHandler(WorkflowException.InvalidTransition.class)

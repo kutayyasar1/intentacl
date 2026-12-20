@@ -21,6 +21,8 @@ public enum AuditEventType {
     KUME_ONAYLANDI("Küme onaylandı"),
     KUME_REDDEDILDI("Küme reddedildi"),
     DUZELTME_ISTENDI("Düzeltme istendi"),
+    DOGRULAMA_YAPILDI("Ağ doğrulaması yapıldı"),
+    GERI_ALMA_ISTENDI("Geri alma istendi"),
     YETKISIZ_ISTEK("Yetkisiz istek");
 
     private final String label;

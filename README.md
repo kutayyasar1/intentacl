@@ -34,9 +34,11 @@ Doğal dilde ifade edilen erişim niyetlerini ACL kurallarına çeviren, kuralla
 | YB-03 Kimlik doğrulama ve yetkilendirme (`com.intentacl.auth`, `config/SecurityConfig`) | Tamamlandı, testli; oturum + CSRF, bcrypt, üç rol (Talep Eden, Ağ Uzmanı, Yönetici) ve her uç noktada rol denetimi, kullanıcı yönetimi, görevler ayrılığı. Aşağıda “Kullanıcılar ve roller” |
 | YB-12 Ryu bağdaştırıcısı (`com.intentacl.adapter`) | Tamamlandı, testli; 34 vakalık test kümesi (`datasets/bagdastirici/`), her REST çağrısı günlüğe, yazma çağrıları ve başarısız çağrılar `uygulama_kaydi` tablosuna kümesiyle birlikte yazılıyor (FR-40, FR-41), kapsam ≥ %80 denetimi. gerçek Ryu'ya karşı entegrasyon testi sanal makinede geçti (10.12.2026) |
 | YB-06 LLM sağlayıcı katmanı (`com.intentacl.llm`) | Tamamlandı, testli; Ollama ve OpenAI uyumlu API ortak arayüz arkasında (SDD tasarım kararı), sağlayıcı kod değişmeden ayarla seçilir (FR-08). Yönetici modeli, sıcaklığı, yeniden deneme sayısını ve zaman aşımını Ayarlar ekranından yeniden başlatmadan değiştirir (UI-10); her kayıt `llm_ayari` tablosunda yeni bir sürümdür |
-| YB-16 Deney ve değerlendirme (`com.intentacl.experiment`) | Tamamlandı, testli; çeviri test kümesi arayüzden seçilen modelle arka planda çalıştırılır, sonuç beklenen çıktıyla puanlanır, ilerleme izlenir, deney durdurulabilir; rapor Markdown, JSON ve CSV (UI-11, FR-42…47). Aynı kod `TranslationExperimentTest` ile komut satırından da çalışır. İki modelle ölçüldü: istem v6 ile `qwen2.5:7b-instruct` %84,0, `llama3.1:8b` %85,0 (`datasets/ceviri/sonuclar/OKU.md`) |
+| YB-16 Deney ve değerlendirme (`com.intentacl.experiment`) | Tamamlandı, testli; çeviri test kümesi arayüzden seçilen modelle arka planda çalıştırılır, sonuç beklenen çıktıyla puanlanır, ilerleme izlenir, deney durdurulabilir; rapor Markdown, JSON ve CSV (UI-11, FR-42…47). Aynı kod `TranslationExperimentTest` ile komut satırından da çalışır. İki modelle ölçüldü: istem v8 ile `qwen2.5:7b-instruct` %89,0, `llama3.1:8b` %86,5 (`datasets/ceviri/sonuclar/OKU.md`) |
 | YB-07 Çeviri hizmeti (`com.intentacl.translation`) | Tamamlandı, testli; şema hatasında en fazla iki yeniden deneme, belirsiz niyette soru döndürür, her deneme kaydedilir (FR-13) |
-| Çeviri test kümesi (`datasets/ceviri/`) | 100 vaka / 200 niyet cümlesi. Deney yerel iki modelle yürütüldü: istem v6 ile `qwen2.5:7b-instruct` **%84,0**, `llama3.1:8b` **%85,0** doğruluk (v4'te %74,0 ve %70,0; v2'de %68,5), hata payı ±%1,5. v6, kendi kuralları birbirini gölgeleyen çeviriyi somut düzeltmeyle modele geri gönderir. Sonuçlar ve çözümleme: `datasets/ceviri/sonuclar/` |
+| Çeviri test kümesi (`datasets/ceviri/`) | 100 vaka / 200 niyet cümlesi. Deney yerel iki modelle yürütüldü: istem v8 ile `qwen2.5:7b-instruct` **%89,0**, `llama3.1:8b` **%86,5** doğruluk (v6'da %84,0 ve %85,0; v4'te %74,0 ve %70,0; v2'de %68,5), hata payı ±%1,5. v6'dan beri kendi kuralları birbirini gölgeleyen çeviri somut düzeltmeyle, v7'den beri hiçbir trafiği değiştirmeyen izin kuralı da (v8'de eklenecek ret kuralı hazır verilerek) modele geri gönderilir. Sonuçlar ve çözümleme: `datasets/ceviri/sonuclar/` |
+| YB-13 Doğrulama istemcisi (`com.intentacl.verification`, `core` içinde erişim modeli) | Tamamlandı, testli; uygulanan her kural için Mininet'te test trafiği istenir (ICMP için ping, TCP/UDP için bağlantı denemesi), gözlenen sonuç ağdaki kurallardan hesaplanan beklentiyle karşılaştırılır ve kümeye eklenir (FR-37, FR-38). Uyumsuzlukta uzman uyarılır ve kümenin tersini yapan bir geri alma kümesi önerilir; geri alma da onaydan geçer (FR-39). Aşağıda “Ağ doğrulaması ve geri alma” |
+| YB-14 Mininet doğrulama ajanı (`agent/dogrulama_ajani.py`) | Tamamlandı, birim testli (`python -m unittest test_dogrulama_ajani`, `agent/` içinde); topoloji betiğinin içinde çalışan küçük HTTP sunucusu: `GET /hosts`, `POST /probe` (SDD AR-05). Komutlar kabuk kullanmadan, ilgili hostun ağ ad alanında çalışır |
 | Ryu + Mininet ortamı | Elle doğrulandı (bkz. `docs/ryu-deneme-notlari.md`) |
 | YB-01 Web arayüzü (`backend/src/main/resources/static/`) | Giriş, niyet girişi, değişiklik kümeleri (onay kuyruğu, ayrıntı, onay/ret/düzeltme iste), ağ, envanter düzenleme, kullanıcı, denetim kaydı, ayarlar ve deney ekranları. Arka uç sunar (`http://localhost:8081/`); ayrı derleme yok |
 | Diğer birimler (YB-10 ayrı onay hizmeti, ...) | Paketler oluşturuldu, gerçekleştirilmedi. YB-10'un onay/ret/düzeltme işi şimdilik YB-04 içinde |
@@ -145,6 +147,31 @@ olduğu için yalnızca sunucu günlüğüne yazılır. Küme ayrıntı ekranın
 açılınca o kümenin çağrıları görünür. Kayıt yazılamazsa ağdaki işlem yarıda kalmaz, hata günlüğe
 yazılır. Tablo yalnızca eklenebilir.
 
+**Ağ doğrulaması ve geri alma** (YB-13, YB-14; FR-37…39). `intentacl.verification.agent-url` ayarlıysa,
+onaylanıp ağa uygulanan küme hemen doğrulanır. Kümedeki her değişiklik için ajandan, kuralın kaynak
+önekindeki bir hosttan hedef önekindeki bir hosta deneme istenir: protokol `any` ise ping, TCP portu
+`any` ise 80, UDP portu `any` ise 53 denenir. Beklenen sonuç, ağdaki **bütün** kurallardan (varsayılan
+politika dahil) hesaplanır: en büyük öncelikli eşleşen kural karar verir, eşleşme yoksa paket düşer,
+dönüş yönü de geçmelidir (rest_firewall durum tutmaz). Sonuç türleri: Uyumlu, Uyumsuz, Atlandı (topolojide
+uygun host yok ya da anahtarlar farklı karar veriyor), Hata (ajan denemeyi yapamadı). Uyumsuz ya da hatalı
+bir deneme varsa küme ekranında “Ağ doğrulaması” paneli kırmızı uyarı verir; uzman “Yeniden doğrula” ya da
+“Kümeyi geri al” diyebilir. Geri alma, eklenen kuralları silen ve silinen kuralları geri ekleyen **yeni bir
+küme** üretir; o küme de çakışma denetiminden ve onaydan geçer. Kümenin koymadığı kurallara (ağda zaten
+bulunduğu için eklenmeyen ya da IntentACL dışından konmuş) dokunulmaz. Doğrulama yapılamazsa onay geri
+alınmaz; hata denetim kaydına yazılır. Sonuçlar yalnızca eklenebilir `dogrulama_sonucu` tablosundadır.
+Deneme yapılmadan önce kuralın kendisi aranır: eklenen kural ağda yoksa ya da silinen kural hâlâ
+duruyorsa sonuç doğrudan Uyumsuz olur. Doğrulama onaylarla aynı kilitte yürür (denemeler sürerken ağ
+değişmez) ve toplam süresi en çok 60 saniyedir (ya da istek zaman aşımının dört katı); kalan denemeler Hata
+olur. Dönüş yönü Linux'un geçici port aralığında (32768–60999) değerlendirilir; bu aralığın yalnızca bir
+kısmında farklı karar veren bir kural sonucu belirsiz yapar. Geri alma onaylanırken silinecek kuralların hâlâ
+geri alınan kümenin olduğu ve geri eklenecek kuralın anahtar kümesinin değişmediği yeniden denetlenir.
+Geri alma kümesi için düzeltme istenemez.
+
+Bilinen sınırlamalar: kural ağda en az bir anahtarda bulunuyorsa var sayılır (tek anahtardaki eksik kopya
+yakalanmaz); ajan kimlik doğrulaması yapmaz, yalnızca topolojideki hostlar arasında ve aynı anda tek deneme
+yapar, VM'in dışına yalnızca host'un 127.0.0.1 adresine bağlı port yönlendirmesiyle açılır; süren bir deneme
+süre dolduğunda kesilmez (istek zaman aşımıyla sınırlıdır).
+
 **Denetim kaydı** (YB-15, UI-09). Güvenlikle ilgili her olay `denetim_kaydi` tablosuna yazılır:
 oturum açma (başarısız denemeler ve `curl -u` ile yanlış parola dahil) ve kapama (devre dışı bırakılan
 kullanıcının oturumunun sunucu tarafından kapatılması dahil), kullanıcı oluşturma, rol değişikliği
@@ -234,6 +261,9 @@ adresler `application.properties` dosyasındadır. Uygulama `backend/` klasörü
 | `PUT /api/network/inventory` `{"baseVersion": n, "objects": [{"name", "type", "value", "description"}]}` | **Yönetici.** Envanteri değiştirir, yeni sürüm döner; `baseVersion` geçerli sürüm değilse 409. `type`: `host`, `alt_ag`, `hizmet` |
 | `GET /api/audit[?type=&actor=&before=&limit=]`, `GET /api/audit/types` | **Yönetici.** Denetim kaydı, en yeni önce (`limit` en fazla 500, varsayılan 100); `next` bir sonraki sayfanın `before` değeri |
 | `GET /api/change-sets/{id}/controller-calls` | Kümenin onayında denetleyiciye yapılan çağrılar (FR-41) |
+| `GET /api/change-sets/{id}/verification` | Kümenin son ağ doğrulaması (`enabled`, `run`, `failed`, `counts`, `results`) |
+| `POST /api/change-sets/{id}/verify` | **Ağ Uzmanı.** Uygulanmış kümeyi yeniden doğrular; ajan ayarlı değilse 409, ajana ulaşılamazsa 503 |
+| `POST /api/change-sets/{id}/revert` | **Ağ Uzmanı.** Uygulanmış kümenin tersini yapan yeni küme (201); geri alınacak bir şey kalmadıysa 409 |
 | `GET /api/controller-calls[?before=&limit=]` | **Ağ Uzmanı, Yönetici.** Bütün denetleyici çağrıları, en yeni önce |
 | `GET /api/settings` | Geçerli ayarlar: LLM (`version`; dosyadan geliyorsa 0), Ryu, görevler ayrılığı |
 | `GET /api/settings/llm/models` | **Yönetici.** Sağlayıcıdaki modeller; sağlayıcıya ulaşılamazsa 502 |
@@ -290,6 +320,7 @@ envanter sürümleri bellekte tutulur.
 | `denetim_kaydi` | Denetim kaydı (YB-15): zaman, yapan, adres, olay, hedef, ayrıntı; yalnızca eklenebilir |
 | `envanter_surumu` | Envanterin arayüzden kaydedilen sürümleri (UI-08), dosya biçiminde JSON; yalnızca eklenebilir, en büyük numaralı sürüm geçerlidir |
 | `uygulama_kaydi` | Denetleyici çağrıları (FR-41, SRS Çizelge 2.23): yazmalar ve başarısız çağrılar, kümesiyle; yalnızca eklenebilir |
+| `dogrulama_sonucu` | Ağ doğrulaması (FR-38): küme, koşu numarası, değişiklik, deneme (kaynak host, hedef, protokol, port), beklenen, gözlenen, sonuç, açıklama; yalnızca eklenebilir |
 | `llm_ayari` | Model ayarlarının arayüzden kaydedilen sürümleri (UI-10): sağlayıcı, model, sıcaklık, yeniden deneme, zaman aşımı; yalnızca eklenebilir |
 
 **Yedek** (uygulama çalışırken, tek çağrı):
@@ -337,8 +368,16 @@ Ubuntu 22.04 sanal makinesinde çalışır. Kurulum, çalıştırma sırası ve 
 source ~/ryu-env/bin/activate
 ryu-manager ryu.app.rest_firewall
 
-# Terminal 2
-sudo python3 agent/intentacl_topo.py
+# Terminal 2 (agent/ klasöründe; doğrulama ajanı 8000'de açılır)
+sudo python3 intentacl_topo.py            # --port 8000, --no-cli
+```
+
+Ajanı Windows'taki arka uca açmak için VM çalışırken bir kez port yönlendirmesi eklenir ve arka uç
+ajan adresiyle başlatılır:
+
+```powershell
+& "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" controlvm intentacl-vm natpf1 "dogrulama-ajani,tcp,127.0.0.1,8000,,8000"
+java -jar backend/target/backend-0.0.1-SNAPSHOT.jar --intentacl.verification.agent-url=http://127.0.0.1:8000
 ```
 
 ## Ryu bağdaştırıcısı (YB-12)

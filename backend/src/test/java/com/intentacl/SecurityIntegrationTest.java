@@ -326,6 +326,15 @@ class SecurityIntegrationTest {
         createUser("talep", "\"TALEP_EDEN\"");
         mvc.perform(as(get("/api/controller-calls"), "talep", "gizli-parola")).andExpect(status().isForbidden());
         mvc.perform(as(get("/api/change-sets/1/controller-calls"), "talep", "gizli-parola")).andExpect(status().isForbidden());
+        // Ağ doğrulaması ve geri alma (YB-13, FR-39): yeniden doğrulamayı ve geri almayı yalnızca ağ uzmanı ister
+        mvc.perform(json(as(post("/api/change-sets/1/verify"), "talep", "gizli-parola"), "{}")).andExpect(status().isForbidden());
+        mvc.perform(json(as(post("/api/change-sets/1/revert"), "talep", "gizli-parola"), "{}")).andExpect(status().isForbidden());
+        mvc.perform(json(as(post("/api/change-sets/1/revert"), "yonetici", "ilk-parola-1"), "{}")).andExpect(status().isForbidden());
+        mvc.perform(json(as(post("/api/change-sets/99/revert"), "uzman", "gizli-parola"), "{}")).andExpect(status().isNotFound());
+        mvc.perform(json(as(post("/api/change-sets/99/verify"), "uzman", "gizli-parola"), "{}")).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Ağ doğrulaması kapalı"));
+        // Doğrulama sonucunu herkes okur: olmayan küme için 403 değil 404
+        mvc.perform(as(get("/api/change-sets/99/verification"), "talep", "gizli-parola")).andExpect(status().isNotFound());
     }
 
     @Test

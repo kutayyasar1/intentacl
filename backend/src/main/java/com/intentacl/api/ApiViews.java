@@ -93,7 +93,8 @@ public final class ApiViews {
                                 String status, String detail, boolean canApprove, boolean canReject,
                                 List<RuleView> changes, List<ConflictView> conflicts, boolean hasBlockingConflict,
                                 TranslationView translation, DecisionView decision, List<String> applyLog,
-                                boolean canRevise, Long revisionOf, Long revisedAs, ImpactSummary impact) {
+                                boolean canRevise, Long revisionOf, Long revisedAs, ImpactSummary impact,
+                                Long revertOf) {
 
         static ChangeSetView of(ChangeSet cs) {
             return new ChangeSetView(cs.id(), cs.intent(), cs.submittedBy(), cs.createdAt(), cs.updatedAt(),
@@ -101,8 +102,9 @@ public final class ApiViews {
                     cs.changes().stream().map(RuleView::of).toList(),
                     cs.conflicts().conflicts().stream().map(ConflictView::of).toList(),
                     cs.conflicts().hasBlocking(), TranslationView.of(cs.translation()),
-                    DecisionView.of(cs.decision()), cs.applyLog(), cs.status().canBeRevised(), cs.revisionOf(),
-                    cs.revisedAs(), ImpactSummary.of(cs.intent(), cs.changes()));
+                    DecisionView.of(cs.decision()), cs.applyLog(),
+                    cs.status().canBeRevised() && cs.revertOf() == null, cs.revisionOf(),
+                    cs.revisedAs(), ImpactSummary.of(cs.intent(), cs.changes()), cs.revertOf());
         }
     }
 

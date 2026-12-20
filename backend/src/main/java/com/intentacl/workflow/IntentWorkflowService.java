@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -211,6 +212,10 @@ public class IntentWorkflowService {
     }
 
     private static void requireRevisable(ChangeSet cs) {
+        if (cs.revertOf() != null) {
+            throw new WorkflowException.InvalidTransition("Değişiklik kümesi #" + cs.id() + " bir geri alma kümesidir; "
+                    + "çevrilecek bir niyeti yok. Reddedip #" + cs.revertOf() + " için yeniden geri alma isteyin");
+        }
         if (!cs.status().canBeRevised()) {
             throw new WorkflowException.InvalidTransition("Değişiklik kümesi #" + cs.id() + " " + cs.status()
                     + " durumunda; yalnızca onay bekleyen ya da engellenmiş bir küme için düzeltme istenebilir");
@@ -264,7 +269,11 @@ public class IntentWorkflowService {
                 Instant now = clock.instant();
                 cs = cs.withDecision(new Decision(true, who, note, now));
 
-                List<String> changed = changedDeleteTargets(cs.changes(), network);
+                List<String> changed = new ArrayList<>(changedDeleteTargets(cs.changes(), network));
+                if (cs.revertOf() != null) {
+                    changed.addAll(changedOwners(cs.changes(), cs.revertOf()));
+                    changed.addAll(changedRestoreSwitches(cs.changes(), cs.revertOf()));
+                }
                 if (!changed.isEmpty()) {
                     return repository.save(cs.transition(ChangeSetStatus.OUTDATED,
                             "Küme hazırlandıktan sonra ağ değişti: " + String.join("; ", changed)
@@ -290,6 +299,82 @@ public class IntentWorkflowService {
                     throw e;
                 }
             }
+        }
+    }
+
+    /**
+     * Uygulanmış bir kümeyi geri alma önerisi (SRS FR-39): kümenin tersini yapan <b>yeni</b> bir küme üretir.
+     * Eklenen kurallar silinir, silinen kurallar aynı öncelikle yeniden eklenir. Ters küme de çakışma
+     * denetiminden ve uzman onayından geçer; ağ, geri alma da olsa onaysız değişmez. Görevler ayrılığı açıksa
+     * geri almayı isteyen uzman ters kümeyi kendisi onaylayamaz.
+     *
+     * <p>Yalnızca bu kümenin koyduğu kurallar silinir ({@link #ruleOrigins}): küme eklerken aynı içerikte bir
+     * kural ağda zaten varsa ("zaten ağda, eklenmedi") ya da kural sonradan başka bir kümeyle silinip yeniden
+     * eklendiyse ona dokunulmaz. Ağda artık bulunmayan eklemeler ve ağa yeniden konmuş silmeler atlanır.
+     *
+     * @return ters küme ({@link ChangeSetStatus#PENDING_APPROVAL} ya da engelleyici çakışmada
+     *         {@link ChangeSetStatus#BLOCKED})
+     * @throws WorkflowException.InvalidTransition küme uygulanmış değilse ya da geri alınacak bir şey kalmadıysa
+     * @throws ControllerException                 ağ okunamazsa; hiçbir şey kaydedilmez
+     */
+    public ChangeSet revert(long id, String actor) {
+        String who = name(actor, "Geri almayı isteyen");
+        synchronized (decisionLock) {
+            ChangeSet cs = require(id);
+            if (cs.status() != ChangeSetStatus.APPLIED) {
+                throw new WorkflowException.InvalidTransition("Değişiklik kümesi #" + id + " " + cs.status()
+                        + " durumunda; yalnızca ağa uygulanmış (APPLIED) bir küme geri alınabilir");
+            }
+            List<ControllerRule> all = controller.listRules();
+            NetworkSnapshot network = NetworkSnapshot.of(all);
+            Set<String> switches = NetworkSnapshot.allRulesBySwitch(all).keySet();
+            Map<String, ChangeSet> origins = ruleOrigins();
+            List<PlannedChange> inverse = new ArrayList<>();
+            List<String> skipped = new ArrayList<>();
+            String why = "#" + id + " kümesi geri alınıyor";
+            Set<String> deleting = new java.util.HashSet<>();
+            for (PlannedChange c : cs.changes()) {
+                if (c.isDelete()) {
+                    Set<String> were = switchesOf(c.controllerRuleIds());
+                    if (network.groupOf(c.rule()).isPresent()) {
+                        skipped.add("ağa yeniden konmuş, eklenmedi: " + c.rule().describe());
+                    } else if (!were.isEmpty() && !were.containsAll(switches)) {
+                        // Geri ekleme bütün anahtarlara yazar; kural yalnızca bazılarındaydı
+                        skipped.add("yalnızca " + String.join(", ", new java.util.TreeSet<>(were))
+                                + " anahtarındaydı, elle geri eklenmeli: " + c.rule().describe());
+                    } else {
+                        inverse.add(new PlannedChange(RuleOperation.ADD, c.rule(), c.sourceName(), c.destinationName(),
+                                c.portName(), why + " (silinen kural geri eklenir)", List.of()));
+                    }
+                    continue;
+                }
+                for (AclRule part : RyuRuleMapper.expand(c.rule())) {
+                    Optional<NetworkSnapshot.RuleGroup> inNetwork = network.groupOf(part);
+                    ChangeSet origin = origins.get(RyuRuleMapper.contentKey(part));
+                    if (inNetwork.isEmpty()) {
+                        skipped.add("ağda artık yok: " + part.describe());
+                    } else if (origin == null || origin.id() != id) {
+                        skipped.add("bu küme koymamış (" + (origin == null ? "IntentACL dışından" : "#" + origin.id())
+                                + "), silinmedi: " + part.describe());
+                    } else if (deleting.add(RyuRuleMapper.contentKey(part))) { // örtüşen aralıklar bir kez silinir
+                        inverse.add(new PlannedChange(RuleOperation.DELETE, inNetwork.get().rule(), c.sourceName(),
+                                c.destinationName(), c.portName(), why + " (eklenen kural silinir)",
+                                inNetwork.get().controllerIds()));
+                    }
+                }
+            }
+            if (inverse.isEmpty()) {
+                throw new WorkflowException.InvalidTransition("Değişiklik kümesi #" + id + " için geri alınacak bir "
+                        + "şey kalmadı: " + String.join("; ", skipped));
+            }
+            ConflictReport report = detect(inverse, network, context().protectedFlows());
+            ChangeSetStatus status = blocks(report) ? ChangeSetStatus.BLOCKED : ChangeSetStatus.PENDING_APPROVAL;
+            Instant now = clock.instant();
+            String detail = "Geri alma (SRS FR-39): #" + id + " kümesinin tersi. " + describeReport(report)
+                    + (skipped.isEmpty() ? "" : " Atlananlar: " + String.join("; ", skipped) + ".");
+            TranslationSummary none = new TranslationSummary(TranslationResult.Outcome.TRANSLATED, null, null, List.of());
+            return repository.save(new ChangeSet(0, "#" + id + " kümesini geri al", who, now, now, status, detail, none,
+                    inverse, report, null, List.of(), null, null, id));
         }
     }
 
@@ -368,10 +453,15 @@ public class IntentWorkflowService {
      * Ağdaki kuralların kaynağı: hangi değişiklik kümesi koydu. Anahtar kuralın içeriğidir
      * ({@link RyuRuleMapper#contentKey}); denetleyici numaraları Ryu yeniden başlayınca sıfırlandığı için
      * numaraya bakılmaz. Uygulanmış kümeler uygulanma sırasıyla izlenir: kuralı ilk ekleyen küme kaynak
-     * sayılır (sonraki bir küme aynısını istediyse kural zaten ağdaydı), bir küme kuralı silince kaynak
+     * değil, kuralı en son gerçekten kuran küme sayılır (ağda zaten bulunduğu için eklenmeyen kural o kümenin
+     * sayılmaz; Ryu yeniden başlayıp kuralları kaybettiyse kuralı yeniden kuran küme yeni kaynaktır; port
+     * aralığı ağda port başına durduğu için her port ayrı anahtardır), bir küme kuralı silince kaynak
      * kalkar ve yeniden ekleyen küme yeni kaynak olur. Burada olmayan bir ağ kuralı IntentACL dışından
      * (elle ya da başka bir araçla) konmuştur.
      */
+    /** Uygulama kaydında, ağda zaten bulunduğu için eklenmeyen kuralın satırı (ardından kuralın tanımı). */
+    static final String ALREADY_PRESENT = "zaten ağda (aynı içerik ve öncelik), eklenmedi: ";
+
     public Map<String, ChangeSet> ruleOrigins() {
         List<ChangeSet> applied = new ArrayList<>(repository.findByStatus(ChangeSetStatus.APPLIED));
         applied.sort(java.util.Comparator.comparing(ChangeSet::updatedAt).thenComparingLong(ChangeSet::id));
@@ -381,12 +471,24 @@ public class IntentWorkflowService {
                 String key = RyuRuleMapper.contentKey(c.rule());
                 if (c.isDelete()) {
                     origins.remove(key);
-                } else {
-                    origins.putIfAbsent(key, cs);
+                } else if (!cs.applyLog().contains(ALREADY_PRESENT + c.rule().describe())) {
+                    // Gerçekten kurulan kural: son kuran küme sahiptir (Ryu yeniden başlayıp kuralları
+                    // kaybettiyse kuralı yeniden kuran küme). Port aralığı ağda port başına durur; zaten
+                    // ağda olan portlar bu kümenin sayılmaz.
+                    for (AclRule part : RyuRuleMapper.expand(c.rule())) {
+                        if (!cs.applyLog().contains(ALREADY_PRESENT + part.describe())) {
+                            origins.put(RyuRuleMapper.contentKey(part), cs);
+                        }
+                    }
                 }
             }
         }
         return origins;
+    }
+
+    /** Ağdaki bütün kurallar anahtar başına, varsayılan politika dahil; şu an denetleyiciden okunarak (YB-13). */
+    public Map<String, List<AclRule>> allRulesBySwitch() {
+        return NetworkSnapshot.allRulesBySwitch(controller.listRules());
     }
 
     /** Ağdaki kurallar, şu an denetleyiciden okunarak. */
@@ -515,6 +617,43 @@ public class IntentWorkflowService {
         return problems;
     }
 
+    /**
+     * Geri alma kümesi hazırlandıktan sonra silinecek kuralların sahibi değişti mi (SRS FR-39)? Arada kural
+     * başka bir kümeyle silinip aynısı yeniden kurulduysa, geri alma o kümenin kuralını silmemelidir.
+     */
+    private List<String> changedOwners(List<PlannedChange> changes, long revertOf) {
+        Map<String, ChangeSet> origins = ruleOrigins();
+        List<String> problems = new ArrayList<>();
+        for (PlannedChange c : changes) {
+            ChangeSet origin = c.isDelete() ? origins.get(RyuRuleMapper.contentKey(c.rule())) : null;
+            if (c.isDelete() && (origin == null || origin.id() != revertOf)) {
+                problems.add("silinecek kural artık #" + revertOf + " kümesinin değil ("
+                        + (origin == null ? "IntentACL dışından" : "#" + origin.id()) + "): " + c.rule().describe());
+            }
+        }
+        return problems;
+    }
+
+    /**
+     * Geri eklenecek kural bütün anahtarlara yazılır; geri alma hazırlandıktan sonra yeni bir anahtar
+     * bağlandıysa kural, eskiden bulunmadığı bir anahtara da yazılırdı.
+     */
+    private List<String> changedRestoreSwitches(List<PlannedChange> changes, long revertOf) {
+        Set<String> switches = NetworkSnapshot.allRulesBySwitch(controller.listRules()).keySet();
+        Map<String, Set<String>> were = new java.util.HashMap<>();
+        repository.find(revertOf).ifPresent(original -> original.changes().stream().filter(PlannedChange::isDelete)
+                .forEach(d -> were.put(RyuRuleMapper.contentKey(d.rule()), switchesOf(d.controllerRuleIds()))));
+        List<String> problems = new ArrayList<>();
+        for (PlannedChange c : changes) {
+            Set<String> on = c.isDelete() ? null : were.get(RyuRuleMapper.contentKey(c.rule()));
+            if (on != null && !on.isEmpty() && !on.containsAll(switches)) {
+                problems.add("geri eklenecek kural yalnızca " + String.join(", ", new java.util.TreeSet<>(on))
+                        + " anahtarındaydı, ağda şimdi başka anahtar da var: " + c.rule().describe());
+            }
+        }
+        return problems;
+    }
+
     private static Set<String> switchesOf(List<String> controllerIds) {
         return controllerIds.stream().map(id -> id.substring(0, Math.max(0, id.indexOf('/'))))
                 .collect(Collectors.toSet());
@@ -577,19 +716,30 @@ public class IntentWorkflowService {
             for (PlannedChange c : ofKind(cs.changes(), true, Action.DENY)) {
                 applied += deleteGroup(network.groupOf(c.rule()).orElseThrow(), log, undo);
             }
+            Set<String> addedNow = new java.util.HashSet<>();
             for (Action action : List.of(Action.ALLOW, Action.DENY)) {
                 for (PlannedChange c : ofKind(cs.changes(), false, action)) {
-                    if (network.groupOf(c.rule()).isPresent()) {
-                        // Aynı eşleşme ve öncelikle yeniden eklemek OpenFlow'da var olan girdinin yerine
-                        // geçer; geri almada silinirse eski kural da kaybolurdu.
-                        log.add("zaten ağda (aynı içerik ve öncelik), eklenmedi: " + c.rule().describe());
+                    // Aynı eşleşme ve öncelikle yeniden eklemek OpenFlow'da var olan girdinin yerine geçer;
+                    // geri almada silinirse eski kural da kaybolurdu. Port aralığı ağda port başına durduğu için
+                    // her port ayrı denetlenir: yalnızca eksik portlar eklenir.
+                    List<AclRule> parts = RyuRuleMapper.expand(c.rule());
+                    List<AclRule> present = parts.stream().filter(p -> network.groupOf(p).isPresent()
+                            || addedNow.contains(RyuRuleMapper.contentKey(p))).toList();
+                    if (present.size() == parts.size()) {
+                        log.add(ALREADY_PRESENT + c.rule().describe());
                         continue;
                     }
-                    List<ControllerRule> created = controller.addRule(c.rule());
-                    undo.push(new Undo("eklenen " + c.rule().describe() + " silindi",
-                            () -> requireAllDeleted(controller.deleteRules(created))));
-                    log.add("eklendi: " + c.rule().describe() + " → "
-                            + created.stream().map(ControllerRule::controllerId).toList());
+                    List<AclRule> toAdd = present.isEmpty() ? List.of(c.rule())
+                            : parts.stream().filter(p -> !present.contains(p)).toList();
+                    present.forEach(p -> log.add(ALREADY_PRESENT + p.describe()));
+                    for (AclRule rule : toAdd) {
+                        List<ControllerRule> created = controller.addRule(rule);
+                        undo.push(new Undo("eklenen " + rule.describe() + " silindi",
+                                () -> requireAllDeleted(controller.deleteRules(created))));
+                        log.add("eklendi: " + rule.describe() + " → "
+                                + created.stream().map(ControllerRule::controllerId).toList());
+                        RyuRuleMapper.expand(rule).forEach(p -> addedNow.add(RyuRuleMapper.contentKey(p)));
+                    }
                     applied++;
                 }
             }

@@ -7,6 +7,7 @@ import com.intentacl.api.ApiViews.ChangeSetView;
 import com.intentacl.api.ApiViews.StatusEventView;
 import com.intentacl.audit.AuditEventType;
 import com.intentacl.audit.AuditTrail;
+import com.intentacl.verification.VerificationService;
 import com.intentacl.workflow.ChangeSetStatus;
 import com.intentacl.workflow.IntentWorkflowService;
 import com.intentacl.workflow.WorkflowException;
@@ -34,7 +35,8 @@ import org.springframework.web.bind.annotation.RestController;
  * GET  /api/change-sets[?status=...]     kümeler, en yeni önce
  * GET  /api/change-sets/{id}             tek küme
  * GET  /api/change-sets/{id}/history     durum geçmişi (denetim izi), en eski önce
- * POST /api/change-sets/{id}/approve     onayla ve ağa uygula
+ * POST /api/change-sets/{id}/approve     onayla ve ağa uygula; uygulandıysa ağda doğrula (YB-13)
+ * POST /api/change-sets/{id}/revert      uygulanmış kümenin tersini yapan yeni küme (SRS FR-39)
  * POST /api/change-sets/{id}/reject      gerekçeyle reddet
  * POST /api/change-sets/{id}/revise      gerekçeyle düzeltme iste: niyet yeniden çevrilir, yeni küme (201)
  * </pre>
@@ -45,17 +47,24 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api")
 public class ChangeSetController {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(ChangeSetController.class);
+
     private final IntentWorkflowService workflow;
     private final AuditTrail audit;
 
+    private final VerificationService verification;
+
+    /** Testler için: denetim kaydı tutulmaz, ağ doğrulaması kapalıdır. */
     ChangeSetController(IntentWorkflowService workflow) {
-        this(workflow, AuditTrail.discarding());
+        this(workflow, AuditTrail.discarding(), new VerificationService(workflow, null,
+                new com.intentacl.verification.InMemoryVerificationStore(), java.time.Clock.systemUTC()));
     }
 
     @Autowired
-    public ChangeSetController(IntentWorkflowService workflow, AuditTrail audit) {
+    public ChangeSetController(IntentWorkflowService workflow, AuditTrail audit, VerificationService verification) {
         this.workflow = workflow;
         this.audit = audit;
+        this.verification = verification;
     }
 
     @PostMapping("/intents")
@@ -100,7 +109,33 @@ public class ChangeSetController {
         }
         audit.record(user.getName(), http.getRemoteAddr(), AuditEventType.KUME_ONAYLANDI, "küme #" + id,
                 "sonuç: " + view.status());
+        if (ChangeSetStatus.APPLIED.name().equals(view.status()) && verification.enabled()) {
+            verifyAfterApply(id, user.getName(), http.getRemoteAddr());
+        }
         return view;
+    }
+
+    /**
+     * Uygulanan küme hemen doğrulanır (SRS FR-37). Doğrulama yapılamazsa onay geri alınmaz: küme ağa uygulanmıştır;
+     * hata günlüğe ve denetim kaydına yazılır, uzman küme ekranından yeniden doğrulayabilir.
+     */
+    private void verifyAfterApply(long id, String user, String address) {
+        try {
+            audit.record(user, address, AuditEventType.DOGRULAMA_YAPILDI, "küme #" + id,
+                    VerificationController.VerificationView.summary(verification.verify(id)));
+        } catch (RuntimeException e) {
+            LOG.warn("Küme #{} uygulandı ama doğrulanamadı: {}", id, e.getMessage());
+            audit.record(user, address, AuditEventType.DOGRULAMA_YAPILDI, "küme #" + id,
+                    "doğrulama yapılamadı: " + e.getMessage());
+        }
+    }
+
+    @PostMapping("/change-sets/{id}/revert")
+    public ResponseEntity<ChangeSetView> revert(@PathVariable long id, Principal user, HttpServletRequest http) {
+        ChangeSetView view = ChangeSetView.of(workflow.revert(id, user.getName()));
+        audit.record(user.getName(), http.getRemoteAddr(), AuditEventType.GERI_ALMA_ISTENDI,
+                "küme #" + id + " → #" + view.id(), "ters küme: " + view.status());
+        return ResponseEntity.created(URI.create("/api/change-sets/" + view.id())).body(view);
     }
 
     @PostMapping("/change-sets/{id}/reject")

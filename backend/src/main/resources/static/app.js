@@ -417,10 +417,71 @@ async function showQueue(status) {
 const inflight = new Map();
 
 async function showChangeSet(id) {
-  const [cs, history, calls] = await Promise.all([api('/change-sets/' + id),
+  const [cs, history, calls, verification] = await Promise.all([api('/change-sets/' + id),
     api('/change-sets/' + id + '/history').catch(() => null),
-    has('AG_UZMANI') || has('YONETICI') ? api('/change-sets/' + id + '/controller-calls').catch(() => null) : null]);
-  return changeSetPage(cs, history, calls);
+    has('AG_UZMANI') || has('YONETICI') ? api('/change-sets/' + id + '/controller-calls').catch(() => null) : null,
+    api('/change-sets/' + id + '/verification').catch(() => null)]);
+  return changeSetPage(cs, history, calls, verification);
+}
+
+const VERDICT = { UYUMLU: ['Uyumlu', 'ok'], UYUMSUZ: ['Uyumsuz', 'bad'], ATLANDI: ['Atlandı', 'warn'], HATA: ['Hata', 'bad'] };
+const EXPECTED = { ERISIM_VAR: 'erişim var', ERISIM_YOK: 'erişim yok', BELIRSIZ: 'belirsiz' };
+
+/** Uygulanmış kümenin ağ doğrulaması (YB-13, SRS FR-37…39): Mininet'te test trafiği, beklentiyle karşılaştırma. */
+function verificationPanel(cs, v) {
+  const panel = h('div', { class: 'panel' }, h('h2', { style: 'margin-top:0' }, 'Ağ doğrulaması'));
+  const status = h('div', {});
+  const expert = has('AG_UZMANI');
+  async function act(kind) {
+    status.replaceChildren(spinner(kind === 'verify' ? 'Doğrulama ajanı Mininet\'te test trafiği gönderiyor…'
+      : 'Kümenin tersini yapan yeni küme hazırlanıyor…'));
+    try {
+      const r = await api('/change-sets/' + cs.id + '/' + kind, {});
+      if (kind === 'revert') {
+        toast('Geri alma kümesi #' + r.id + ' oluşturuldu (' + (STATUS[r.status] || [r.status])[0] + '); onaylanınca ağ eski hâline döner.');
+        location.hash = '#/kume/' + r.id;
+        return;
+      }
+      const c = (k) => r.counts[k] || 0;
+      toast('Küme #' + cs.id + ': ' + (c('UYUMSUZ') ? 'uyumsuz sonuç var' : c('HATA') ? 'bazı denemeler yapılamadı'
+        : c('UYUMLU') ? 'ağ beklenenle uyuşuyor' : 'hiçbir deneme yapılamadı'), c('UYUMSUZ') > 0 || c('HATA') > 0);
+      changeSetChanged(cs.id);
+    } catch (e) {
+      status.replaceChildren(h('p', { class: 'notice bad' }, e.message));
+    }
+  }
+  const verifyButton = h('button', { type: 'button', onclick: () => act('verify') }, 'Yeniden doğrula');
+  const revertButton = h('button', { type: 'button', class: 'bad', onclick: () => act('revert') }, 'Kümeyi geri al');
+  if (v && !v.enabled) {
+    panel.append(h('p', { class: 'muted small' }, 'Doğrulama ajanı ayarlanmamış (intentacl.verification.agent-url); yeni doğrulama yapılamaz.'));
+  }
+  if (!v || !v.results.length) {
+    if (v && v.enabled) panel.append(h('p', { class: 'muted small' }, 'Bu küme henüz doğrulanmadı.'));
+  } else {
+    const n = (k) => v.counts[k] || 0;
+    const [cls, text] = n('UYUMSUZ')
+      ? ['bad', 'Doğrulama başarısız: en az bir denemede ağın davranışı beklenenle uyuşmuyor. Kümeyi geri almayı düşünün (SRS FR-39).']
+      : n('HATA')
+        ? ['warn', 'Doğrulama tamamlanamadı: bazı denemeler yapılamadı (ajan hatası ya da süre doldu). Uyumsuzluk görülmedi; yeniden doğrulayın.']
+        : n('UYUMLU')
+          ? (n('ATLANDI') ? ['ok', 'Yapılan denemelerde ağın davranışı beklenenle uyuşuyor; bazı değişiklikler denenemedi.'] : ['ok', 'Ağın davranışı beklenenle uyuşuyor.'])
+          : ['warn', 'Hiçbir deneme yapılamadı: topolojide uygun host yok ya da beklenti hesaplanamadı. Ağ doğrulanmış sayılmaz.'];
+    panel.append(h('p', { class: 'notice ' + cls }, text),
+    h('p', { class: 'muted small' }, 'Doğrulama ' + v.run + ' · ' + when(v.at) + ' · ' + Object.entries(v.counts).map(([k, n]) => (VERDICT[k] || [k])[0] + ' ' + n).join(', ')),
+    h('table', {}, h('thead', {}, h('tr', {}, ['Değişiklik', 'Deneme', 'Beklenen', 'Gözlenen', 'Sonuç', 'Açıklama'].map((x) => h('th', {}, x)))),
+      h('tbody', {}, v.results.map((r) => h('tr', { class: r.verdict === 'UYUMSUZ' || r.verdict === 'HATA' ? 'bad' : '' },
+        h('td', { class: 'mono small' }, (r.operation === 'sil' ? 'sil: ' : '') + r.rule),
+        h('td', { class: 'mono small' }, r.sourceHost ? r.sourceHost + ' → ' + r.destinationIp + ' ' + r.protocol + (r.port ? '/' + r.port : '') : '—'),
+        h('td', {}, EXPECTED[r.expected] || r.expected),
+        h('td', {}, r.observed == null ? '—' : r.observed ? 'erişim var' : 'erişim yok'),
+        h('td', {}, tag(...(VERDICT[r.verdict] || [r.verdict, '']))),
+        h('td', { class: 'small' }, r.detail))))));
+  }
+  if (expert && v && v.enabled) panel.append(h('div', { class: 'row' }, verifyButton, revertButton));
+  else if (expert) panel.append(h('div', { class: 'row' }, revertButton));
+  if (expert) panel.append(h('p', { class: 'muted small' }, 'Geri alma kümenin tersini yapan yeni bir küme üretir; o küme de çakışma denetiminden ve onaydan geçer.'));
+  panel.append(status);
+  return panel;
 }
 
 /** Onay sırasında denetleyiciye yapılan çağrılar (SRS FR-41); en eskisi üstte. */
@@ -438,12 +499,14 @@ function controllerCallsPanel(page) {
     page.next ? h('p', { class: 'muted small' }, 'Yalnızca en yeni ' + calls.length + ' çağrı gösteriliyor; hepsi uygulama_kaydi tablosunda.') : null);
 }
 
-function changeSetPage(cs, history, calls) {
+function changeSetPage(cs, history, calls, verification) {
   const head = h('div', { class: 'panel' },
     h('div', { class: 'row' }, h('h1', {}, 'Değişiklik kümesi #' + cs.id), statusTag(cs.status)),
     h('p', { style: 'font-size:16px' }, '“', cs.intent, '”'),
     h('p', { class: 'muted small' }, cs.submittedBy + ' · ' + when(cs.createdAt) + ' · son değişiklik ' + when(cs.updatedAt) + ' (İstanbul saati)'),
     h('p', { class: 'notice ' + noticeClass(cs) }, cs.detail));
+  if (cs.revertOf) head.append(h('p', { class: 'small' }, 'Bu küme, ',
+    h('a', { href: '#/kume/' + cs.revertOf }, '#' + cs.revertOf), ' kümesini geri almak için üretildi (SRS FR-39).'));
   if (cs.revisionOf) head.append(h('p', { class: 'small' }, 'Bu küme, uzmanın düzeltme isteğiyle ',
     h('a', { href: '#/kume/' + cs.revisionOf }, '#' + cs.revisionOf), ' kümesinden yeniden çevrildi.'));
   if (cs.revisedAs) head.append(h('p', { class: 'small' }, 'Düzeltilmiş hâli: ',
@@ -459,6 +522,8 @@ function changeSetPage(cs, history, calls) {
   } else if (cs.canApprove || cs.canReject) {
     parts.push(h('div', { class: 'panel' }, h('p', { class: 'muted small' }, 'Bu küme ağ uzmanının kararını bekliyor.')));
   }
+
+  if (cs.status === 'APPLIED') parts.push(verificationPanel(cs, verification));
 
   const body = h('div', { class: 'panel' });
   body.append(h('h2', { style: 'margin-top:0' }, 'Kurallar'),

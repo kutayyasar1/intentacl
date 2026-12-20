@@ -81,6 +81,18 @@ public final class NetworkSnapshot {
      * anahtar döner, böylece çakışma denetimi yine bir kez yapılır.
      */
     public Map<String, List<AclRule>> rulesBySwitch() {
+        return bySwitch(rules);
+    }
+
+    /**
+     * Anahtar başına <b>bütün</b> kurallar, varsayılan politika dahil. Paketin ağda ne olacağını hesaplamak
+     * için (ağ doğrulaması, YB-13): çakışma denetiminin görmediği varsayılan izin kuralı da trafiği taşır.
+     */
+    public static Map<String, List<AclRule>> allRulesBySwitch(List<ControllerRule> controllerRules) {
+        return bySwitch(controllerRules);
+    }
+
+    private static Map<String, List<AclRule>> bySwitch(List<ControllerRule> rules) {
         Map<String, List<AclRule>> result = new TreeMap<>();
         for (ControllerRule r : rules) {
             result.computeIfAbsent(r.switchId(), k -> new ArrayList<>()).add(withId(r));

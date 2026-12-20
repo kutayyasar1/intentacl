@@ -75,6 +75,20 @@ public final class RyuRuleMapper {
     }
 
     /**
+     * Kuralın denetleyicide duracağı hâlleri: port aralığı içeren kural port başına bir kurala bölünür
+     * ({@link #toRequests} gibi); öteki kurallar olduğu gibi döner. Ağdan okunan kurallar bu hâlleriyle
+     * karşılaştırılır.
+     */
+    public static List<AclRule> expand(AclRule rule) {
+        List<Integer> ports = expandPorts(rule.protocol(), rule.destinationPort());
+        if (ports.size() == 1) {
+            return List.of(rule);
+        }
+        return ports.stream().map(p -> new AclRule(rule.id(), rule.priority(), rule.action(), rule.source(),
+                rule.destination(), rule.protocol(), new PortRange(p, p))).toList();
+    }
+
+    /**
      * Kuralın kaçlı porta bölüneceğini verir. Port anlamsızsa ya da "any" ise tek elemanlı
      * {@code [null]} döner (yani {@code tp_dst} gönderilmez).
      */

@@ -138,6 +138,10 @@ public class ExperimentServiceTest {
         assertThat(run.model()).isEqualTo("qwen2.5:7b-instruct");
         assertThat(run.total()).isEqualTo(200);
         assertThatThrownBy(() -> s.start(null, 1, "yonetici")).isInstanceOf(ExperimentException.Busy.class);
+        // İlk cümle modelde beklerken durdur: yükte durdurma isteği ilk cümleden önce gelebiliyordu
+        for (int i = 0; i < 500 && (made[0] == null || made[0].calls.get() == 0); i++) {
+            Thread.sleep(10);
+        }
         assertThat(s.cancel(run.id())).isTrue();
         assertThat(s.cancel(run.id())).as("ikinci istek yeni bir durdurma değildir").isFalse();
         assertThat(run.cancelRequested()).isTrue();

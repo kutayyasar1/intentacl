@@ -5,7 +5,8 @@ dosyalarının yerlerini bir arada tutar. Bütün sayılar `clean verify` çıkt
 yapılan ölçümlerden gelir; hiçbiri tahmin değildir. Ölçüm tarihleri: ağ denetimleri ve YB-08/09/12
 sayıları 12.12.2026, LLM katmanı (YB-06), çeviri hizmeti (YB-07) ve çeviri test kümesi 14.12.2026,
 iş akışı (YB-04), REST API (YB-02) ve kalıcılık (YB-17) 17.12.2026; denetim kaydı (YB-15), etki özeti,
-envanter düzenleme (YB-05, UI-08) ve bütün birim tablosu 20.12.2026.
+envanter düzenleme (YB-05, UI-08) 20.12.2026; ağ doğrulaması ve geri alma (YB-13, YB-14) ve bütün birim
+tablosu 21.12.2026.
 
 Yeniden üretme: `.\mvnw.cmd clean verify` (bütün testler ve kapsam) — sanal makine gerektirmez.
 Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
@@ -14,44 +15,47 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 
 | Ölçüt | Değer |
 |---|---|
-| Toplam otomatik test | **748** |
+| Toplam otomatik test | **794** (Maven: 304 çekirdek + 490 arka uç) ve doğrulama ajanının 10 Python birim testi |
 | Kalan (başarısız) | **0** |
 | Atlanan | 6 (sanal makine ya da gerçek LLM gerektirdiği için atlanan sınamalar) |
 | Dosya tabanlı test vakası | **267** (233 çakışma + 34 bağdaştırıcı) |
 | Çeviri test kümesi | **100 vaka / 200 niyet cümlesi** (yürütme gerçek LLM gerektirir) |
-| Ölçülen çeviri doğruluğu | **%84,0** (168/200) `qwen2.5:7b-instruct`, **%85,0** (170/200) `llama3.1:8b`, istem v6 (v4: %74,0 ve %70,0); hata payı ±%1,5 |
+| Ölçülen çeviri doğruluğu | **%89,0** (178/200) `qwen2.5:7b-instruct`, **%86,5** (173/200) `llama3.1:8b`, istem v8 (v6: %84,0 ve %85,0; v4: %74,0 ve %70,0); hata payı ±%1,5 |
 | Elle yürütülen ağ denetimi | **20** (14 işlevsel + 6 negatif) |
 | Kapsam eşiği | %80 satır ve dal, `verify` aşamasında **zorunlu** (SRS NFR-MNT-05) |
 
 **Sayım notu:** Dosya tabanlı 267 vaka ve 3 entegrasyon sınaması, JUnit dinamik testleri olarak
-748 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Çeviri test kümesinin 200 cümlesi
-748'in **dışındadır**: yürütmesi gerçek bir LLM gerektirdiği için varsayılan derlemede atlanır
+794 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Çeviri test kümesinin 200 cümlesi
+794'ün **dışındadır**: yürütmesi gerçek bir LLM gerektirdiği için varsayılan derlemede atlanır
 (bkz. 5. madde). Otomatik sayımın dışında kalan diğer şey elle yürütülen 20 ağ denetimidir —
-LLM gerektirmeyen ayrı denetim toplamı **768**'dir.
+LLM gerektirmeyen ayrı denetim toplamı **814**'tür (ajanın 10 Python testi `python -m unittest
+test_dogrulama_ajani` ile `agent/` içinde ayrıca koşar ve bu toplama katılmamıştır).
 
 ## 2. Birim bazında test sayısı ve kapsam
 
 | Birim | Test | Satır kapsamı | Dal kapsamı |
 |---|---:|---:|---:|
 | YB-09 Çakışma Denetleyicisi | 281 | %98,1 | %94,3 |
-| YB-12 Denetleyici Bağdaştırıcıları (çağrı kaydı dahil, FR-40/41) | 84 (80 + 3 çağrı kaydı + 1 bozuk yanıtın kaydı; 3 atlanan) | %95,8 | %89,1 |
-| YB-07 Çeviri Hizmeti (kendi içinde çelişen çevirinin geri gönderilmesi dahil) | 37 (33 + 4 öz tutarlılık) | %100 | %95,3 |
+| YB-12 Denetleyici Bağdaştırıcıları (çağrı kaydı dahil, FR-40/41) | 84 (80 + 3 çağrı kaydı + 1 bozuk yanıtın kaydı; 3 atlanan) | %95,8 | %89,2 |
+| YB-07 Çeviri Hizmeti (kendi içinde çelişen ve etkisiz çevirinin geri gönderilmesi dahil) | 41 (33 + 8 öz tutarlılık) | %100 | %95,3 |
 | YB-06 LLM Sağlayıcı Katmanı (model ayarları dahil, UI-10) | 38 (29 + 3 model listesi + 6 ayar hizmeti) | %97,7 | %92,3 |
 | YB-16 Deney ve Değerlendirme (test kümesi okuyucu, puanlayıcı, rapor, arayüzden deney) | 40 (26 küme ve puanlayıcı + 4 bozuk küme + 9 deney hizmeti + 1 atlanan gerçek LLM deneyi) | %97,1 | %91,0 |
-| YB-08 Şema ve Anlam Doğrulayıcı (küme içi gereksiz kural denetimi dahil) | 45 | %98,3 | %87,8 |
+| YB-08 Şema ve Anlam Doğrulayıcı (küme içi gereksiz kural denetimi dahil) | 45 | %98,6 | %88,0 |
 | Kural modeli (YB-09/YB-12 altyapısı) | 12 | %96,1 | %88,2 |
-| YB-04 Niyet ve İş Akışı Yöneticisi (düzeltme iste, görevler ayrılığı, kuralların kaynağı, etki özeti, envanter değişikliğinin ağ denetimi ve çağrıların kümeye bağlanması dahil) | 54 (44 + 6 etki özeti + 3 envanter denetimi + 1 çağrı bağlama) | %99,3 | %95,0 |
-| YB-17 Kalıcılık | 64 (13 küme deposu + 3 kullanıcı deposu + 4 denetim kaydı deposu + 2 envanter sürümü deposu + 1 model ayarı deposu + 1 denetleyici çağrı deposu + 1 çökme + 39 iş akışı senaryosu veritabanıyla) | %98,0 | %90,7 |
-| YB-02 REST API | 26 (8 küme/ağ + 2 yedek + 6 denetim kaydı + 3 envanter + 4 ayarlar + 2 deney + 1 denetleyici çağrıları) | %98,6 | %87,9 |
+| YB-04 Niyet ve İş Akışı Yöneticisi (düzeltme iste, görevler ayrılığı, kuralların kaynağı, etki özeti, envanter değişikliğinin ağ denetimi ve çağrıların kümeye bağlanması dahil) | 54 (44 + 6 etki özeti + 3 envanter denetimi + 1 çağrı bağlama; geri alma YB-13 satırında) | %99,4 | %94,5 |
+| YB-17 Kalıcılık | 65 (13 küme deposu + 3 kullanıcı deposu + 4 denetim kaydı deposu + 2 envanter sürümü deposu + 1 model ayarı deposu + 1 denetleyici çağrı deposu + 1 doğrulama sonucu deposu + 1 çökme + 39 iş akışı senaryosu veritabanıyla) | %98,4 | %89,7 |
+| YB-02 REST API | 28 (8 küme/ağ + 2 yedek + 6 denetim kaydı + 3 envanter + 4 ayarlar + 2 deney + 1 denetleyici çağrıları + 2 doğrulama ve geri alma) | %98,3 | %87,7 |
 | YB-03 Kimlik Doğrulama ve Yetkilendirme | 17 (6 kullanıcı hizmeti + 11 uçtan uca güvenlik) | %100 | %95,5 |
 | YB-15 Denetim Kaydı | 7 (deposu YB-17'de, ucu YB-02'de, uçtan uca kaydı YB-03'te sayıldı) | %100 | %100 |
-| YB-18 Yapılandırma (güvenlik yapılandırması dahil) | 20 | %96,9 | %83,7 |
+| YB-18 Yapılandırma (güvenlik yapılandırması dahil) | 23 (20 + 3 doğrulama ayarı) | %97,1 | %83,8 |
 | YB-05 Bağlam ve Envanter (envanter düzenleme dahil) | 18 (7 + 11 envanter hizmeti) | %98,5 | %92,7 |
+| YB-13 Doğrulama İstemcisi ve geri alma (FR-37…39) | 36 (18 doğrulama ve geri alma senaryosu + 7 HTTP istemcisi + 11 erişim modeli, çekirdekte) | arka uç %96,6; çekirdek %100 | arka uç %90,7; çekirdek %98,4 |
+| YB-14 Mininet Doğrulama Ajanı (Python) | 10 (Maven toplamının dışında) | — | — |
 | Deneme araçları (test aracı) | 3 (2 atlanan) | — | — |
 | Uygulama giriş noktası ve arayüzün sunulması (YB-01) | 2 | %33,3 | — |
 
 Kapsam kapısı `rule`, `conflict`, `validation`, `adapter`, `llm`, `translation`, `context`, `workflow`,
-`api`, `persistence`, `auth`, `audit` ve `experiment` paketlerinde uygulanır; eşiğin altına düşerse derleme başarısız olur. Kanıt: `core/target/site/jacoco/index.html`,
+`api`, `persistence`, `auth`, `audit`, `experiment` ve `verification` (çekirdek) paketlerinde uygulanır; eşiğin altına düşerse derleme başarısız olur. Kanıt: `core/target/site/jacoco/index.html`,
 `backend/target/site/jacoco/index.html`.
 
 **UI-10 (model ayarları) üzerine not.** 20.12.2026'da eklendi. Sınananlar: dosyadaki ayarla başlama,
@@ -254,8 +258,14 @@ Aynı makinede, aynı 200 cümleyle, Deneyler ekranındaki deney hizmeti üzerin
 | `qwen2.5:7b-instruct` | v4 (tekrar) | %74,0 (148) | 2/40 | 7 | 3575 ms | 406 892 |
 | `llama3.1:8b` | v4 | %70,0 (140) | 2/40 | 5 | 3228 ms | 363 397 |
 | `qwen2.5:7b-instruct` | v5 | %75,5 (151) | 5/40 | 32 | 3218 ms | 504 540 |
-| **`qwen2.5:7b-instruct`** | **v6 (kullanılan)** | **%84,0 (168)** | 22/40 | 32 | 3541 ms | 466 835 |
-| **`llama3.1:8b`** | **v6 (kullanılan)** | **%85,0 (170)** | 32/40 | 42 | 4014 ms | 443 669 |
+| `qwen2.5:7b-instruct` | v6 | %84,0 (168) | 22/40 | 32 | 3541 ms | 466 835 |
+| `llama3.1:8b` | v6 | %85,0 (170) | 32/40 | 42 | 4014 ms | 443 669 |
+| `qwen2.5:7b-instruct` | v7 | %84,0 (168) | 22/40 | 45 | 4239 ms | 523 309 |
+| `llama3.1:8b` | v7 | %87,0 (174) | 36/40 | 50 | 7488 ms* | 470 841 |
+| **`qwen2.5:7b-instruct`** | **v8 (kullanılan, 21.12.2026)** | **%89,0 (178)** | 32/40 | 45 | 4559 ms | 498 409 |
+| **`llama3.1:8b`** | **v8 (kullanılan, 21.12.2026)** | **%86,5 (173)** | 35/40 | 50 | 3952 ms | 473 351 |
+
+\* Bu koşu sırasında aynı makinede derleme ve kod incelemesi çalışıyordu; gecikme karşılaştırılamaz.
 
 Sağlayıcı hatası bütün koşularda 0'dır. Bulgular:
 
@@ -276,8 +286,10 @@ Sağlayıcı hatası bütün koşularda 0'dır. Bulgular:
   zayıf, tek hizmete izinde güçlü. İki model 153 cümlede birlikte doğru, 15 cümlede birlikte yanlış.
 - **Kalan en büyük hata:** `tek_hizmete_izin` cümlelerinde modelin yalnızca izin kuralını yazıp
   "geri kalanı engelle" kuralını hiç yazmaması (qwen 11, llama 4 cümle). Ağın varsayılanı izin olduğu
-  için böyle bir kural hiçbir şeyi değiştirmez; bu da aynı yolla ("bu kural etkisiz") denetlenip
-  geri gönderilebilir. Henüz yapılmadı.
+  için böyle bir kural hiçbir şeyi değiştirmez. **v7** bunu denetleyip tarifle geri gönderdi: llama
+  +4 cümle, qwen hiç değişmedi (tarifi yok saydı). **v8** eklenecek ret kuralını hazır JSON olarak verir:
+  qwen v6'ya göre +10 cümle, hiç kayıp yok; llama v7'ye göre −1 cümle (hata payı içinde; model hazır
+  kuralı ekleyip yanındaki izin kuralını bozdu). Ayrıntı: `OKU.md`, "v7" ve "v8" bölümleri.
 
 Raporların tamamı ve her denemenin ham kaydı: `datasets/ceviri/sonuclar/`. Çözümleme ve kalıp
 kırılımı aynı klasördeki `OKU.md` dosyasındadır.
@@ -289,10 +301,10 @@ karşılaştırılamazdı.
 
 **Yöntem sınırlaması — raporda gizlenmemelidir.** İstem sürümleri, aynı 200 cümlede ölçülen
 hatalara bakılarak yazıldı ve kullanılacak sürüm yine aynı kümedeki sonuca göre seçildi. Ayrı
-bir sınama kümesi tutulmadığı için %84,0 ve %85,0 (v4 için %74,0) **yansız bir doğruluk tahmini değildir**;
+bir sınama kümesi tutulmadığı için %89,0 ve %86,5 (v6 için %84,0 ve %85,0, v4 için %74,0) **yansız bir doğruluk tahmini değildir**;
 kümeye uydurulmuş olabilir. v6'nın denetimi iki kuralın anlamından çıkar ve kümeye özgü metin içermez,
 ama ne zaman ekleneceğine yine bu kümedeki hatalara bakılarak karar verildi. Rapora "bu istem bu küme
-üzerinde %84,0 doğruluk gösterdi" biçiminde, kümenin istem
+üzerinde %89,0 doğruluk gösterdi" biçiminde, kümenin istem
 yazımında kullanıldığı belirtilerek yazılmalıdır. Yansız tahmin için vakaların bir bölümü ayrılıp
 istem yazımında hiç kullanılmamalıdır.
 
@@ -452,13 +464,21 @@ Bu ölçümler dışındaki her şey sanal makine olmadan yeniden üretilebilir.
 | 32 | Model ayarları ve deneyler ilk sürümde: ayar kaydı başka bir sağlayıcı için yapılmış olsa da uygulanıyordu (Ollama modeli OpenAI'a gidebilirdi); aynı veritabanını kullanan başka bir uygulama yeni sürüm kaydedince bu uygulama eski ayarla kalıp her kayıtta 409 veriyordu; denetim özeti kilit dışında hesaplanıyordu; deney raporu yazılamazsa yalnızca günlüğe düşüyordu; kapanışta çalışan deneyin sonuçları kaybolabiliyordu; deney bitti görünürken sonuçlar eksik okunabiliyordu; durdurma isteği her seferinde yeniden kayda geçiyordu; küçük örneklem (ör. 60 vaka) silme ve belirsiz niyet kalıplarını hiç almıyordu; test kümesi hatası dosya yolunu gösteriyordu; adreslerdeki parola gösterilebilirdi; deney sayfasından başka sayfaya geçince eski yenileme zamanlayıcısı yeni sayfayı yenileyebiliyordu; 0,25 gibi bir sıcaklık formu kilitliyordu | UI-10, YB-16, YB-01 | Düzeltildi; her biri için sınama eklendi (arayüzdekiler tarayıcıda denendi) |
 | 33 | Ayarlar ve deney ekranındaki sayı kutuları sitenin stilini almıyor, dar ve kırık görünüyordu | YB-01 | Düzeltildi: `input[type=number]` diğer kutularla aynı stilde |
 | 34 | Bağdaştırıcı çağrıyı, yanıtın içini kendisi denetlemeden önce kaydediyordu: HTTP 200 dönen ama içinde `switch_id` ya da `rule_id` olmayan yanıt kayda “başarılı” geçiyor, okuma olduğu için hiç saklanmıyor ya da işlem hata verdiği hâlde başarılı görünüyordu. Ryu'nun ham hata iletisi kısaltılmadan açıklamaya yazılıyordu | YB-12 (FR-40/41) | Düzeltildi: çağrı denetimden sonra gerçek sonucuyla bir kez kaydedilir, açıklama en çok 500 karakter; sınaması eklendi |
+| 35 | Kuralların kaynağı hesaplanırken ağda zaten bulunduğu için **eklenmeyen** kural da kümenin sayılıyordu; geri alma IntentACL dışından konmuş kuralı silebilirdi | YB-04 | Düzeltildi: kaynak, kuralı gerçekten kuran kümedir; geri alma sınaması yakaladı |
+| 36 | Erişim beklentisi, çakışma denetimi için varsayılan politikayı ayıklayan ağ görüntüsünden hesaplanıyordu: dönüş yönünde hiçbir kural eşleşmiyor, her TCP denemesi "erişim yok" bekleniyordu | YB-13 | Düzeltildi: beklenti varsayılan politika dahil bütün kurallardan hesaplanır; ilk sınama koşusu yakaladı |
+| 37 | Geri alma ilk sürümde: onay anında sahiplik yeniden denetlenmiyordu (arada başka küme aynı kuralı yeniden kurduysa onun kuralı silinirdi); Ryu yeniden başlayıp kuralları kaybettikten sonra yeniden kuran küme sahip sayılmıyordu; port aralığı ağda port başına durduğu için hiç geri alınamıyordu; yalnızca bazı anahtarlarda duran silinmiş kural her anahtara geri eklenirdi | YB-04, YB-13 | Düzeltildi: onayda sahiplik ve anahtar kümesi yeniden denetlenir, son kuran küme sahiptir, aralık port başına işlenir, kısmi kural elle geri eklenmek üzere atlanır |
+| 38 | Doğrulama ilk sürümde: denetleyici "eklendi" deyip kuralı kaybettiyse trafik varsayılan izne düşer ve sonuç yanlışlıkla uyumlu çıkabilirdi; doğrulama onayla yarışıyordu; tek hosta giden kuralda kaynak açgözlü seçilip deneme atlanıyordu; dönüş yönündeki porta özel kurallar hesaba katılmıyordu; ajanın bozuk adresi 500 hatası veriyordu; yanıt vermeyen ajan onayı dakikalarca bekletebilirdi; ajan yanıtının boyutu sınırsızdı; adresteki parola günlüğe yazılabilirdi | YB-13 | Düzeltildi: önce kuralın ağda olup olmadığı aranır, doğrulama onay kilidinde yürür, kaynak ve hedef birlikte seçilir, dönüş geçici port aralığında değerlendirilir, toplam süre sınırlı, yanıt 64 KiB ve metinler 300 karakterle sınırlı, adreste kullanıcı bilgisi reddedilir |
+| 39 | Ajan ilk sürümde: ping çalışamayınca (çıkış kodu 2) ve soket hatasında "erişim yok" diyordu, bu bir ret kuralını yanlışlıkla doğrulardı; herhangi bir adrese deneme yapıyordu; eş zamanlı UDP denemeleri aynı portu kapmaya çalışıyordu | YB-14 | Düzeltildi: yürütme hatası "Hata" olarak döner, hedef yalnızca topoloji hostları, denemeler sırayla |
+| 40 | İkinci inceleme turunda: var olan tek port kuralının üstüne gelen aralık o portu da kendi kuralı sayıp geri almada siliyordu; geri alma kümesine düzeltme istenince geri alma bağı kayboluyordu; onay beklerken bağlanan yeni anahtara kural geri eklenebilirdi; gövdesi bitmeyen ajan yanıtı JDK 26 öncesinde kilidi süresiz tutabilirdi; aynı kümedeki örtüşen aralıklar ortak portu iki kez silmeye çalışıyordu; gidiş kesin engelliyken dönüşün belirsizliği sonucu "belirsiz" yapıp uyumsuzluğu gizliyordu | YB-04, YB-13 | Düzeltildi; her biri için sınama eklendi |
+| 41 | Deney durdurma sınaması yükte ara sıra başarısız oluyordu: durdurma isteği ilk cümle başlamadan gelebiliyordu | YB-16 (sınama) | Düzeltildi: sınama ilk cümlenin başlamasını bekler |
 
 1–3 bağdaştırıcı yazılırken ve gerçek Ryu'ya karşı ilk koşuda bulundu; 4–5 çakışma denetleyicisinin
 veri kümesi genişletilirken bulundu; 7–11 iş akışı yöneticisinin bağımsız kod incelemesinde (17.12.2026)
 bulundu; 12, 13 ve 16 kalıcılık birimi gerçek ortamda zorla kapatılarak denenirken, 14, 15, 18
 ve 19 bağımsız kod incelemesinde, 17 arayüz tarayıcıda denenirken bulundu; 20–22 roller eklenirken
 sınamalarda ve tarayıcıda, 23–24 bağımsız kod incelemesinde, 25 ekibin elle yaptığı denemede, 26–28, 30, 32 ve 34
-bağımsız kod incelemesinde, 29 sınamada, 31 ve 33 tarayıcıda bulundu. Hepsinin ardından ilgili test vakaları eklendi.
+bağımsız kod incelemesinde, 29 sınamada, 31 ve 33 tarayıcıda bulundu; 35, 36 ve 41 sınamada, 37–40 iki
+turlu bağımsız kod incelemesinde (21.12.2026) bulundu. Hepsinin ardından ilgili test vakaları eklendi.
 
 **6. hata üzerine not.** LLM katmanının ayarları yazılırken aynı bağlama deseni kullanıldı ve
 çalışmadığı görüldü. Sebep: `Bindable.ofInstance(record)` ile bağlama yapıldığında Spring,
@@ -478,7 +498,8 @@ Bunlar STD'de **açıkça** kapsam dışı bildirilmelidir; gizlenmesi belgenin 
 | Yansız doğruluk tahmini | Ayrı sınama kümesi tutulmadı; istem, üzerinde ölçüldüğü kümeye bakılarak yazıldı (bkz. 5. madde) |
 | FR-13 (maliyet kaydı) | Alan ve hesap vardır; yerel modelde birim fiyat 0 olduğu için gerçek bir maliyet sayısı ölçülmedi |
 | SW-02 (ikinci denetleyici bağdaştırıcısı) | Arayüz (SW-01) tanımlı ve Ryu ile gerçekleştirildi; ONOS gerçekleştirmesi yapılmadı |
-| YB-10, 11, 13, 14 | Gerçekleştirilmedi; test tasarımı yapılabilir, yürütme yapılamaz. (17.12.2026: YB-02, YB-04 ve YB-17; 18.12.2026: YB-03; 20.12.2026: YB-15 ve YB-16 gerçekleştirildi. YB-10'un onay/ret ve YB-11'in uygulama sırası şimdilik YB-04 içinde) |
+| YB-10, 11 | Gerçekleştirilmedi; test tasarımı yapılabilir, yürütme yapılamaz. (17.12.2026: YB-02, YB-04 ve YB-17; 18.12.2026: YB-03; 20.12.2026: YB-15 ve YB-16; 21.12.2026: YB-13 ve YB-14 gerçekleştirildi. YB-10'un onay/ret ve YB-11'in uygulama sırası şimdilik YB-04 içinde) |
+| YB-13/14 canlı yürütme | Ajan ve istemci birim testleriyle ve Windows'ta yerel betiklerle sınandı; sanal makinedeki Mininet'e karşı uçtan uca yürütme henüz yapılmadı (port yönlendirmesi ve yeni topoloji betiği gerekir) |
 | YB-01 otomatik tarayıcı sınaması | Bütün ekranlar (UI-10 ve UI-11 dahil) gerçekleştirildi. Arayüzün otomatik tarayıcı sınaması yok; elle denendi (7.5, 7.6) |
 
 **14.12.2026 değişikliği:** YB-06 ve YB-07 bu listeden çıkmıştır; ikisi de gerçekleştirilmiş ve

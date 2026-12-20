@@ -91,7 +91,11 @@ public final class FakeController implements ControllerAdapter {
             throw new ControllerException("Kural eklenemedi: " + rule.describe(), null);
         }
         calls.add("ADD " + rule.action().irValue() + " " + rule.source() + " " + rule.destination());
-        List<ControllerRule> created = seed(rule);
+        // Ryu gibi: port aralığı port başına ayrı kural olarak kurulur
+        List<ControllerRule> created = new ArrayList<>();
+        for (AclRule part : com.intentacl.adapter.RyuRuleMapper.expand(rule)) {
+            created.addAll(seed(part));
+        }
         if (addThenFail.test(rule)) {
             throw new ControllerException("Yanıt zaman aşımı", null, false, null);
         }
