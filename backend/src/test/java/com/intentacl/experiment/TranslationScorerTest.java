@@ -50,10 +50,13 @@ class TranslationScorerTest {
                 Map.of("durum", "belirsiz", "soru", "(karşılaştırılmaz)"), List.of());
     }
 
-    /** Modelin vereceği çıktıyı kurgulayıp çeviri hizmetini çalıştırır. */
+    /**
+     * Modelin vereceği çıktıyı kurgulayıp çeviri hizmetini çalıştırır. Model her denemede aynı yanıtı
+     * verir: kuralları birbirini gölgeleyen çıktı yeniden istense de (istem v5) sonunda bu yanıt puanlanır.
+     */
     private TranslationResult run(String modelOutput) {
-        return new TranslationService(LlmProvider.scripted(modelOutput), LlmProperties.DEFAULTS)
-                .translate("niyet", inventory);
+        return new TranslationService(LlmProvider.scripted(modelOutput, modelOutput, modelOutput),
+                LlmProperties.DEFAULTS).translate("niyet", inventory);
     }
 
     private TranslationScorer.CaseScore score(TranslationCase testCase, String modelOutput) {

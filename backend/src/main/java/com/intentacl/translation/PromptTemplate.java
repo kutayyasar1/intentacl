@@ -32,8 +32,15 @@ import java.util.Objects;
  */
 public final class PromptTemplate {
 
-    /** İstem şablonunun sürümü. Şablon değişirse artırılır (SRS FR-13). */
-    public static final String VERSION = "v4";
+    /**
+     * İstem şablonunun sürümü. Şablon değişirse artırılır (SRS FR-13).
+     *
+     * <p>v5 ve v6'nın sistem iletisi v4 ile aynıdır. Fark, kuralları birbirini gölgeleyen bir yanıtın
+     * yeniden istenmesidir ({@link com.intentacl.validation.SelfConsistency}): v5 yalnızca nedeni
+     * anlatıyordu, v6 somut düzeltmeyi de söyler. Modelin gördüğü istem bu durumda değiştiği için
+     * sürüm artırıldı.
+     */
+    public static final String VERSION = "v6";
 
     private static final ObjectMapper JSON = JsonMapper.builder().build();
 

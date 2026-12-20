@@ -14,20 +14,20 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 
 | Ölçüt | Değer |
 |---|---|
-| Toplam otomatik test | **744** |
+| Toplam otomatik test | **748** |
 | Kalan (başarısız) | **0** |
 | Atlanan | 6 (sanal makine ya da gerçek LLM gerektirdiği için atlanan sınamalar) |
 | Dosya tabanlı test vakası | **267** (233 çakışma + 34 bağdaştırıcı) |
 | Çeviri test kümesi | **100 vaka / 200 niyet cümlesi** (yürütme gerçek LLM gerektirir) |
-| Ölçülen çeviri doğruluğu | **%73,5** (147/200), `qwen2.5:7b-instruct`, istem v4 (v2: %68,5); hata payı ±%1,5 |
+| Ölçülen çeviri doğruluğu | **%84,0** (168/200) `qwen2.5:7b-instruct`, **%85,0** (170/200) `llama3.1:8b`, istem v6 (v4: %74,0 ve %70,0); hata payı ±%1,5 |
 | Elle yürütülen ağ denetimi | **20** (14 işlevsel + 6 negatif) |
 | Kapsam eşiği | %80 satır ve dal, `verify` aşamasında **zorunlu** (SRS NFR-MNT-05) |
 
 **Sayım notu:** Dosya tabanlı 267 vaka ve 3 entegrasyon sınaması, JUnit dinamik testleri olarak
-744 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Çeviri test kümesinin 200 cümlesi
-744'ün **dışındadır**: yürütmesi gerçek bir LLM gerektirdiği için varsayılan derlemede atlanır
+748 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Çeviri test kümesinin 200 cümlesi
+748'in **dışındadır**: yürütmesi gerçek bir LLM gerektirdiği için varsayılan derlemede atlanır
 (bkz. 5. madde). Otomatik sayımın dışında kalan diğer şey elle yürütülen 20 ağ denetimidir —
-LLM gerektirmeyen ayrı denetim toplamı **764**'tür.
+LLM gerektirmeyen ayrı denetim toplamı **768**'dir.
 
 ## 2. Birim bazında test sayısı ve kapsam
 
@@ -35,7 +35,7 @@ LLM gerektirmeyen ayrı denetim toplamı **764**'tür.
 |---|---:|---:|---:|
 | YB-09 Çakışma Denetleyicisi | 281 | %98,1 | %94,3 |
 | YB-12 Denetleyici Bağdaştırıcıları (çağrı kaydı dahil, FR-40/41) | 84 (80 + 3 çağrı kaydı + 1 bozuk yanıtın kaydı; 3 atlanan) | %95,8 | %89,1 |
-| YB-07 Çeviri Hizmeti | 33 | %100 | %95,1 |
+| YB-07 Çeviri Hizmeti (kendi içinde çelişen çevirinin geri gönderilmesi dahil) | 37 (33 + 4 öz tutarlılık) | %100 | %95,3 |
 | YB-06 LLM Sağlayıcı Katmanı (model ayarları dahil, UI-10) | 38 (29 + 3 model listesi + 6 ayar hizmeti) | %97,7 | %92,3 |
 | YB-16 Deney ve Değerlendirme (test kümesi okuyucu, puanlayıcı, rapor, arayüzden deney) | 40 (26 küme ve puanlayıcı + 4 bozuk küme + 9 deney hizmeti + 1 atlanan gerçek LLM deneyi) | %97,1 | %91,0 |
 | YB-08 Şema ve Anlam Doğrulayıcı (küme içi gereksiz kural denetimi dahil) | 45 | %98,3 | %87,8 |
@@ -243,7 +243,41 @@ Laptop (8 GB VRAM), sıcaklık 0, en fazla iki yeniden deneme, bağlam penceresi
 | v2 | %68,5 (137/200) | ~2600 ms | 0 |
 | v3 | %63,5 (127/200) | ~2600 ms | 1 |
 | v3, aynı istemle ikinci koşu | %62,0 (124/200) | ~2600 ms | — |
-| **v4 + `islem` alanı (kullanılan)** | **%73,5 (147/200)** | 2928 ms | 0 |
+| v4 + `islem` alanı | %73,5 (147/200) | 2928 ms | 0 |
+
+### İkinci model ve kendi içinde çelişen çeviriler (20.12.2026)
+
+Aynı makinede, aynı 200 cümleyle, Deneyler ekranındaki deney hizmeti üzerinden:
+
+| Model | İstem | Doğruluk | `tek_hizmete_izin` | Yeniden istenen cümle | Ortanca gecikme | Token |
+|---|---|---:|---:|---:|---:|---:|
+| `qwen2.5:7b-instruct` | v4 (tekrar) | %74,0 (148) | 2/40 | 7 | 3575 ms | 406 892 |
+| `llama3.1:8b` | v4 | %70,0 (140) | 2/40 | 5 | 3228 ms | 363 397 |
+| `qwen2.5:7b-instruct` | v5 | %75,5 (151) | 5/40 | 32 | 3218 ms | 504 540 |
+| **`qwen2.5:7b-instruct`** | **v6 (kullanılan)** | **%84,0 (168)** | 22/40 | 32 | 3541 ms | 466 835 |
+| **`llama3.1:8b`** | **v6 (kullanılan)** | **%85,0 (170)** | 32/40 | 42 | 4014 ms | 443 669 |
+
+Sağlayıcı hatası bütün koşularda 0'dır. Bulgular:
+
+- **v4 yeniden üretildi:** qwen 17.12.2026'da %73,5, bugün %74,0 (1 cümle; hata payı içinde).
+- **İki modelin ortak hatası:** `tek_hizmete_izin` iki modelde de 2/40. Model izin ve ret kurallarını
+  doğru yazıyor ama ret kuralına daha büyük öncelik veriyor; izin hiç çalışmaz. İstemde açıkça
+  yazmasına karşın oluyor. Çatışma denetleyicisi bunu gölgeleme olarak yakalıyor ve onayı engelliyordu,
+  yani hatalı kural ağa gitmiyordu, ama uzmana gereksiz iş çıkıyordu.
+- **v5:** çevirinin kendi kuralları birbirini gölgeliyorsa (ya da aynı öncelikte çelişiyorsa) yanıt
+  nedeniyle birlikte modele geri gönderildi (`SelfConsistency`). Kazanç 3 cümle, hata payı içinde; qwen
+  üç denemede de aynı yanıtı verdi. Token %24 arttı. Soyut açıklama küçük modelde işe yaramadı.
+- **v6:** geri bildirim somut düzeltmeyi de söyler ("1. kuralın oncelik değerini 1110 yap; başka alanı
+  değiştirme, kural çıkarma"). qwen +20, llama +30 cümle; **iki modelde de önceden doğru olan hiçbir
+  cümle bozulmadı** ve öteki kalıpların sonuçları değişmedi. Kural kendiliğinden düzeltilmez: dar kuralı
+  öne almak bir izni etkinleştirir, yani erişim açar; bu karar modelin yeni yanıtına ve uzmana kalır.
+- **Model karşılaştırması:** v4'te qwen 8 cümle önde (hata payının üstünde); v6'da fark 2 cümle, yani
+  ikisi ölçüm duyarlığında eşittir. llama silme (14/24 – 16/24) ve iki yönlü engellemede (9/12 – 12/12)
+  zayıf, tek hizmete izinde güçlü. İki model 153 cümlede birlikte doğru, 15 cümlede birlikte yanlış.
+- **Kalan en büyük hata:** `tek_hizmete_izin` cümlelerinde modelin yalnızca izin kuralını yazıp
+  "geri kalanı engelle" kuralını hiç yazmaması (qwen 11, llama 4 cümle). Ağın varsayılanı izin olduğu
+  için böyle bir kural hiçbir şeyi değiştirmez; bu da aynı yolla ("bu kural etkisiz") denetlenip
+  geri gönderilebilir. Henüz yapılmadı.
 
 Raporların tamamı ve her denemenin ham kaydı: `datasets/ceviri/sonuclar/`. Çözümleme ve kalıp
 kırılımı aynı klasördeki `OKU.md` dosyasındadır.
@@ -255,8 +289,10 @@ karşılaştırılamazdı.
 
 **Yöntem sınırlaması — raporda gizlenmemelidir.** İstem sürümleri, aynı 200 cümlede ölçülen
 hatalara bakılarak yazıldı ve kullanılacak sürüm yine aynı kümedeki sonuca göre seçildi. Ayrı
-bir sınama kümesi tutulmadığı için %73,5 (v2 için %68,5) **yansız bir doğruluk tahmini değildir**;
-kümeye uydurulmuş olabilir. Rapora "bu istem bu küme üzerinde %73,5 doğruluk gösterdi" biçiminde, kümenin istem
+bir sınama kümesi tutulmadığı için %84,0 ve %85,0 (v4 için %74,0) **yansız bir doğruluk tahmini değildir**;
+kümeye uydurulmuş olabilir. v6'nın denetimi iki kuralın anlamından çıkar ve kümeye özgü metin içermez,
+ama ne zaman ekleneceğine yine bu kümedeki hatalara bakılarak karar verildi. Rapora "bu istem bu küme
+üzerinde %84,0 doğruluk gösterdi" biçiminde, kümenin istem
 yazımında kullanıldığı belirtilerek yazılmalıdır. Yansız tahmin için vakaların bir bölümü ayrılıp
 istem yazımında hiç kullanılmamalıdır.
 
@@ -438,7 +474,7 @@ Bunlar STD'de **açıkça** kapsam dışı bildirilmelidir; gizlenmesi belgenin 
 
 | Konu | Sebep |
 |---|---|
-| YB-16 (model karşılaştırma) | Deney yürütüldü ama **tek modelle** (`qwen2.5:7b-instruct`). Birden çok modelin karşılaştırılması yapılmadı: makinede ikinci bir model kurulu değil. Deneyler ekranı ve komut satırı koşucusu (`-Dintentacl.deney.model`) bunu destekliyor; ikinci model kurulunca aynı ekrandan yürütülür |
+| YB-16 (model karşılaştırma) | 20.12.2026: iki modelle (`qwen2.5:7b-instruct`, `llama3.1:8b`) ve iki istem sürümüyle (v4, v6) yürütüldü, 5. bölüm. Kalan sınırlama: ikisi de 7–8B sınıfında; daha büyük ya da bulut modeliyle karşılaştırma yapılmadı (8 GB VRAM). Ayrı bir sınama kümesi yok |
 | Yansız doğruluk tahmini | Ayrı sınama kümesi tutulmadı; istem, üzerinde ölçüldüğü kümeye bakılarak yazıldı (bkz. 5. madde) |
 | FR-13 (maliyet kaydı) | Alan ve hesap vardır; yerel modelde birim fiyat 0 olduğu için gerçek bir maliyet sayısı ölçülmedi |
 | SW-02 (ikinci denetleyici bağdaştırıcısı) | Arayüz (SW-01) tanımlı ve Ryu ile gerçekleştirildi; ONOS gerçekleştirmesi yapılmadı |

@@ -13,9 +13,16 @@ ham kaydını içerir (SRS FR-13: sağlayıcı, model, istem sürümü, ham çı
 | `qwen2.5-7b-instruct-istem-v3` | qwen2.5:7b-instruct (yerel Ollama 0.40.22) | v3 | **%63,5** (127/200) | 14.12.2026 |
 | `qwen2.5-7b-instruct-istem-v3-tekrar` | aynı model, **aynı istem (v3)**, ikinci koşu | v3 | **%62,0** (124/200) | 14.12.2026 |
 | `qwen2.5-7b-instruct-istem-v4` | qwen2.5:7b-instruct (yerel Ollama 0.40.22) | v4 + şemada `islem` alanı | **%73,5** (147/200) | 17.12.2026 |
+| `qwen2.5-7b-instruct-istem-v4-tekrar` | aynı model, aynı istem (v4), deney ekranından | v4 | **%74,0** (148/200) | 20.12.2026 |
+| `llama3.1-8b-istem-v4` | llama3.1:8b (yerel Ollama 0.40.22) | v4 | **%70,0** (140/200) | 20.12.2026 |
+| `qwen2.5-7b-instruct-istem-v5` | qwen2.5:7b-instruct | v5: çelişen çeviri nedeniyle geri gönderilir | **%75,5** (151/200) | 20.12.2026 |
+| `qwen2.5-7b-instruct-istem-v6` | qwen2.5:7b-instruct | v6: nedeni ve somut düzeltmeyle | **%84,0** (168/200) | 20.12.2026 |
+| `llama3.1-8b-istem-v6` | llama3.1:8b | v6 | **%85,0** (170/200) | 20.12.2026 |
 
-Kullanılan istem sürümü **v4**'tür (17.12.2026'dan önce v2). v4 yalnızca bir istem değişikliği
-değildir; ara temsile silme alanı eklenmesiyle birlikte gelir (aşağıdaki "v4" bölümü).
+Kullanılan istem sürümü **v6**'dır (20.12.2026'dan önce v4, 17.12.2026'dan önce v2). v4 yalnızca bir
+istem değişikliği değildir; ara temsile silme alanı eklenmesiyle birlikte gelir (aşağıdaki "v4"
+bölümü). v5 ve v6'nın sistem iletisi v4 ile aynıdır; fark yeniden deneme geri bildirimindedir
+(aşağıdaki "v5 ve v6" bölümü).
 
 Koşu ortamı: RTX 3070 Laptop (8 GB VRAM), sıcaklık 0, en fazla iki yeniden deneme.
 Ortanca gecikme 2570 ms, sağlayıcı hatası 7/200 (%3,5).
@@ -189,3 +196,84 @@ düzeldi (bkz. yukarıdaki bölüm); `tek_hizmete_izin` hâlâ en zayıf kalıpt
   diyemiyor, yalnızca kural listeliyor. SRS FR-14 silme niyetlerinde eşleşen aktif kuralların
   belirlenmesini istiyor; şema bunu ifade edecek bir alan taşımalıdır. **17.12.2026: giderildi**
   (`islem` alanı, v4). SRS FR-14 ve SDD Ek A bu alana göre güncellenmelidir.
+
+## İkinci model; v5 ve v6: kendi içinde çelişen çeviri (20.12.2026)
+
+Bu bölümdeki koşular Deneyler ekranındaki deney hizmetiyle (YB-16) yapıldı: aynı makine, aynı 200
+cümle, sıcaklık 0, en fazla iki yeniden deneme, sağlayıcı hatası her koşuda 0.
+
+### v4'ün yeniden ölçümü ve ikinci model
+
+qwen2.5:7b-instruct v4 ile bugün %74,0 verdi (17.12.2026: %73,5): fark 1 cümle, hata payı içinde.
+llama3.1:8b aynı istemle %70,0 verdi; 8 cümlelik fark hata payının üstündedir, v4'te qwen daha iyidir.
+
+İki modelin en büyük hatası aynıdır: `tek_hizmete_izin` ikisinde de **2/40**. Model izin ve ret
+kurallarını doğru yazıyor ama ret kuralına daha büyük öncelik veriyor (ör. izin 1000, ret 1010);
+büyük öncelik önce değerlendirildiği için izin hiç çalışmaz. İstemin 4. maddesi bunu açıkça
+söylediği hâlde oluyor; iki farklı modelde aynı oranda olması, sorunun tek bir modelin tuhaflığı
+olmadığını gösterir. Bu çıktıyı çatışma denetleyicisi gölgeleme olarak yakalar ve onayı engeller,
+yani kural ağa gitmez; ama uzman her seferinde düzeltme istemek zorunda kalır.
+
+### v5: neden geri bildirimi
+
+Çevirinin kendi ekleme kuralları arasında gölgeleme ya da aynı öncelikte doğrudan çelişki varsa,
+kurallardan biri hiçbir zaman uygulanmaz ya da hangisinin uygulanacağı belirsizdir. Kullanıcı ne
+istemiş olursa olsun bu bir çeviri hatasıdır. v5'te böyle bir yanıt, deneme hakkı varsa, nedeniyle
+modele geri gönderildi (`validation/SelfConsistency`): "2. kural (ret, öncelik 1010) 1. kuralı (izin,
+öncelik 1000) tamamen kapsıyor … 1. kural hiçbir zaman uygulanmaz."
+
+Sonuç: %75,5, yani +3 cümle (hata payı içinde); `tek_hizmete_izin` 5/40. Deneme kayıtlarına
+bakıldığında qwen geri bildirimi alıyor ama **üç denemede de birebir aynı yanıtı veriyor**. Token
+%24 arttı. Soyut bir açıklama 7B modelde davranışı değiştirmedi.
+
+### v6: somut düzeltme
+
+v6'da aynı geri bildirim, yapılacak düzeltmeyi sayısıyla söyler: "1. kuralın "oncelik" değerini 1110
+yap. Başka hiçbir alanı değiştirme ve hiçbir kuralı çıkarma." (Kapsanan dar kural, kapsayan kuralın
+100 üstüne alınır; biri ötekini kapsamıyorsa yalnızca farklı öncelik verilmesi istenir.)
+
+| Kalıp | qwen v4 | qwen v5 | qwen v6 | llama v4 | llama v6 |
+|---|---:|---:|---:|---:|---:|
+| belirsiz_niyet | 13/16 | 13/16 | 13/16 | 13/16 | 13/16 |
+| bilinmeyen_ad | 14/16 | 14/16 | 14/16 | 14/16 | 14/16 |
+| herkese_hizmet_engelleme | 16/16 | 16/16 | 16/16 | 15/16 | 15/16 |
+| hizmet_engelleme | 29/30 | 29/30 | 29/30 | 28/30 | 28/30 |
+| icmp_engelleme | 16/16 | 16/16 | 16/16 | 16/16 | 16/16 |
+| iki_yonlu_engelleme | 12/12 | 12/12 | 12/12 | 9/12 | 9/12 |
+| silme | 16/24 | 16/24 | 16/24 | 14/24 | 14/24 |
+| tam_engelleme | 30/30 | 30/30 | 30/30 | 29/30 | 29/30 |
+| **tek_hizmete_izin** | **2/40** | **5/40** | **22/40** | **2/40** | **32/40** |
+| **Toplam** | **%74,0** | **%75,5** | **%84,0** | **%70,0** | **%85,0** |
+
+Üç gözlem:
+
+1. **Kazanç yerel ve kayıpsız.** v4'ten v6'ya qwen 20, llama 30 cümle kazandı; iki modelde de
+   önceden doğru olan **hiçbir** cümle yanlışa dönmedi ve öteki kalıplar hiç oynamadı. v2→v3'te
+   görülen türden yerel olmayan bozulma yoktur; çünkü değişiklik sistem iletisine değil, yalnızca
+   çelişen yanıtın yeniden istenmesine dokunur.
+2. **Küçük modele neden değil, ne yapılacağı söylenmeli.** v5 ile v6 arasındaki tek fark düzeltme
+   cümlesidir; +3 cümleden +20 cümleye çıkış bu cümleden gelir.
+3. **Model karşılaştırması sürüme bağlıdır.** v4'te qwen 8 cümle öndeydi; v6'da llama 2 cümle önde,
+   yani ölçüm duyarlığında eşitler. llama silmede ve iki yönlü engellemede zayıf, geri bildirime
+   daha iyi uyuyor (tek hizmete izinde 32/40). İki model 153 cümlede birlikte doğru, 15 cümlede
+   birlikte yanlış; kalan 32 cümlede yalnızca biri doğru.
+
+Bedeli: yeniden istenen cümle qwen'de 7'den 32'ye, llama'da 5'ten 42'ye çıktı; token %15 (qwen) ve
+%22 (llama) arttı, ortanca gecikme 3,5–4 sn civarında kaldı.
+
+**Kural neden kendiliğinden düzeltilmiyor?** Öncelikleri programın değiştirmesi daha ucuz olurdu.
+Ama dar kuralı öne almak bir izni etkinleştirir, yani ağda erişim açar. Model o izin kuralını yanlış
+yazmışsa otomatik düzeltme hatayı güvenlik açığına çevirir. Bu yüzden karar modelin yeni yanıtına,
+hak kalmadıysa çatışma denetleyicisine ve uzmana bırakılır.
+
+**Yöntem uyarısı burada da geçerlidir.** Denetimin kendisi iki kuralın anlamından çıkar, kümeye özgü
+metin içermez; ama eklenme kararı yine bu kümedeki hatalara bakılarak verildi. %84,0 ve %85,0 yansız
+tahminler değildir.
+
+### Kalan zayıflık
+
+`tek_hizmete_izin` hâlâ en zayıf kalıptır. Kalan hataların çoğu artık başka türdendir: model
+**yalnızca izin kuralını yazıyor**, "geri kalanı engelle" kuralını hiç yazmıyor (qwen 11, llama 4
+cümle). Ağın varsayılanı izin olduğu için bu kural hiçbir şeyi değiştirmez. Aynı yolla ("bu kural
+etkisiz; istek bir kısıtlama içeriyorsa onu da yaz") denetlenip geri gönderilebilir. Henüz
+yapılmadı.

@@ -7,6 +7,7 @@ import com.intentacl.llm.LlmProvider;
 import com.intentacl.llm.LlmRequest;
 import com.intentacl.llm.LlmResponse;
 import com.intentacl.validation.IrValidator;
+import com.intentacl.validation.SelfConsistency;
 import com.intentacl.validation.ValidationIssue;
 import com.intentacl.validation.ValidationResult;
 import org.slf4j.Logger;
@@ -142,7 +143,16 @@ public class TranslationService {
             ValidationResult validation = validator.validate(parsed, inventory, activeRules);
             switch (validation.outcome()) {
                 case VALID -> {
-                    attempts.add(fromResponse(eng, number, response, TranslationAttempt.Status.OK, List.of()));
+                    // Kendi kuralları birbirini gölgeleyen çeviri, hak varsa nedeniyle yeniden istenir
+                    List<SelfConsistency.Problem> found = SelfConsistency.find(validation.rules());
+                    List<String> clashes = found.stream().map(SelfConsistency.Problem::message).toList();
+                    if (!clashes.isEmpty() && number < eng.properties().maxAttempts()) {
+                        attempts.add(fromResponse(eng, number, response, TranslationAttempt.Status.VALIDATION_ERROR,
+                                clashes));
+                        feedback = SelfConsistency.feedbackForLlm(found);
+                        continue;
+                    }
+                    attempts.add(fromResponse(eng, number, response, TranslationAttempt.Status.OK, clashes));
                     LOG.debug("Niyet {} denemede çevrildi, {} kural", number, validation.rules().size());
                     return new TranslationResult(TranslationResult.Outcome.TRANSLATED,
                             validation.rules(), null, attempts);
