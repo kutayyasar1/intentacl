@@ -32,6 +32,20 @@ public record NetworkContext(Inventory inventory, List<ProtectedFlow> protectedF
 
     private static final ObjectMapper JSON = JsonMapper.builder().build();
 
+    /** Envanteri dosya biçiminde ({@code {"nesneler": [...]}}) yazar; {@link #parseInventory} geri okur. */
+    public static String inventoryJson(List<InventoryObject> objects) {
+        List<Map<String, String>> list = new ArrayList<>();
+        for (InventoryObject o : objects) {
+            Map<String, String> m = new java.util.LinkedHashMap<>();
+            m.put("ad", o.name());
+            m.put("tur", o.type().value());
+            m.put("deger", o.value());
+            m.put("aciklama", o.description());
+            list.add(m);
+        }
+        return JSON.writeValueAsString(Map.of("nesneler", list));
+    }
+
     public NetworkContext {
         Objects.requireNonNull(inventory, "inventory");
         protectedFlows = List.copyOf(protectedFlows);
@@ -50,7 +64,8 @@ public record NetworkContext(Inventory inventory, List<ProtectedFlow> protectedF
         return new NetworkContext(inventory, flows);
     }
 
-    static Inventory parseInventory(String json, String source) {
+    /** Envanter dosyası biçimindeki (ör. {@code datasets/envanter.json}) metni okur. */
+    public static Inventory parseInventory(String json, String source) {
         List<InventoryObject> objects = new ArrayList<>();
         int n = 0;
         for (Map<String, Object> m : entries(json, "nesneler", source)) {
@@ -90,14 +105,24 @@ public record NetworkContext(Inventory inventory, List<ProtectedFlow> protectedF
                         address(text(m, "kaynak"), inventory), address(text(m, "hedef"), inventory),
                         protocol, port));
             } catch (RuntimeException e) {
-                throw new IllegalStateException(source + ": " + n + ". korunan akış okunamadı: " + e.getMessage(), e);
+                Object name = m.get("ad");
+                throw new IllegalStateException(source + ": " + n + ". korunan akış"
+                        + (name == null ? "" : " (“" + name + "”)") + " okunamadı: " + e.getMessage(), e);
             }
         }
         return flows;
     }
 
     private static IpPrefix address(String text, Inventory inventory) {
-        return inventory.resolveAddress(text).orElseGet(() -> IpPrefix.parse(text));
+        Optional<IpPrefix> named = inventory.resolveAddress(text);
+        if (named.isPresent()) {
+            return named.get();
+        }
+        if (InventoryObject.NAME_PATTERN.matcher(text).matches() && !text.equals(InventoryObject.RESERVED_ANY)) {
+            throw new IllegalArgumentException(inventory.find(text).isPresent()
+                    ? "“" + text + "” bir hizmet, adres olmalı" : "envanterde “" + text + "” adı yok");
+        }
+        return IpPrefix.parse(text);
     }
 
     @SuppressWarnings("unchecked")
@@ -134,7 +159,7 @@ public record NetworkContext(Inventory inventory, List<ProtectedFlow> protectedF
         return v == null ? fallback : String.valueOf(v);
     }
 
-    private static String read(Path file) {
+    static String read(Path file) {
         try {
             return Files.readString(file, StandardCharsets.UTF_8);
         } catch (IOException e) {

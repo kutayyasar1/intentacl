@@ -306,6 +306,20 @@ class SecurityIntegrationTest {
     }
 
     @Test
+    void onlyAnAdminCanEditTheInventory() throws Exception {
+        createUser("uzman", "\"AG_UZMANI\"");
+        mvc.perform(as(get("/api/network/inventory/state"), "uzman", "gizli-parola")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(0));
+        String body = "{\"baseVersion\":0,\"objects\":[]}";
+        mvc.perform(json(as(put("/api/network/inventory"), "uzman", "gizli-parola"), body))
+                .andExpect(status().isForbidden());
+        // Yönetici: istek yetkiden geçer, boş envanter korunan akışlar yüzünden reddedilir
+        mvc.perform(json(as(put("/api/network/inventory"), "yonetici", "ilk-parola-1"), body))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value(
+                        org.hamcrest.Matchers.containsString("korunan akışları bozuyor")));
+    }
+
+    @Test
     void failedBasicLoginsAndForcedLogoutsAreAudited() throws Exception {
         createUser("ayse", "\"TALEP_EDEN\"");
         mvc.perform(as(get("/api/change-sets"), " Ayse ", "yanlis-parola")).andExpect(status().isUnauthorized());

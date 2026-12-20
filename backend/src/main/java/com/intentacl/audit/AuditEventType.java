@@ -12,6 +12,7 @@ public enum AuditEventType {
     KULLANICI_DEVRE_DISI("Kullanıcı devre dışı bırakıldı"),
     PAROLA_DEGISTIRILDI("Kendi parolasını değiştirdi"),
     PAROLA_BELIRLENDI("Parola yönetici tarafından belirlendi"),
+    ENVANTER_DEGISTI("Envanter değişti"),
     YEDEK_ALINDI("Veritabanı yedeklendi"),
     NIYET_GIRILDI("Niyet girildi"),
     KUME_ONAYLANDI("Küme onaylandı"),

@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
  * <pre>
  * GET /api/network/rules            denetleyicide duran kurallar (varsayılan politika hariç) ve her birini
  *                                   koyan değişiklik kümesi (IntentACL dışından konduysa yok)
- * GET /api/network/inventory        envanter
+ * GET /api/network/inventory        envanter (sürümüyle birlikte: {@link InventoryController})
  * GET /api/network/protected-flows  korunan akışlar
  * </pre>
  */

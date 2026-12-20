@@ -3,8 +3,10 @@ package com.intentacl.config;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.intentacl.context.InMemoryInventoryVersionRepository;
 import com.intentacl.context.NetworkContext;
 import com.intentacl.persistence.JdbcChangeSetRepository;
+import com.intentacl.persistence.JdbcInventoryVersionRepository;
 import com.intentacl.persistence.TestDatabases;
 import com.intentacl.workflow.InMemoryChangeSetRepository;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
@@ -18,22 +20,24 @@ class WorkflowConfigTest {
 
     @Test
     void defaultsReadTheRepositoryFiles() {
-        NetworkContext c = config.networkContext(new MockEnvironment());
+        NetworkContext c = config.inventoryService(new MockEnvironment(), new InMemoryInventoryVersionRepository()).get();
         assertThat(c.inventory().size()).isPositive();
         assertThat(c.protectedFlows()).isNotEmpty();
     }
 
     @Test
     void blankFlowsFileMeansNoProtectedFlows() {
-        NetworkContext c = config.networkContext(new MockEnvironment()
-                .withProperty(WorkflowConfig.PREFIX + ".protected-flows-file", " "));
+        NetworkContext c = config.inventoryService(new MockEnvironment()
+                .withProperty(WorkflowConfig.PREFIX + ".protected-flows-file", " "),
+                new InMemoryInventoryVersionRepository()).get();
         assertThat(c.protectedFlows()).isEmpty();
     }
 
     @Test
     void missingInventoryStopsStartup() {
-        assertThatThrownBy(() -> config.networkContext(new MockEnvironment()
-                .withProperty(WorkflowConfig.PREFIX + ".inventory-file", "yok.json")))
+        assertThatThrownBy(() -> config.inventoryService(new MockEnvironment()
+                .withProperty(WorkflowConfig.PREFIX + ".inventory-file", "yok.json"),
+                new InMemoryInventoryVersionRepository()))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("yok.json");
     }
 
@@ -75,5 +79,12 @@ class WorkflowConfigTest {
         assertThatThrownBy(() -> config.changeSetRepository(
                 new MockEnvironment().withProperty(WorkflowConfig.STORE, "postgres"), dataSource))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("postgres");
+        assertThat(config.inventoryVersionRepository(new MockEnvironment(), dataSource))
+                .isInstanceOf(JdbcInventoryVersionRepository.class);
+        assertThat(config.inventoryVersionRepository(new MockEnvironment().withProperty(WorkflowConfig.STORE, "memory"),
+                dataSource)).isInstanceOf(InMemoryInventoryVersionRepository.class);
+        assertThatThrownBy(() -> config.inventoryVersionRepository(
+                new MockEnvironment().withProperty(WorkflowConfig.STORE, "x"), dataSource))
+                .isInstanceOf(IllegalStateException.class);
     }
 }

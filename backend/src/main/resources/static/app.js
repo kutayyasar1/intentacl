@@ -257,6 +257,7 @@ const routes = [
   [/^#\/kuyruk(?:\?durum=([A-Z_]*))?$/, 'kuyruk', (m) => showQueue(m[1] ?? 'PENDING_APPROVAL')],
   [/^#\/kume\/(\d+)$/, 'kuyruk', (m) => showChangeSet(Number(m[1]))],
   [/^#\/ag$/, 'ag', showNetwork],
+  [/^#\/envanter$/, 'ag', showInventoryEditor],
 ];
 
 let renderToken = 0;
@@ -462,7 +463,7 @@ function changeSetPage(cs, history) {
 
 /** Küme onaylanırsa (ya da onaylandıysa) ağda ne değişir; niyetle uyuşmayan kurallar için uyarı. */
 function impactPanel(cs) {
-  const title = cs.status === 'APPLIED' ? 'Ağda ne değişti'
+  const title = cs.status === 'APPLIED' ? 'Onaylanan değişiklikler'
     : (cs.canApprove || cs.status === 'BLOCKED') ? 'Onaylanırsa ne olur?' : 'Etki özeti';
   const panel = h('div', { class: 'panel' }, h('h2', { style: 'margin-top:0' }, title),
     h('p', { class: 'summary' }, h('strong', {}, cs.impact.headline)),
@@ -640,7 +641,8 @@ async function showNetwork() {
       h('table', {}, h('thead', {}, h('tr', {}, ['Denetleyici kimliği', 'Öncelik', 'Eylem', 'Kaynak', 'Hedef', 'Protokol', 'Port', 'Geldiği niyet'].map((t) => h('th', {}, t)))), tbody));
   }
 
-  const invPanel = h('div', { class: 'panel' }, h('h2', { style: 'margin-top:0' }, 'Envanter'),
+  const invPanel = h('div', { class: 'panel' }, h('div', { class: 'row' }, h('h2', { style: 'margin:0' }, 'Envanter'),
+    has('YONETICI') ? h('button', { type: 'button', class: 'small', onclick: () => { location.hash = '#/envanter'; } }, 'Envanteri düzenle') : null),
     h('table', {}, h('thead', {}, h('tr', {}, ['Ad', 'Tür', 'Değer', 'Açıklama'].map((t) => h('th', {}, t)))),
       h('tbody', {}, inventory.map((o) => h('tr', {}, h('td', {}, o.name), h('td', {}, o.type), h('td', { class: 'mono' }, o.value), h('td', { class: 'small' }, o.description || ''))))));
   const flowPanel = h('div', { class: 'panel' }, h('h2', { style: 'margin-top:0' }, 'Korunan akışlar'),
@@ -650,6 +652,75 @@ async function showNetwork() {
       : h('p', { class: 'empty' }, 'Korunan akış tanımlı değil.'));
   page.append(rulesPanel, invPanel, flowPanel);
   return page;
+}
+
+// ------------------------------------------------------------------ envanter düzenleme (YB-05, UI-08)
+
+const INVENTORY_TYPES = { host: 'Host (tek adres)', alt_ag: 'Alt ağ', hizmet: 'Hizmet (protokol/port)' };
+const INVENTORY_HINT = { host: '10.0.1.10', alt_ag: '10.0.3.0/24', hizmet: 'tcp/443' };
+
+async function showInventoryEditor() {
+  if (!has('YONETICI')) return h('p', { class: 'notice' }, 'Envanteri yalnızca Yönetici düzenleyebilir. Envanter “Ağ” sekmesinde görünür.');
+  const state = await api('/network/inventory/state');
+  const tbody = h('tbody', {});
+  const status = h('div', {});
+  const dirtyNote = h('span', { class: 'small', hidden: true }, tag('Kaydedilmemiş değişiklik var', 'warn'));
+  const markDirty = () => { dirtyNote.hidden = false; status.replaceChildren(); };
+
+  function addRow(o) {
+    const name = h('input', { type: 'text', value: o.name, maxlength: 40, autocomplete: 'off', class: 'mono', 'aria-label': 'Ad' });
+    const type = h('select', { 'aria-label': 'Tür' }, Object.entries(INVENTORY_TYPES).map(([v, l]) => h('option', { value: v }, l)));
+    type.value = o.type;
+    const value = h('input', { type: 'text', value: o.value, maxlength: 64, autocomplete: 'off', class: 'mono', 'aria-label': 'Değer',
+      placeholder: INVENTORY_HINT[o.type] });
+    const desc = h('input', { type: 'text', value: o.description || '', maxlength: 200, 'aria-label': 'Açıklama' });
+    const remove = h('button', { type: 'button', class: 'small bad', title: 'Satırı sil' }, 'Sil');
+    const row = h('tr', {}, h('td', {}, name), h('td', {}, type), h('td', {}, value), h('td', {}, desc), h('td', {}, remove));
+    row.read = () => ({ name: name.value, type: type.value, value: value.value, description: desc.value });
+    type.addEventListener('change', () => { value.placeholder = INVENTORY_HINT[type.value]; });
+    remove.addEventListener('click', () => { row.remove(); markDirty(); });
+    row.addEventListener('input', markDirty);
+    tbody.append(row);
+    return name;
+  }
+  state.objects.forEach(addRow);
+
+  const add = h('button', { type: 'button' }, 'Satır ekle');
+  add.addEventListener('click', () => { addRow({ name: '', type: 'host', value: '', description: '' }).focus(); markDirty(); });
+  const save = h('button', { type: 'submit', class: 'primary' }, 'Değişiklikleri kaydet');
+  async function submit(ev) {
+    ev.preventDefault();
+    const form = ev.currentTarget;
+    form.inert = true; // istek sürerken yapılan düzenlemeler kaybolmasın
+    status.replaceChildren(spinner('Kaydediliyor: korunan akışlar ağdaki kurallarla denetleniyor…'));
+    try {
+      const objects = [...tbody.children].map((r) => r.read());
+      const saved = await api('/network/inventory', { baseVersion: state.version, objects }, 'PUT');
+      toast('Envanter kaydedildi: sürüm #' + saved.version + ' (' + saved.summary + ')');
+      if (location.hash === '#/envanter') route();
+    } catch (e) {
+      const reload = h('button', { type: 'button', class: 'small' }, 'Güncel envanteri yükle');
+      reload.addEventListener('click', () => route());
+      status.replaceChildren(h('p', { class: 'notice bad' }, e.message, e.status === 409 ? h('span', {}, ' ', reload) : null));
+    } finally {
+      form.inert = false;
+    }
+  }
+
+  const source = state.version === 0
+    ? 'Envanter dosyadan okundu (' + state.summary + '); henüz arayüzden değiştirilmedi.'
+    : 'Sürüm #' + state.version + ' · ' + state.actor + ' · ' + when(state.at) + ' · ' + state.summary;
+  return h('div', {}, h('p', {}, h('a', { href: '#/ag' }, '← Ağ')),
+    h('form', { class: 'panel', onsubmit: submit },
+      h('div', { class: 'row' }, h('h1', {}, 'Envanteri düzenle'), dirtyNote),
+      h('p', { class: 'muted small' }, source),
+      h('p', { class: 'small' }, 'Model kuralları bu adlarla yazar; adlar arka uçta adreslere çevrilir. ',
+        'Ad küçük harfle başlar; küçük harf, rakam ve _ içerebilir. Her kayıt yeni bir sürüm olarak saklanır. ',
+        'Var olan kümeler ve ağdaki kurallar değişmez: yeni envanter sonraki çevirilerde ve çakışma denetimlerinde kullanılır. ',
+        'Korunan akışların kullandığı adlar silinemez.'),
+      h('table', { class: 'edit' }, h('thead', {}, h('tr', {}, ['Ad', 'Tür', 'Değer', 'Açıklama', ''].map((t) => h('th', {}, t)))), tbody),
+      h('div', { class: 'row', style: 'margin-top:12px' }, add, save),
+      status));
 }
 
 // ------------------------------------------------------------------ kullanıcılar (YB-03, SRS FR-49)
@@ -748,6 +819,10 @@ let auditFilter = { type: '', actor: '' }; // "Yenile"den sonra süzgeç kaybolm
 /** Hedef bir değişiklik kümesiyse bağlantı olur ("küme #3" ya da "küme #3 → #4"). */
 function auditTarget(target) {
   const cell = h('td', { class: 'small' });
+  if (!target.startsWith('küme ')) {
+    cell.append(target);
+    return cell;
+  }
   let rest = target;
   for (let m = rest.match(/#(\d+)/); m; m = rest.match(/#(\d+)/)) {
     cell.append(rest.slice(0, m.index), h('a', { href: '#/kume/' + m[1] }, '#' + m[1]));

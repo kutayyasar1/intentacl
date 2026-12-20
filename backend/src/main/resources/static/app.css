@@ -152,3 +152,9 @@ button.small { padding: 4px 8px; font-size: 12px; }
 .nowrap { white-space: nowrap; }
 ul.impact { margin: 6px 0 4px; padding-left: 20px; }
 ul.impact li { margin: 3px 0; }
+table.edit input, table.edit select { width: 100%; box-sizing: border-box; }
+table.edit td { padding: 4px 6px; }
+table.edit th:nth-child(1) { width: 18%; }
+table.edit th:nth-child(2) { width: 18%; }
+table.edit th:nth-child(3) { width: 16%; }
+table.edit th:nth-child(5) { width: 1%; }

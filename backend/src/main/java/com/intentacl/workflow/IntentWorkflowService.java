@@ -9,6 +9,10 @@ import com.intentacl.conflict.ConflictContext;
 import com.intentacl.conflict.ConflictDetector;
 import com.intentacl.conflict.ConflictReport;
 import com.intentacl.conflict.ConflictType;
+import com.intentacl.conflict.ProtectedFlow;
+import com.intentacl.conflict.ProtectedFlowCheck;
+import com.intentacl.context.Inventory;
+import com.intentacl.context.InventoryException;
 import com.intentacl.context.NetworkContext;
 import com.intentacl.rule.Action;
 import com.intentacl.rule.AclRule;
@@ -25,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -76,7 +81,7 @@ public class IntentWorkflowService {
     private final TranslationService translator;
     private final ControllerAdapter controller;
     private final ConflictDetector detector;
-    private final NetworkContext context;
+    private final Supplier<NetworkContext> context;
     private final ChangeSetRepository repository;
     private final Clock clock;
     private final boolean separationOfDuties;
@@ -95,6 +100,16 @@ public class IntentWorkflowService {
      */
     public IntentWorkflowService(TranslationService translator, ControllerAdapter controller,
                                  ConflictDetector detector, NetworkContext context,
+                                 ChangeSetRepository repository, Clock clock, boolean separationOfDuties) {
+        this(translator, controller, detector, fixed(context), repository, clock, separationOfDuties);
+    }
+
+    /**
+     * @param context geçerli ağ bağlamını veren kaynak; envanter arayüzden değiştirildiğinde yeni bağlamı verir
+     *                (UI-08). Her işlem başında bir kez okunur.
+     */
+    public IntentWorkflowService(TranslationService translator, ControllerAdapter controller,
+                                 ConflictDetector detector, Supplier<NetworkContext> context,
                                  ChangeSetRepository repository, Clock clock, boolean separationOfDuties) {
         this.separationOfDuties = separationOfDuties;
         this.translator = Objects.requireNonNull(translator, "translator");
@@ -125,8 +140,9 @@ public class IntentWorkflowService {
     /** Niyeti çevirip kaydedilmemiş bir küme üretir; {@code expertFeedback} düzeltme isteğinde doludur. */
     private ChangeSet translate(String text, String who, String expertFeedback, Long revisionOf) {
         NetworkSnapshot network = NetworkSnapshot.of(controller.listRules());
-        TranslationResult result = translator.translate(text, context.inventory(),
-                network.toIr(context.inventory()), expertFeedback);
+        NetworkContext ctx = context(); // çeviri ve denetim aynı envanterle yapılır
+        Inventory inventory = ctx.inventory();
+        TranslationResult result = translator.translate(text, inventory, network.toIr(inventory), expertFeedback);
         Instant now = clock.instant();
         TranslationSummary summary = TranslationSummary.of(result);
 
@@ -146,7 +162,7 @@ public class IntentWorkflowService {
             }
             default -> {
                 changes = plan(result.rules(), network);
-                report = detect(changes, network);
+                report = detect(changes, network, ctx.protectedFlows());
                 status = blocks(report) ? ChangeSetStatus.BLOCKED : ChangeSetStatus.PENDING_APPROVAL;
                 detail = describeReport(report);
             }
@@ -202,10 +218,11 @@ public class IntentWorkflowService {
 
     /** Modele verilen düzeltme notu: önceki öneri (ara temsil biçiminde) ve uzmanın gerekçesi. */
     private String expertFeedback(ChangeSet old, String why) {
+        Inventory inventory = context().inventory();
         List<Map<String, Object>> previous = old.changes().stream().map(c -> {
             Map<String, Object> ir = new java.util.LinkedHashMap<>();
             ir.put(com.intentacl.validation.IrValidator.OPERATION, c.operation().irValue());
-            ir.putAll(NetworkSnapshot.toIr(c.rule(), context.inventory()));
+            ir.putAll(NetworkSnapshot.toIr(c.rule(), inventory));
             ir.put(com.intentacl.validation.IrValidator.RATIONALE, c.rationale() == null ? "-" : c.rationale());
             return ir;
         }).toList();
@@ -250,7 +267,7 @@ public class IntentWorkflowService {
                         "Küme hazırlandıktan sonra ağ değişti: " + String.join("; ", changed)
                                 + ". Hiçbir değişiklik uygulanmadı; niyeti yeniden girin.", now));
             }
-            ConflictReport report = detect(cs.changes(), network);
+            ConflictReport report = detect(cs.changes(), network, context().protectedFlows());
             cs = cs.withConflicts(report);
             if (blocks(report)) {
                 return repository.save(cs.transition(ChangeSetStatus.BLOCKED,
@@ -373,8 +390,59 @@ public class IntentWorkflowService {
         return NetworkSnapshot.of(controller.listRules());
     }
 
+    /** Geçerli ağ bağlamı. */
     public NetworkContext context() {
-        return context;
+        return context.get();
+    }
+
+    /**
+     * İşlemi onay ve retlerle aynı kilit altında çalıştırır. Envanter bununla değiştirilir: bir onay
+     * çakışma denetiminden ağa yazmaya kadar sürerken korunan akışlar değişemez.
+     */
+    public <T> T exclusively(Supplier<T> action) {
+        synchronized (decisionLock) {
+            return action.get();
+        }
+    }
+
+    /**
+     * Önerilen bağlamın korunan akışlarını ağdaki ret kurallarına karşı denetler (UI-08). Bir adres
+     * değişikliği, ağda zaten duran bir ret kuralının korunan bir akışı kesmesine yol açmamalı. Denetim,
+     * değişiklik kümelerindeki gibi tutucudur ({@link ProtectedFlowCheck}).
+     *
+     * @throws InventoryException.Invalid ağ okunamazsa ya da bir ret kuralı korunan bir akışı kesiyorsa
+     */
+    public void checkProtectedFlows(NetworkContext proposed) {
+        if (proposed.protectedFlows().isEmpty()) {
+            return;
+        }
+        NetworkSnapshot network;
+        try {
+            network = NetworkSnapshot.of(controller.listRules());
+        } catch (ControllerException e) {
+            throw new InventoryException.Invalid("Ağdaki kurallar okunamadı, korunan akışlar denetlenemedi; envanter "
+                    + "değiştirilmedi: " + e.getMessage());
+        }
+        Set<String> problems = new java.util.LinkedHashSet<>();
+        ProtectedFlowCheck check = new ProtectedFlowCheck();
+        for (List<AclRule> rules : network.rulesBySwitch().values()) {
+            for (Conflict c : check.check(new ConflictContext(List.of(), rules, proposed.protectedFlows(), List.of()))) {
+                AclRule rule = rules.stream().filter(r -> r.id().equals(c.candidateRuleId())).findFirst().orElseThrow();
+                String flow = proposed.protectedFlows().stream().filter(f -> f.id().equals(c.otherId()))
+                        .map(ProtectedFlow::name).findFirst().orElse(c.otherId());
+                problems.add("ağdaki ret kuralı (öncelik " + rule.priority() + ", " + rule.source() + " → "
+                        + rule.destination() + ") “" + flow + "” korunan akışını keser");
+            }
+        }
+        if (!problems.isEmpty()) {
+            throw new InventoryException.Invalid("Bu değişiklikle " + String.join("; ", problems)
+                    + ". Önce o kuralı kaldırın ya da adresi değiştirmeyin.");
+        }
+    }
+
+    private static Supplier<NetworkContext> fixed(NetworkContext context) {
+        Objects.requireNonNull(context, "context");
+        return () -> context;
     }
 
     // ------------------------------------------------------------------ planlama ve denetim
@@ -402,7 +470,8 @@ public class IntentWorkflowService {
      * Çakışma denetimi her anahtar için ayrı yapılır: bir anahtardaki izin kuralı başka bir
      * anahtardaki trafiği korumaz. Aday kurallar bütün anahtarlara yazıldığı için her denetime girer.
      */
-    private ConflictReport detect(List<PlannedChange> changes, NetworkSnapshot network) {
+    private ConflictReport detect(List<PlannedChange> changes, NetworkSnapshot network,
+                                  List<ProtectedFlow> protectedFlows) {
         List<AclRule> candidates = changes.stream().filter(c -> !c.isDelete()).map(PlannedChange::rule).toList();
         Set<String> deletedKeys = changes.stream().filter(PlannedChange::isDelete)
                 .map(c -> RyuRuleMapper.contentKey(c.rule())).collect(Collectors.toSet());
@@ -411,7 +480,7 @@ public class IntentWorkflowService {
             List<AclRule> deleted = e.getValue().stream()
                     .filter(r -> deletedKeys.contains(RyuRuleMapper.contentKey(r))).toList();
             ConflictReport report = detector.detect(
-                    new ConflictContext(e.getValue(), candidates, context.protectedFlows(), deleted));
+                    new ConflictContext(e.getValue(), candidates, protectedFlows, deleted));
             for (Conflict c : report.conflicts()) {
                 if (!all.contains(c)) {
                     all.add(c);

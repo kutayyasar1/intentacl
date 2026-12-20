@@ -4,6 +4,7 @@ import com.intentacl.adapter.ControllerException;
 import com.intentacl.audit.AuditEventType;
 import com.intentacl.audit.AuditTrail;
 import com.intentacl.auth.UserException;
+import com.intentacl.context.InventoryException;
 import com.intentacl.workflow.WorkflowException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -72,6 +73,16 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(UserException.Conflict.class)
     ProblemDetail userConflict(UserException e) {
         return problem(HttpStatus.CONFLICT, "Bu durumda yapılamaz", e.getMessage());
+    }
+
+    @ExceptionHandler(InventoryException.Invalid.class)
+    ProblemDetail inventoryInvalid(InventoryException e) {
+        return problem(HttpStatus.BAD_REQUEST, "Geçersiz envanter", e.getMessage());
+    }
+
+    @ExceptionHandler(InventoryException.Conflict.class)
+    ProblemDetail inventoryConflict(InventoryException e) {
+        return problem(HttpStatus.CONFLICT, "Envanter değişti", e.getMessage());
     }
 
     @ExceptionHandler(WorkflowException.InvalidTransition.class)

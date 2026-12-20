@@ -134,6 +134,7 @@
 										<include>com.intentacl.api</include>
 										<include>com.intentacl.persistence</include>
 										<include>com.intentacl.auth</include>
+										<include>com.intentacl.audit</include>
 									</includes>
 									<limits>
 										<limit>

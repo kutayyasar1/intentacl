@@ -7,9 +7,12 @@ import com.intentacl.audit.InMemoryAuditLog;
 import com.intentacl.auth.InMemoryUserRepository;
 import com.intentacl.auth.UserRepository;
 import com.intentacl.conflict.ConflictDetector;
-import com.intentacl.context.NetworkContext;
+import com.intentacl.context.InMemoryInventoryVersionRepository;
+import com.intentacl.context.InventoryService;
+import com.intentacl.context.InventoryVersionRepository;
 import com.intentacl.persistence.JdbcAuditLog;
 import com.intentacl.persistence.JdbcChangeSetRepository;
+import com.intentacl.persistence.JdbcInventoryVersionRepository;
 import com.intentacl.persistence.JdbcUserRepository;
 import com.intentacl.translation.TranslationService;
 import com.intentacl.workflow.ChangeSetRepository;
@@ -52,12 +55,33 @@ public class WorkflowConfig {
     static final String DEFAULT_INVENTORY = "../datasets/envanter.json";
     static final String DEFAULT_FLOWS = "../datasets/korunan-akislar.json";
 
+    /**
+     * Geçerli ağ bağlamı (YB-05): envanter dosyası, ya da arayüzden kaydedilmiş son envanter sürümü (UI-08),
+     * ve korunan akışlar.
+     */
     @Bean
-    public NetworkContext networkContext(Environment environment) {
+    public InventoryService inventoryService(Environment environment, InventoryVersionRepository versions) {
         Binder binder = Binder.get(environment);
         String inventory = binder.bind(PREFIX + ".inventory-file", String.class).orElse(DEFAULT_INVENTORY);
         String flows = binder.bind(PREFIX + ".protected-flows-file", String.class).orElse(DEFAULT_FLOWS);
-        return NetworkContext.load(Path.of(inventory), flows.isBlank() ? null : Path.of(flows));
+        return new InventoryService(Path.of(inventory), flows.isBlank() ? null : Path.of(flows), versions,
+                Clock.systemUTC());
+    }
+
+    /** Envanter sürümlerinin deposu; {@code intentacl.store} ayarına göre veritabanı ya da bellek. */
+    @Bean
+    public InventoryVersionRepository inventoryVersionRepository(Environment environment,
+                                                                 ObjectProvider<DataSource> dataSource) {
+        Binder binder = Binder.get(environment);
+        String store = binder.bind(STORE, String.class).orElse("jdbc").strip();
+        return switch (store) {
+            case "jdbc" -> {
+                binder.bind("spring.datasource.url", String.class).ifBound(WorkflowConfig::createSqliteDirectory);
+                yield new JdbcInventoryVersionRepository(dataSource.getObject());
+            }
+            case "memory" -> new InMemoryInventoryVersionRepository();
+            default -> throw new IllegalStateException(STORE + " ayarı \"jdbc\" ya da \"memory\" olmalı: \"" + store + "\"");
+        };
     }
 
     /**
@@ -147,12 +171,12 @@ public class WorkflowConfig {
     public IntentWorkflowService intentWorkflowService(TranslationService translationService,
                                                        ControllerAdapter controllerAdapter,
                                                        ConflictDetector conflictDetector,
-                                                       NetworkContext networkContext,
+                                                       InventoryService inventoryService,
                                                        ChangeSetRepository changeSetRepository,
                                                        Environment environment) {
         boolean separationOfDuties = Binder.get(environment).bind(SEPARATION_OF_DUTIES, Boolean.class).orElse(true);
         IntentWorkflowService service = new IntentWorkflowService(translationService, controllerAdapter,
-                conflictDetector, networkContext, changeSetRepository, Clock.systemUTC(), separationOfDuties);
+                conflictDetector, inventoryService, changeSetRepository, Clock.systemUTC(), separationOfDuties);
         int interrupted = service.recoverInterrupted();
         if (interrupted > 0) {
             LOG.warn("{} değişiklik kümesi ağa uygulanırken uygulama kapanmıştı; APPLY_FAILED yapıldı, ağ elle "
