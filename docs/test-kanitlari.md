@@ -4,7 +4,8 @@ Bu dosya **STD'nin kendisi değildir.** STD yazılırken kullanılacak, ölçül
 dosyalarının yerlerini bir arada tutar. Bütün sayılar `clean verify` çıktısından ve sanal makinede
 yapılan ölçümlerden gelir; hiçbiri tahmin değildir. Ölçüm tarihleri: ağ denetimleri ve YB-08/09/12
 sayıları 12.12.2026, LLM katmanı (YB-06), çeviri hizmeti (YB-07) ve çeviri test kümesi 14.12.2026,
-iş akışı (YB-04), REST API (YB-02) ve kalıcılık (YB-17) 17.12.2026.
+iş akışı (YB-04), REST API (YB-02) ve kalıcılık (YB-17) 17.12.2026; denetim kaydı (YB-15), etki özeti,
+envanter düzenleme (YB-05, UI-08) ve bütün birim tablosu 20.12.2026.
 
 Yeniden üretme: `.\mvnw.cmd clean verify` (bütün testler ve kapsam) — sanal makine gerektirmez.
 Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
@@ -13,7 +14,7 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 
 | Ölçüt | Değer |
 |---|---|
-| Toplam otomatik test | **657** |
+| Toplam otomatik test | **706** |
 | Kalan (başarısız) | **0** |
 | Atlanan | 6 (sanal makine ya da gerçek LLM gerektirdiği için atlanan sınamalar) |
 | Dosya tabanlı test vakası | **267** (233 çakışma + 34 bağdaştırıcı) |
@@ -23,10 +24,10 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 | Kapsam eşiği | %80 satır ve dal, `verify` aşamasında **zorunlu** (SRS NFR-MNT-05) |
 
 **Sayım notu:** Dosya tabanlı 267 vaka ve 3 entegrasyon sınaması, JUnit dinamik testleri olarak
-657 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Çeviri test kümesinin 200 cümlesi
-657'nin **dışındadır**: yürütmesi gerçek bir LLM gerektirdiği için varsayılan derlemede atlanır
+706 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Çeviri test kümesinin 200 cümlesi
+706'nın **dışındadır**: yürütmesi gerçek bir LLM gerektirdiği için varsayılan derlemede atlanır
 (bkz. 5. madde). Otomatik sayımın dışında kalan diğer şey elle yürütülen 20 ağ denetimidir —
-LLM gerektirmeyen ayrı denetim toplamı **677**'dir.
+LLM gerektirmeyen ayrı denetim toplamı **726**'dır.
 
 ## 2. Birim bazında test sayısı ve kapsam
 
@@ -39,22 +40,34 @@ LLM gerektirmeyen ayrı denetim toplamı **677**'dir.
 | Çeviri test kümesi ve puanlayıcı (test aracı) | 27 (1 atlanan) | — | — |
 | YB-08 Şema ve Anlam Doğrulayıcı (küme içi gereksiz kural denetimi dahil) | 45 | %98,3 | %87,8 |
 | Kural modeli (YB-09/YB-12 altyapısı) | 12 | %96,1 | %88,2 |
-| YB-04 Niyet ve İş Akışı Yöneticisi (düzeltme iste, görevler ayrılığı ve kuralların kaynağı dahil) | 44 | %99,1 | %95,1 |
-| YB-17 Kalıcılık | 56 (13 küme deposu + 3 kullanıcı deposu + 1 çökme + 39 iş akışı senaryosu veritabanıyla) | %96,2 | %83,3 |
-| YB-02 REST API | 9 (7 küme/ağ + 2 yedek) | %98,9 | %88,2 |
-| YB-03 Kimlik Doğrulama ve Yetkilendirme | 13 (6 kullanıcı hizmeti + 7 uçtan uca güvenlik) | %100 | %93,9 |
-| YB-18 Yapılandırma (güvenlik yapılandırması dahil) | 16 | %97,8 | %82,0 |
-| YB-05 Bağlam ve Envanter | 7 | %96,6 | %86,4 |
+| YB-04 Niyet ve İş Akışı Yöneticisi (düzeltme iste, görevler ayrılığı, kuralların kaynağı, etki özeti ve envanter değişikliğinin ağ denetimi dahil) | 53 (44 + 6 etki özeti + 3 envanter denetimi) | %99,3 | %95,7 |
+| YB-17 Kalıcılık | 62 (13 küme deposu + 3 kullanıcı deposu + 4 denetim kaydı deposu + 2 envanter sürümü deposu + 1 çökme + 39 iş akışı senaryosu veritabanıyla) | %97,4 | %87,5 |
+| YB-02 REST API | 19 (8 küme/ağ + 2 yedek + 6 denetim kaydı + 3 envanter) | %98,0 | %90,4 |
+| YB-03 Kimlik Doğrulama ve Yetkilendirme | 16 (6 kullanıcı hizmeti + 10 uçtan uca güvenlik) | %100 | %95,5 |
+| YB-15 Denetim Kaydı | 7 (deposu YB-17'de, ucu YB-02'de, uçtan uca kaydı YB-03'te sayıldı) | %100 | %100 |
+| YB-18 Yapılandırma (güvenlik yapılandırması dahil) | 19 | %97,4 | %84,5 |
+| YB-05 Bağlam ve Envanter (envanter düzenleme dahil) | 18 (7 + 11 envanter hizmeti) | %98,5 | %92,7 |
 | Deneme araçları (test aracı) | 3 (2 atlanan) | — | — |
 | Uygulama giriş noktası ve arayüzün sunulması (YB-01) | 2 | %33,3 | — |
 
 Kapsam kapısı `rule`, `conflict`, `validation`, `adapter`, `llm`, `translation`, `context`, `workflow`,
-`api`, `persistence` ve `auth` paketlerinde uygulanır; eşiğin altına düşerse derleme başarısız olur. Kanıt: `core/target/site/jacoco/index.html`,
+`api`, `persistence`, `auth` ve `audit` paketlerinde uygulanır; eşiğin altına düşerse derleme başarısız olur. Kanıt: `core/target/site/jacoco/index.html`,
 `backend/target/site/jacoco/index.html`.
 
-**Not:** YB-05'in test sayısı (7) diğerlerine göre düşüktür; birim yalnızca kısmen
-gerçekleştirildiği için (ad çözümleme var, envanter yönetim arayüzü yok) test kümesi de kısmidir.
-Kapsamı, çeviri istemi envanteri okuduğu için 14.12.2026'da %88,8'den %91,2'ye çıkmıştır.
+**YB-05 üzerine not.** 20.12.2026'da envanter düzenleme eklendi ve test sayısı 7'den 18'e çıktı.
+Sınananlar: dosyadan başlama ve her kaydın yeni sürüm olması, yeniden açılışta son sürümün okunması,
+korunan akışların yeni adreslere uyması, korunan akışın kullandığı adın silinememesi ve hizmete
+çevrilememesi, eski sürüme dayanan değişikliğin reddi (aynı uygulamada ve aynı veritabanını kullanan iki
+uygulama arasında), değişiklik yokken ve yinelenen adda ret, kayıtlı sürüm korunan akışlarla uyuşmazsa
+açılışın sürüm numarasını söyleyerek durması. `InventoryGuardTest` ağda zaten duran bir ret kuralının
+yeni adreslerle korunan bir akışı kesmesini ve ağ okunamazken değişiklik yapılmamasını sınar.
+
+**YB-15 üzerine not.** `SecurityIntegrationTest` uygulamanın tamamında 16 olayı sırasıyla denetler (ilk
+yönetici, kullanıcı oluşturma, oturum açma ve başarısız deneme, rol değişikliği, devre dışı bırakma,
+parola işlemleri, yedek, niyet, onay, yetkisiz istekler, çıkış), kayıtta hiçbir parolanın geçmediğini
+ve kaydı yalnızca Yöneticinin görebildiğini doğrular. Ayrıca `curl -u` ile yanlış parolanın ve devre
+dışı bırakılan kullanıcının oturumunun sunucu tarafından kapatılmasının kayda geçtiği sınanır. Tablo
+yalnızca eklenebilir: güncelleme, silme ve `INSERT OR REPLACE` reddedilir.
 
 **YB-17 üzerine not.** İş akışının senaryoları (`IntentWorkflowServiceTest`) bir kez bellekteki
 depoyla, bir kez de SQLite veritabanıyla (`WorkflowOnDatabaseTest`) koşar. Senaryolar depodan okunan
@@ -303,7 +316,12 @@ yürütülmüş kabul denemeleridir.
 | 16 | (Ağ ekranı) “Block all traffic from the guest network to the database server.” onaylandı; ayrıca Ryu'ya `curl` ile elle bir kural eklendi | Özet “2 kural · 1 anahtar · 1 tanesi IntentACL değişiklik kümelerinden, 1 tanesi dışarıdan”; uygulamanın kuralında “Küme #1”, niyet metni, giren (ayse) ve onaylayan (uzman); elle eklenende “IntentACL dışından”. Süzgeç “Yenile”den sonra korunur |
 | 17 | Elle eklenen kural silindi; uygulamanın kuralı silme niyetiyle kaldırıldı | Ağ ekranı boş; Ryu'da yalnızca varsayılan kural |
 | 18 | (18.12.2026, elle deneme) Ping kuralı ağdayken “Guests must not be able to reach the web server.” girildi; uzman “Sadece HTTP (80) engellensin, diğer erişimler açık kalsın” gerekçesiyle düzeltme istedi | **Hata:** yeni çeviri iki kural içeriyordu: istenen `tcp 80` (1010) ve gerekçeye aykırı “genel erişimi engeller” `tcp` bütün portlar (1000). İkincisi birinciyi kapsadığı için yalnızca “Gereksizlik” uyarısı çıktı; onayda ikisi de ağa yazıldı (bkz. 9. madde, 25. hata) |
-| 19 | “Remove the rule that blocks ping from guest_net to web_server.” onaylandı | **Gözlem:** model ICMP kuralı yerine aynı öncelikteki `tcp` bütün portlar kuralını seçti (gerekçesinde “ping engeli kaldırılır” yazmasına rağmen) ve o silindi. Seçilen kural ağda bulunduğu için doğrulama bunu yakalayamaz; silinecek kural ayrıntı ekranında açıkça gösterilir ve son karar uzmanındır. Modelin bir sınırlılığı olarak kaydedildi, kodda düzeltilmedi |
+| 19 | “Remove the rule that blocks ping from guest_net to web_server.” onaylandı | **Gözlem:** model ICMP kuralı yerine aynı öncelikteki `tcp` bütün portlar kuralını seçti (gerekçesinde “ping engeli kaldırılır” yazmasına rağmen) ve o silindi. Seçilen kural ağda bulunduğu için doğrulama bunu yakalayamaz; silinecek kural ayrıntı ekranında açıkça gösterilir ve son karar uzmanındır. Modelin bir sınırlılığı olarak kaydedildi. 20.12.2026'dan beri ayrıntı ekranındaki etki özeti bu durumda uyarır: niyette “ping” geçiyor ama hiçbir kural ICMP'ye dokunmuyor |
+| 20 | (20.12.2026, Yönetici) Envanteri düzenle ekranında `printer` (host, 10.0.4.50) eklendi | Sürüm #1 kaydedildi; denetim kaydında “Envanter değişti: eklendi: printer”. Aynı sürüme dayanan ikinci kayıt 409 ile reddedildi |
+| 21 | “Misafir ağı yazıcıya hiç erişemesin” girildi | Model yeni adı hemen kullandı: `guest_net → printer`, ret, bütün trafik; etki özeti “1 yeni engel.” |
+| 22 | Başka bir uzman onayladı | `APPLIED`; kural Ryu'da, Ağ ekranında hedef `printer` adıyla ve kaynağı küme #2 olarak görünüyor |
+| 23 | “Misafir ağının yazıcıya erişim engelini kaldır” girilip onaylandı | Silme işlemi doğru kurala bağlandı; etki özeti “Engel kaldırılır: … Bu trafiğe artık altındaki kurallar (yoksa varsayılan izin) uygulanır.”; Ryu'da kural kalmadı |
+| 24 | Envanterden korunan akışın kullandığı `mail_server` silinip kaydedilmeye çalışıldı | Reddedildi, envanter değişmedi; ileti ilk sürümde dosya yolu ve “Geçersiz IPv4 adresi” diyordu (bkz. 9. madde, 31. hata) |
 
 7.2 ile 7.3 karşılaştırmalıdır: aynı komutlar, tek değişken kuralın ağda olup olmaması. 7.4'te
 altı hatalı senaryonun hiçbirinde denetleyiciye kural yazılmamıştır.
@@ -343,12 +361,19 @@ Bu ölçümler dışındaki her şey sanal makine olmadan yeniden üretilebilir.
 | 23 | “Düzeltme iste”de yeni küme ile eskisinin kapanması ayrı yazılıyordu: arada süreç kapanırsa ikisi de onay bekler kalırdı. Ayrıca model çevirirken küme başka bir kararla değişirse (ör. `BLOCKED`) düzeltme bunu ezebiliyordu | YB-04, YB-17 | Düzeltildi: ikisi tek işlemde yazılır; küme çeviri sırasında değiştiyse düzeltme 409 ile reddedilir; sınamaları eklendi |
 | 24 | Arayüzde çıkış başarısız olsa da “Oturum kapatıldı” yazıyordu; yönetici kendi rollerini değiştirince düğmeler sayfa yenilenene kadar eski rollere göre kalıyordu | YB-01 | Düzeltildi: oturumun kapandığı sunucuya sorulur; kendi rolü değişince oturum bilgisi yeniden okunur |
 | 25 | Model aynı yanıtta istenen kuralın yanına onu aynı eylemle kapsayan fazladan bir kural yazınca (düzeltme isteğinde gerekçeye aykırı olarak) bu yalnızca uyarı veriyordu; onaylanınca istenenden fazla trafik kesiliyordu | YB-08, YB-04 | Düzeltildi: aynı yanıttaki gereksiz kural doğrulama hatasıdır, model yeniden dener (arada ters eylemli bir kural varsa ya da kural aynı yanıtta siliniyorsa sayılmaz); düzeltme isteminde gerekçenin önceliği açıkça yazıldı; sınamaları eklendi |
+| 26 | Denetim kaydı ilk sürümde niyet metnini, onay notunu ve ret/düzeltme gerekçesini kayda kopyalıyordu; bunlarda gizli bilgi olabilir. Kayıt yazılamadığında günlüğe düşen satır satır sonu içerebiliyor, sahte günlük satırı üretilebiliyordu | YB-15 | Düzeltildi: serbest metin kayda yazılmaz (metin kümenin kendi kaydında), günlük satırı temizlenir |
+| 27 | `curl -u` ile yanlış parola denemeleri ve devre dışı bırakılan kullanıcının oturumunun sunucu tarafından kapatılması denetim kaydına geçmiyordu | YB-15, YB-03 | Düzeltildi; sınamaları eklendi (parola kayda girmez) |
+| 28 | Rol değişikliğinin “önceki roller” kısmı kilit dışında okunuyordu; aynı anda iki yönetici değiştirirse kayıt yanlış olabilirdi. Onay ağa uygulanıp sonucu kaydedilemezse onay kayda geçmiyordu | YB-15, YB-03 | Düzeltildi: önceki ve sonraki hâl aynı kilit altında okunur; beklenmeyen hatada onay “sonuç bilinmiyor” olarak kayda geçer |
+| 29 | Etki özetinde portu belli ama adı `any` olan hizmet “ANY (udp/53)” görünüyordu | Etki özeti | Düzeltildi; ilk sınama koşusu yakaladı |
+| 30 | Envanterde bir adresi değiştirmek, ağda zaten duran bir ret kuralının korunan bir akışı kesmesine yol açabiliyordu; envanter değişikliği ve onay ayrı kilitlerdeydi (onay sürerken korunan akış değişebilirdi); aynı veritabanını kullanan iki uygulama birbirinin envanter sürümünün üzerine yazabiliyordu; açıklama alanının sınırı yalnızca arayüzdeydi (modele giden bağlama çok satırlı metin girebiliyordu) | YB-05 | Düzeltildi: kaydetmeden önce ağ okunup korunan akışlar ret kurallarıyla denetlenir, değişiklik onaylarla aynı kilit altında yapılır, sürüm denetimi ve ekleme tek SQL cümlesidir, sunucu tek satır ve 200 karakter sınırı koyar; sınamaları eklendi |
+| 31 | Korunan akışın kullandığı ad silinince hata iletisi sunucudaki dosya yolunu ve “Geçersiz IPv4 adresi” yazıyordu | YB-05 | Düzeltildi: ileti akışın adını ve eksik adı söyler, dosya yolu dışarı verilmez |
 
 1–3 bağdaştırıcı yazılırken ve gerçek Ryu'ya karşı ilk koşuda bulundu; 4–5 çakışma denetleyicisinin
 veri kümesi genişletilirken bulundu; 7–11 iş akışı yöneticisinin bağımsız kod incelemesinde (17.12.2026)
 bulundu; 12, 13 ve 16 kalıcılık birimi gerçek ortamda zorla kapatılarak denenirken, 14, 15, 18
 ve 19 bağımsız kod incelemesinde, 17 arayüz tarayıcıda denenirken bulundu; 20–22 roller eklenirken
-sınamalarda ve tarayıcıda, 23–24 bağımsız kod incelemesinde, 25 ekibin elle yaptığı denemede bulundu. Hepsinin ardından ilgili test vakaları eklendi.
+sınamalarda ve tarayıcıda, 23–24 bağımsız kod incelemesinde, 25 ekibin elle yaptığı denemede, 26–28 ve 30
+bağımsız kod incelemesinde, 29 sınamada, 31 tarayıcıda bulundu. Hepsinin ardından ilgili test vakaları eklendi.
 
 **6. hata üzerine not.** LLM katmanının ayarları yazılırken aynı bağlama deseni kullanıldı ve
 çalışmadığı görüldü. Sebep: `Bindable.ofInstance(record)` ile bağlama yapıldığında Spring,
@@ -368,13 +393,11 @@ Bunlar STD'de **açıkça** kapsam dışı bildirilmelidir; gizlenmesi belgenin 
 | Yansız doğruluk tahmini | Ayrı sınama kümesi tutulmadı; istem, üzerinde ölçüldüğü kümeye bakılarak yazıldı (bkz. 5. madde) |
 | FR-13 (maliyet kaydı) | Alan ve hesap vardır; yerel modelde birim fiyat 0 olduğu için gerçek bir maliyet sayısı ölçülmedi |
 | SW-02 (ikinci denetleyici bağdaştırıcısı) | Arayüz (SW-01) tanımlı ve Ryu ile gerçekleştirildi; ONOS gerçekleştirmesi yapılmadı |
-| YB-03, 10, 11, 13, 14, 15, 16 | Gerçekleştirilmedi; test tasarımı yapılabilir, yürütme yapılamaz. (17.12.2026: YB-02, YB-04 ve YB-17 gerçekleştirildi, YB-01'in ilk sürümü yazıldı; YB-10'un onay/ret ve YB-11'in uygulama sırası şimdilik YB-04 içinde) |
-| YB-01'in kalan ekranları | Giriş (UI-01), envanter düzenleme (UI-08), denetim kaydı (UI-09), ayarlar (UI-10), deney (UI-11) ve “Düzeltme iste” yok. Arayüzün otomatik tarayıcı sınaması yok; elle denendi (7.5) |
+| YB-10, 11, 13, 14, 16 | Gerçekleştirilmedi; test tasarımı yapılabilir, yürütme yapılamaz. (17.12.2026: YB-02, YB-04 ve YB-17; 18.12.2026: YB-03; 20.12.2026: YB-15 gerçekleştirildi. YB-10'un onay/ret ve YB-11'in uygulama sırası şimdilik YB-04 içinde) |
+| YB-01'in kalan ekranları | Ayarlar (UI-10) ve deney (UI-11) yok. Arayüzün otomatik tarayıcı sınaması yok; elle denendi (7.5) |
 
 **14.12.2026 değişikliği:** YB-06 ve YB-07 bu listeden çıkmıştır; ikisi de gerçekleştirilmiş ve
 birim testleriyle kapsanmıştır. Kapsam dışı kalan, bu birimlerin **gerçek bir modele karşı
 yürütülmesidir**, gerçekleştirilmeleri değil.
-| YB-05'in LLM bağlamı kısmı | Gerçekleştirilmedi (ad çözümleme kısmı test edildi) |
-| NFR-SEC-* (kimlik doğrulama, yetkilendirme) | YB-03 gerçekleştirilmedi |
 | NFR-PER-* (performans) | Ölçülmedi. Eldeki tek veri: 233 çakışma vakası 25,88 ms, 34 bağdaştırıcı vakası 626,72 ms (sahte sunucuyla). Bunlar gereksinim doğrulaması değil, bilgi amaçlıdır |
 | DB-02 (onay ve uygulama tek veritabanı işleminde) | Bilerek farklı gerçekleştirildi: ağa yazma veritabanı işlemine alınamaz. Yerine her kayıt tek işlemde yazılır, ağa yazmadan önce `APPLYING` kaydedilir, yarıda kalan küme açılışta yakalanır (README, Kalıcılık bölümü). DB-01, 03, 04, 05 ve 06 karşılandı ve sınandı |

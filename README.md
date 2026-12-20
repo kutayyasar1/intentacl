@@ -26,7 +26,8 @@ Doğal dilde ifade edilen erişim niyetlerini ACL kurallarına çeviren, kuralla
 | Ortak kural modeli (`core`, `com.intentacl.rule`) | Tamamlandı, testli |
 | YB-09 Çakışma Denetleyicisi (`core`, `com.intentacl.conflict`) | Tamamlandı, testli; 233 vakalık test kümesi (`datasets/cakisma/`), bağımsız doğrulayıcı, kapsam ≥ %80 denetimi. Backend'de `ConflictDetectorConfig` ile Spring bileşeni |
 | YB-08 Şema ve Anlam Doğrulayıcı (`com.intentacl.validation`) | Tamamlandı, testli; şema: `backend/src/main/resources/schema/ara-temsil-v1.schema.json` (SDD Ek A). Silme isteklerinin (`"islem": "sil"`) ağdaki karşılığını bulur; karşılığı yoksa model yeniden denetilir. Aynı yanıtta biri ötekini aynı eylemle kapsayan iki kural (fazladan, gereksiz kural) da hatadır ve model yeniden dener |
-| YB-05 Ağ envanteri ve ad çözümleme (`com.intentacl.context`) | Tamamlandı, testli; envanter (`datasets/envanter.json`) ve korunan akışlar (`datasets/korunan-akislar.json`) dosyadan okunur, envanter çeviri istemine verilir |
+| YB-05 Ağ envanteri ve ad çözümleme (`com.intentacl.context`) | Tamamlandı, testli; envanter (`datasets/envanter.json`) ve korunan akışlar (`datasets/korunan-akislar.json`) dosyadan okunur, envanter çeviri istemine verilir. Yönetici envanteri arayüzden düzenler (UI-08); her kayıt veritabanında yeni bir sürümdür, en sonuncusu geçerlidir |
+| YB-15 Denetim kaydı (`com.intentacl.audit`) | Tamamlandı, testli; oturum açma/kapama (başarısızlar dahil), kullanıcı ve rol değişiklikleri, parola işlemleri, yedek, envanter değişikliği, niyet, onay, ret, düzeltme isteği ve yetkisiz istekler yalnızca eklenebilir `denetim_kaydi` tablosuna yazılır. Parola ve serbest metin (niyet, not, gerekçe) yazılmaz |
 | YB-04 Niyet ve iş akışı yöneticisi (`com.intentacl.workflow`) | Tamamlandı, testli; niyet → çeviri → anahtar başına çakışma denetimi → onay kuyruğu → onayda ağ yeniden okunup denetim yinelenir → uygulama (hata hâlinde geri alma ve ağı yeniden okuyarak doğrulama). Ağa yazmadan önce `APPLYING` kaydedilir; uygulama yarıda kapanırsa açılışta fark edilir |
 | YB-17 Kalıcılık (`com.intentacl.persistence`) | Tamamlandı, testli; değişiklik kümeleri ve durum geçmişi (denetim izi) SQLite veritabanında (`backend/data/intentacl.db`), şema Flyway göçleriyle, çalışırken tek çağrıyla yedek. Süreç öldürülse de onaylanmış kayıtlar kaybolmaz (ayrı JVM ile çökme testi) |
 | YB-02 REST API (`com.intentacl.api`) | Tamamlandı, testli; uç noktalar aşağıda, hatalar RFC 9457 biçiminde. Niyeti giren ve karar veren, oturum açmış kullanıcıdır |
@@ -36,7 +37,7 @@ Doğal dilde ifade edilen erişim niyetlerini ACL kurallarına çeviren, kuralla
 | YB-07 Çeviri hizmeti (`com.intentacl.translation`) | Tamamlandı, testli; şema hatasında en fazla iki yeniden deneme, belirsiz niyette soru döndürür, her deneme kaydedilir (FR-13) |
 | Çeviri test kümesi (`datasets/ceviri/`) | 100 vaka / 200 niyet cümlesi. Deney yerel `qwen2.5:7b-instruct` ile yürütüldü: istem v4 ile **%73,5 doğruluk** (147/200; v2'de %68,5), hata payı ±%1,5. Sonuçlar ve çözümleme: `datasets/ceviri/sonuclar/` |
 | Ryu + Mininet ortamı | Elle doğrulandı (bkz. `docs/ryu-deneme-notlari.md`) |
-| YB-01 Web arayüzü (`backend/src/main/resources/static/`) | Giriş, niyet girişi, değişiklik kümeleri (onay kuyruğu, ayrıntı, onay/ret/düzeltme iste), ağ ve kullanıcı ekranları. Arka uç sunar (`http://localhost:8081/`); ayrı derleme yok. Envanter düzenleme, denetim kaydı, ayarlar ve deney ekranları yok |
+| YB-01 Web arayüzü (`backend/src/main/resources/static/`) | Giriş, niyet girişi, değişiklik kümeleri (onay kuyruğu, ayrıntı, onay/ret/düzeltme iste), ağ, envanter düzenleme, kullanıcı ve denetim kaydı ekranları. Arka uç sunar (`http://localhost:8081/`); ayrı derleme yok. Ayarlar ve deney ekranları yok |
 | Diğer birimler (YB-10 ayrı onay hizmeti, ...) | Paketler oluşturuldu, gerçekleştirilmedi. YB-10'un onay/ret/düzeltme işi şimdilik YB-04 içinde |
 
 ## Derleme, test ve çalıştırma
@@ -86,9 +87,11 @@ için aşağıdaki “Kullanıcılar ve roller” bölümüne bakın). Ekranlar 
 |---|---|---|
 | Oturum aç | Kullanıcı adı ve parola; üst çubukta kullanıcı, rolleri, parola değiştirme ve çıkış | UI-01 |
 | Niyet | Niyet metni, örnek niyetler, envanterdeki adlar; “Çevir” sonrası önerilen kurallar ve çakışmalar. Model soru sorarsa yanıt yazılıp niyet yeniden çevrilir | UI-02, UI-05, UI-12 |
-| Değişiklik kümeleri | Durumlara göre süzülen liste: giren, tarih, en yüksek çakışma ciddiyeti. Ayrıntıda kurallar tablosu, ciddiyete göre renkli çakışmalar, “Onayla ve ağa uygula”, gerekçeli “Reddet” ve “Düzeltme iste” (yalnızca Ağ Uzmanı), uygulama kaydı, modelin her denemesi ve ham çıktısı, durum geçmişi, düzeltilen kümeler arasında bağlantı | UI-03, UI-04, UI-06 |
+| Değişiklik kümeleri | Durumlara göre süzülen liste: giren, tarih, en yüksek çakışma ciddiyeti. Ayrıntıda **etki özeti** (onaylanırsa ağda ne değişir, sade cümlelerle; niyette geçen bir hizmete hiçbir kural dokunmuyorsa uyarı), kurallar tablosu, ciddiyete göre renkli çakışmalar, “Onayla ve ağa uygula”, gerekçeli “Reddet” ve “Düzeltme iste” (yalnızca Ağ Uzmanı), uygulama kaydı, modelin her denemesi ve ham çıktısı, durum geçmişi, düzeltilen kümeler arasında bağlantı | UI-03, UI-04, UI-06 |
 | Ağ | Denetleyiciden o an okunan kurallar (öncelik sırasıyla, süzülebilir, “Yenile” düğmesiyle), özet (kural, anahtar, ret/izin sayısı) ve her kuralın **geldiği niyet**: kuralı ağa koyan değişiklik kümesine bağlantı, niyet metni, giren, onaylayan ve uygulanma zamanı. IntentACL dışından konan kurallar ayrıca belirtilir. Altta envanter ve korunan akışlar | UI-07 (kısmen) |
+| Envanteri düzenle (yalnızca Yönetici; Ağ ekranından) | Ad, tür, değer, açıklama satırları; satır ekleme/silme; kaydedince yeni sürüm. Başka bir yönetici araya girdiyse güncel envanteri yükleme önerilir | UI-08 |
 | Kullanıcılar (yalnızca Yönetici) | Kullanıcı oluşturma, rol atama, devre dışı bırakma, parola belirleme; veritabanı yedeği | FR-49 |
+| Denetim kaydı (yalnızca Yönetici) | Kim, ne zaman, nereden, ne yaptı; olay türüne ve kullanıcıya göre süzme, eskiye doğru sayfalama. Başarısız giriş ve yetkisiz istekler kırmızıyla | UI-09 |
 
 Zamanlar UTC saklanır, arayüzde İstanbul saatiyle gösterilir (SRS DB-03). Sunucudan gelen metinler
 (niyet, model çıktısı, açıklamalar) hiçbir yerde HTML olarak yorumlanmaz; ayrıca sunucu
@@ -109,8 +112,39 @@ Kuralın geldiği niyet, denetleyici numarasına göre değil içeriğe göre bu
 numaralar sıfırlanır): uygulanmış kümeler uygulanma sırasıyla izlenir, kuralı ilk ekleyen küme kaynak
 sayılır, bir küme kuralı silince bağlantı kalkar ve yeniden ekleyen küme yeni kaynak olur.
 
-Henüz yok: sağlayıcı/model seçimi, envanter düzenleme (UI-08),
-denetim kaydı ekranı (UI-09), ayarlar ve deney ekranları (UI-10, UI-11).
+**Etki özeti.** Uzman kural tablosunu okumadan önce kümenin ne yapacağını görür: “Engellenir: guest_net
+(10.0.3.0/24) → web_server (10.0.1.10/32), HTTP (tcp/80)”, “Engel kaldırılır: … Bu trafiğe artık altındaki
+kurallar (yoksa varsayılan izin) uygulanır.” Niyette ping, SSH, HTTP, HTTPS, RDP, SMTP, MySQL ya da DNS
+geçiyor ama kümedeki hiçbir kural o trafiğe dokunmuyorsa uyarı çıkar (canlı denemede “ping engelini
+kaldır” niyetine modelin TCP kuralını seçtiği görülmüştü). Uyarı anahtar sözcüğe dayanır ve sabit
+portlarla çalışır; envanterde bir hizmetin portu değiştirilirse uyarı yanılabilir. Özet önerilen
+değişiklikleri anlatır: ağda birebir aynısı zaten duran bir kural uygulamada atlanır (uygulama kaydına
+bakın).
+
+**Envanter düzenleme** (UI-08). Yönetici, Ağ ekranındaki “Envanteri düzenle” ile adları, türleri ve
+değerleri değiştirir. Her kayıt `envanter_surumu` tablosuna yeni bir sürüm olarak eklenir (eskiler
+silinmez); açılışta en son sürüm, hiç sürüm yoksa envanter dosyası kullanılır. Yeni envanter hemen
+sonraki çevirilere ve çakışma denetimlerine uygulanır; var olan kümeler ve ağdaki kurallar değişmez
+(kurallar adreslerle saklanır). Bir değişiklik şu durumlarda reddedilir: geçersiz ad ya da değer,
+yinelenen ad, korunan bir akışın kullandığı adın silinmesi ya da hizmete çevrilmesi, ağda zaten duran
+bir ret kuralının yeni adreslerle korunan bir akışı kesmesi (bunun için ağ okunur; okunamazsa değişiklik
+yapılmaz) ve başka bir yöneticinin araya girmesi (409). Envanter değişikliği onaylarla aynı kilit
+altında yapılır: bir onay sürerken korunan akışlar değişmez. Açıklamalar modele verilen bağlama girdiği
+için tek satır ve en fazla 200 karakterdir. Korunan akış dosyası sonradan değişir ve kayıtlı envanterle
+uyuşmazsa uygulama açılmaz ve sürüm numarasını söyler; dosyayı düzeltin ya da uygulamayı
+`--intentacl.protected-flows-file=` (boş) ile açıp envanteri arayüzden düzeltin.
+
+**Denetim kaydı** (YB-15, UI-09). Güvenlikle ilgili her olay `denetim_kaydi` tablosuna yazılır:
+oturum açma (başarısız denemeler ve `curl -u` ile yanlış parola dahil) ve kapama (devre dışı bırakılan
+kullanıcının oturumunun sunucu tarafından kapatılması dahil), kullanıcı oluşturma, rol değişikliği
+(önceki → sonraki), etkinleştirme/devre dışı bırakma, parola değişikliği ve belirleme, yedek, envanter
+değişikliği, niyet girişi, onay, ret, düzeltme isteği ve yetkisiz istekler (rol yetmiyor, CSRF belirteci
+eksik, görevler ayrılığı). Tablo yalnızca eklenebilir: güncelleme ve silme tetikleyicilerle engellenir.
+Parolalar ve serbest metinler (niyet, onay notu, ret ve düzeltme gerekçesi) kayda yazılmaz, çünkü
+içlerinde gizli bilgi olabilir; o metinler kümenin kendi kaydında durur ve kayıttaki küme numarasından
+ulaşılır. Kayıt yazılamazsa işlem durmaz, hata günlüğe yazılır.
+
+Henüz yok: sağlayıcı/model seçimi, ayarlar ve deney ekranları (UI-10, UI-11).
 
 ## Kullanıcılar ve roller (YB-03)
 
@@ -118,7 +152,7 @@ denetim kaydı ekranı (UI-09), ayarlar ve deney ekranları (UI-10, UI-11).
 |---|---|
 | Talep Eden (`TALEP_EDEN`) | Niyet girer |
 | Ağ Uzmanı (`AG_UZMANI`) | Kümeleri onaylar, reddeder, düzeltme ister (SRS NFR-SEC-02: onayı yalnızca bu rol verir) |
-| Yönetici (`YONETICI`) | Kullanıcıları yönetir, veritabanı yedeği alır |
+| Yönetici (`YONETICI`) | Kullanıcıları yönetir, envanteri düzenler, denetim kaydını görür, veritabanı yedeği alır |
 
 Oturum açmış herkes kümeleri, geçmişlerini ve ağı görebilir. Bir kullanıcının birden çok rolü olabilir.
 **Görevler ayrılığı** varsayılan olarak açıktır (`intentacl.auth.separation-of-duties=true`): kimse
@@ -132,7 +166,7 @@ günlüğe bir kez yazılır (`İlk yönetici oluşturuldu. Kullanıcı: yonetic
 Kurallar: parolalar bcrypt ile özetlenir (SRS NFR-SEC-01), en az 8 karakter; kullanıcı adı küçük harf,
 3–32 karakter; kullanıcılar silinmez, devre dışı bırakılır; etkin en az bir yönetici kalır. Devre dışı
 bırakılan kullanıcının açık oturumu bir sonraki isteğinde kapanır; rol değişiklikleri hemen geçerlidir.
-Başarısız oturum açma denemeleri günlüğe yazılır; kullanıcı adının var olup olmadığı söylenmez.
+Başarısız oturum açma denemeleri günlüğe ve denetim kaydına yazılır; kullanıcı adının var olup olmadığı söylenmez.
 
 Tarayıcı oturumu çerezle tutulur; her yazma isteği CSRF belirteci taşır (`XSRF-TOKEN` çerezi →
 `X-XSRF-TOKEN` başlığı; arayüz bunu kendisi yapar). Betikler ve `curl` HTTP Basic kullanabilir:
@@ -152,13 +186,16 @@ adresler `application.properties` dosyasındadır. Uygulama `backend/` klasörü
 | `POST /api/auth/password` `{"currentPassword", "newPassword"}` | Kendi parolasını değiştirir |
 | `POST /api/intents` `{"text": "..."}` | **Talep Eden.** Niyeti çevirir, ağdaki kurallarla çakışma denetimi yapar, değişiklik kümesi üretir (201) |
 | `GET /api/change-sets[?status=PENDING_APPROVAL]` | Kümeler, en yeni önce |
-| `GET /api/change-sets/{id}` | Tek küme: kurallar, çakışmalar, modelin her denemesi ve ham çıktısı, karar, uygulama kaydı |
+| `GET /api/change-sets/{id}` | Tek küme: kurallar, çakışmalar, etki özeti (`impact`), modelin her denemesi ve ham çıktısı, karar, uygulama kaydı |
 | `GET /api/change-sets/{id}/history` | Durum geçmişi (denetim izi): her durum değişikliği, yapan kişi ve zamanı |
 | `POST /api/change-sets/{id}/approve` `{"note": "..."}` (gövde isteğe bağlı) | **Ağ Uzmanı.** Ağı yeniden okur, denetimi yineler, ağa uygular |
 | `POST /api/change-sets/{id}/reject` `{"note": "gerekçe"}` | **Ağ Uzmanı.** Gerekçeyle reddeder (gerekçe zorunlu) |
 | `POST /api/change-sets/{id}/revise` `{"note": "gerekçe"}` | **Ağ Uzmanı.** Düzeltme ister: gerekçe modele verilir, niyet yeniden çevrilir, yeni küme döner (201) |
 | `GET /api/network/rules` | Denetleyicide duran kurallar, envanter adlarıyla; her birinin `origin` alanı kuralı koyan küme (IntentACL dışından konduysa `null`) |
 | `GET /api/network/inventory`, `GET /api/network/protected-flows` | Envanter ve korunan akışlar |
+| `GET /api/network/inventory/state` | Envanter ve sürümü (`version`; dosyadan geliyorsa 0), değiştiren, zaman, özet |
+| `PUT /api/network/inventory` `{"baseVersion": n, "objects": [{"name", "type", "value", "description"}]}` | **Yönetici.** Envanteri değiştirir, yeni sürüm döner; `baseVersion` geçerli sürüm değilse 409. `type`: `host`, `alt_ag`, `hizmet` |
+| `GET /api/audit[?type=&actor=&before=&limit=]`, `GET /api/audit/types` | **Yönetici.** Denetim kaydı, en yeni önce (`limit` en fazla 500, varsayılan 100); `next` bir sonraki sayfanın `before` değeri |
 | `POST /api/admin/backup` | **Yönetici.** Veritabanının tutarlı bir kopyasını `backend/data/yedekler/` altına yazar |
 | `GET /api/users`, `POST /api/users` `{"username", "password", "roles": [...]}` | **Yönetici.** Kullanıcılar; yeni kullanıcı (201) |
 | `PUT /api/users/{ad}/roles` `{"roles": [...]}`, `/enabled` `{"enabled": false}`, `/password` `{"newPassword"}` | **Yönetici.** Rol atama, devre dışı bırakma/etkinleştirme, parola belirleme |
@@ -169,7 +206,7 @@ reddedilir), `NEEDS_CLARIFICATION` (model soru sordu), `TRANSLATION_FAILED`, `RE
 kesildi; ayrıntı alanına bakın), `OUTDATED` (onaydan önce ağ değişti; niyet yeniden girilmeli),
 `REVISED` (uzman düzeltme istedi; `revisedAs` yeni kümenin numarasıdır).
 Hata kodları: 400 geçersiz istek, 401 oturum yok, 403 rol yetmiyor ya da görevler ayrılığı ya da CSRF
-belirteci eksik, 404 küme yok, 409 bu durumda yapılamaz, 502/503 denetleyici hatası (ağ okunamadan
+belirteci eksik, 404 küme yok, 409 bu durumda yapılamaz ya da envanter siz düzenlerken değişti, 502/503 denetleyici hatası (ağ okunamadan
 çakışma denetimi yapılmaz).
 
 Örnek (PowerShell'de Türkçe karakterli gövdeyi dosyadan UTF-8 olarak gönderin):
@@ -197,13 +234,16 @@ SQLite): `backend/data/intentacl.db` (uygulamanın çalıştığı klasörün al
 klasör yoksa oluşturulur). Tablolar ilk açılışta Flyway göçleriyle kurulur
 (`backend/src/main/resources/db/migration/`). Kayıtları sıfırlamak için uygulama kapalıyken
 `backend/data/intentacl.db`, `intentacl.db-wal` ve `intentacl.db-shm` dosyalarını silin
-(`data/yedekler/` klasörüne dokunmayın). Veritabanı istenmiyorsa `intentacl.store=memory` ile kümeler
-bellekte tutulur.
+(`data/yedekler/` klasörüne dokunmayın). Veritabanı istenmiyorsa `intentacl.store=memory` ile kümeler, kullanıcılar, denetim kaydı ve
+envanter sürümleri bellekte tutulur.
 
 | Tablo | İçerik |
 |---|---|
 | `degisiklik_kumesi` | Her küme bir satır: durum, giren, zamanlar, niyet; kümenin tamamı (denemeler, kurallar, çakışmalar, karar, uygulama kaydı) `govde` sütununda JSON |
 | `durum_gecmisi` | Denetim izi: küme ilk kaydedildiğinde ve durumu her değiştiğinde bir satır; satırlar güncellenemez ve silinemez (tetikleyicilerle) |
+| `kullanici` | Kullanıcılar: ad, bcrypt özeti, roller, etkinlik |
+| `denetim_kaydi` | Denetim kaydı (YB-15): zaman, yapan, adres, olay, hedef, ayrıntı; yalnızca eklenebilir |
+| `envanter_surumu` | Envanterin arayüzden kaydedilen sürümleri (UI-08), dosya biçiminde JSON; yalnızca eklenebilir, en büyük numaralı sürüm geçerlidir |
 
 **Yedek** (uygulama çalışırken, tek çağrı):
 
