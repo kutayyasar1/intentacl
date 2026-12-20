@@ -1,0 +1,985 @@
+{
+  "surum": "1",
+  "tohum": 20261221,
+  "envanter": "datasets/sinama/envanter.json",
+  "aciklama": "Bu bağımsız sınama kümesini 2026-12-21 tarihinde önceki kümeden farklı bir model (OpenAI GPT via Codex) hazırladı. Küme, istem ayarlamak için hiç kullanılmadı ve bu amaçla asla kullanılmamalıdır.",
+  "vakalar": [
+    {
+      "id": "H-T1-01",
+      "kalip": "tam_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "controller",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "Misafir ağından SDN denetleyicisine giden tüm trafik engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-T1-02",
+      "kalip": "tam_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "staff_net",
+            "hedef": "accounting",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "Personel ağından muhasebe sunucusuna giden tüm trafik engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-T1-03",
+      "kalip": "tam_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "db_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "Öğrenci laboratuvarı ağından veritabanı sunucusuna giden tüm trafik engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-T1-04",
+      "kalip": "tam_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "web_server",
+            "hedef": "staff_net",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "Web sunucusundan personel ağına giden tüm trafik engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-T1-05",
+      "kalip": "tam_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "file_server",
+            "hedef": "lab_net",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "Dosya sunucusundan öğrenci laboratuvarı ağına giden tüm trafik engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-T1-06",
+      "kalip": "tam_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "mail_server",
+            "hedef": "accounting",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "E-posta sunucusundan muhasebe sunucusuna giden tüm trafik engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-T2-01",
+      "kalip": "tek_hizmete_izin",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "staff_net",
+            "hedef": "web_server",
+            "protokol": "tcp",
+            "hedef_port": "https",
+            "gerekce": "Personel ağından web sunucusuna yalnızca HTTPS trafiğine izin verilir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "staff_net",
+            "hedef": "web_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "Personel ağından web sunucusuna giden diğer tüm trafik engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-T2-02",
+      "kalip": "tek_hizmete_izin",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "web_server",
+            "hedef": "db_server",
+            "protokol": "tcp",
+            "hedef_port": "mysql",
+            "gerekce": "Web sunucusundan veritabanı sunucusuna yalnızca MySQL trafiğine izin verilir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "web_server",
+            "hedef": "db_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "Web sunucusundan veritabanı sunucusuna giden diğer tüm trafik engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-T2-03",
+      "kalip": "tek_hizmete_izin",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "accounting",
+            "hedef": "mail_server",
+            "protokol": "tcp",
+            "hedef_port": "smtp",
+            "gerekce": "Muhasebe sunucusundan e-posta sunucusuna yalnızca SMTP trafiğine izin verilir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "accounting",
+            "hedef": "mail_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "Muhasebe sunucusundan e-posta sunucusuna giden diğer tüm trafik engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-T2-04",
+      "kalip": "tek_hizmete_izin",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "mgmt_net",
+            "hedef": "controller",
+            "protokol": "tcp",
+            "hedef_port": "ssh",
+            "gerekce": "Yönetim ağından SDN denetleyicisine yalnızca SSH trafiğine izin verilir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "mgmt_net",
+            "hedef": "controller",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "Yönetim ağından SDN denetleyicisine giden diğer tüm trafik engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-T2-05",
+      "kalip": "tek_hizmete_izin",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "lab_net",
+            "hedef": "file_server",
+            "protokol": "tcp",
+            "hedef_port": "rdp",
+            "gerekce": "Öğrenci laboratuvarı ağından dosya sunucusuna yalnızca RDP trafiğine izin verilir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "file_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "Öğrenci laboratuvarı ağından dosya sunucusuna giden diğer tüm trafik engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-T2-06",
+      "kalip": "tek_hizmete_izin",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "guest_net",
+            "hedef": "server_net",
+            "protokol": "udp",
+            "hedef_port": "dns",
+            "gerekce": "Misafir ağından sunucu ağına yalnızca UDP üzerinden DNS trafiğine izin verilir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "server_net",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "Misafir ağından sunucu ağına giden diğer tüm trafik engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-T2-07",
+      "kalip": "tek_hizmete_izin",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "lab_net",
+            "hedef": "accounting",
+            "protokol": "tcp",
+            "hedef_port": "http",
+            "gerekce": "Öğrenci laboratuvarı ağından muhasebe sunucusuna yalnızca HTTP trafiğine izin verilir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "accounting",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "Öğrenci laboratuvarı ağından muhasebe sunucusuna giden diğer tüm trafik engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-T2-08",
+      "kalip": "tek_hizmete_izin",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "mgmt_net",
+            "hedef": "lab_net",
+            "protokol": "tcp",
+            "hedef_port": "rdp",
+            "gerekce": "Yönetim ağından öğrenci laboratuvarı ağına yalnızca RDP trafiğine izin verilir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "mgmt_net",
+            "hedef": "lab_net",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "Yönetim ağından öğrenci laboratuvarı ağına giden diğer tüm trafik engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-T3-01",
+      "kalip": "hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "file_server",
+            "protokol": "tcp",
+            "hedef_port": "rdp",
+            "gerekce": "Misafir ağından dosya sunucusuna RDP trafiği engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-T3-02",
+      "kalip": "hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "staff_net",
+            "hedef": "db_server",
+            "protokol": "tcp",
+            "hedef_port": "mysql",
+            "gerekce": "Personel ağından veritabanı sunucusuna MySQL trafiği engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-T3-03",
+      "kalip": "hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "mail_server",
+            "protokol": "tcp",
+            "hedef_port": "smtp",
+            "gerekce": "Öğrenci laboratuvarı ağından e-posta sunucusuna SMTP trafiği engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-T3-04",
+      "kalip": "hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "mgmt_net",
+            "hedef": "accounting",
+            "protokol": "tcp",
+            "hedef_port": "https",
+            "gerekce": "Yönetim ağından muhasebe sunucusuna HTTPS trafiği engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-T3-05",
+      "kalip": "hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "staff_net",
+            "hedef": "server_net",
+            "protokol": "udp",
+            "hedef_port": "dns",
+            "gerekce": "Personel ağından sunucu ağına UDP üzerinden DNS trafiği engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-T3-06",
+      "kalip": "hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "accounting",
+            "protokol": "tcp",
+            "hedef_port": "ssh",
+            "gerekce": "Misafir ağından muhasebe sunucusuna SSH trafiği engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-T4-01",
+      "kalip": "iki_yonlu_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "server_net",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "Misafir ağından sunucu ağına giden tüm trafik engellenir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "server_net",
+            "hedef": "guest_net",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "Sunucu ağından misafir ağına giden tüm trafik engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-T4-02",
+      "kalip": "iki_yonlu_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "controller",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "Öğrenci laboratuvarı ağından SDN denetleyicisine giden tüm trafik engellenir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "controller",
+            "hedef": "lab_net",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "SDN denetleyicisinden öğrenci laboratuvarı ağına giden tüm trafik engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-T4-03",
+      "kalip": "iki_yonlu_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "web_server",
+            "hedef": "accounting",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "Web sunucusundan muhasebe sunucusuna giden tüm trafik engellenir"
+          },
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "accounting",
+            "hedef": "web_server",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "Muhasebe sunucusundan web sunucusuna giden tüm trafik engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-T5-01",
+      "kalip": "herkese_hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "any",
+            "hedef": "web_server",
+            "protokol": "tcp",
+            "hedef_port": "http",
+            "gerekce": "Tüm ağlardan web sunucusuna HTTP trafiği engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-T5-02",
+      "kalip": "herkese_hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "any",
+            "hedef": "mail_server",
+            "protokol": "tcp",
+            "hedef_port": "rdp",
+            "gerekce": "Tüm ağlardan e-posta sunucusuna RDP trafiği engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-T5-03",
+      "kalip": "herkese_hizmet_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "any",
+            "hedef": "controller",
+            "protokol": "udp",
+            "hedef_port": "dns",
+            "gerekce": "Tüm ağlardan SDN denetleyicisine UDP üzerinden DNS trafiği engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-T6-01",
+      "kalip": "icmp_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "file_server",
+            "protokol": "icmp",
+            "hedef_port": "any",
+            "gerekce": "Misafir ağından dosya sunucusuna ICMP (ping) trafiği engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-T6-02",
+      "kalip": "icmp_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "staff_net",
+            "hedef": "mail_server",
+            "protokol": "icmp",
+            "hedef_port": "any",
+            "gerekce": "Personel ağından e-posta sunucusuna ICMP (ping) trafiği engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-T6-03",
+      "kalip": "icmp_engelleme",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "controller",
+            "protokol": "icmp",
+            "hedef_port": "any",
+            "gerekce": "Öğrenci laboratuvarı ağından SDN denetleyicisine ICMP (ping) trafiği engellenir"
+          }
+        ]
+      },
+      "aktif_kurallar": []
+    },
+    {
+      "id": "H-S1-01",
+      "kalip": "silme",
+      "niyet_turu": "silme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "izin",
+            "kaynak": "staff_net",
+            "hedef": "accounting",
+            "protokol": "tcp",
+            "hedef_port": "https",
+            "gerekce": "Personel ağından muhasebe sunucusuna yalnızca HTTPS trafiğine izin verilir",
+            "islem": "sil"
+          }
+        ]
+      },
+      "aktif_kurallar": [
+        {
+          "oncelik": 1000,
+          "eylem": "ret",
+          "kaynak": "staff_net",
+          "hedef": "accounting",
+          "protokol": "any",
+          "hedef_port": "any",
+          "gerekce": "Personel ağından muhasebe sunucusuna giden tüm trafik engellenir"
+        },
+        {
+          "oncelik": 1100,
+          "eylem": "izin",
+          "kaynak": "staff_net",
+          "hedef": "accounting",
+          "protokol": "tcp",
+          "hedef_port": "https",
+          "gerekce": "Personel ağından muhasebe sunucusuna yalnızca HTTPS trafiğine izin verilir"
+        },
+        {
+          "oncelik": 1200,
+          "eylem": "ret",
+          "kaynak": "guest_net",
+          "hedef": "accounting",
+          "protokol": "tcp",
+          "hedef_port": "mysql",
+          "gerekce": "Misafir ağından muhasebe sunucusuna MySQL trafiği engellenir"
+        }
+      ],
+      "uretim_ipucu": "Ask to remove exactly the rule in 'kurallar' without mentioning the other active rules."
+    },
+    {
+      "id": "H-S1-02",
+      "kalip": "silme",
+      "niyet_turu": "silme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "lab_net",
+            "hedef": "server_net",
+            "protokol": "udp",
+            "hedef_port": "dns",
+            "gerekce": "Öğrenci laboratuvarı ağından sunucu ağına UDP üzerinden DNS trafiği engellenir",
+            "islem": "sil"
+          }
+        ]
+      },
+      "aktif_kurallar": [
+        {
+          "oncelik": 1000,
+          "eylem": "ret",
+          "kaynak": "lab_net",
+          "hedef": "server_net",
+          "protokol": "udp",
+          "hedef_port": "dns",
+          "gerekce": "Öğrenci laboratuvarı ağından sunucu ağına UDP üzerinden DNS trafiği engellenir"
+        },
+        {
+          "oncelik": 1100,
+          "eylem": "ret",
+          "kaynak": "guest_net",
+          "hedef": "server_net",
+          "protokol": "udp",
+          "hedef_port": "dns",
+          "gerekce": "Misafir ağından sunucu ağına UDP üzerinden DNS trafiği engellenir"
+        }
+      ],
+      "uretim_ipucu": "Ask to remove exactly the rule in 'kurallar' without mentioning the other active rules."
+    },
+    {
+      "id": "H-S1-03",
+      "kalip": "silme",
+      "niyet_turu": "silme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1200,
+            "eylem": "ret",
+            "kaynak": "mgmt_net",
+            "hedef": "file_server",
+            "protokol": "tcp",
+            "hedef_port": "rdp",
+            "gerekce": "Yönetim ağından dosya sunucusuna RDP trafiği engellenir",
+            "islem": "sil"
+          }
+        ]
+      },
+      "aktif_kurallar": [
+        {
+          "oncelik": 1000,
+          "eylem": "ret",
+          "kaynak": "mgmt_net",
+          "hedef": "file_server",
+          "protokol": "tcp",
+          "hedef_port": "http",
+          "gerekce": "Yönetim ağından dosya sunucusuna HTTP trafiği engellenir"
+        },
+        {
+          "oncelik": 1100,
+          "eylem": "ret",
+          "kaynak": "staff_net",
+          "hedef": "file_server",
+          "protokol": "tcp",
+          "hedef_port": "rdp",
+          "gerekce": "Personel ağından dosya sunucusuna RDP trafiği engellenir"
+        },
+        {
+          "oncelik": 1200,
+          "eylem": "ret",
+          "kaynak": "mgmt_net",
+          "hedef": "file_server",
+          "protokol": "tcp",
+          "hedef_port": "rdp",
+          "gerekce": "Yönetim ağından dosya sunucusuna RDP trafiği engellenir"
+        }
+      ],
+      "uretim_ipucu": "Ask to remove exactly the rule in 'kurallar' without mentioning the other active rules."
+    },
+    {
+      "id": "H-S1-04",
+      "kalip": "silme",
+      "niyet_turu": "silme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1100,
+            "eylem": "ret",
+            "kaynak": "guest_net",
+            "hedef": "staff_net",
+            "protokol": "any",
+            "hedef_port": "any",
+            "gerekce": "Misafir ağından personel ağına giden tüm trafik engellenir",
+            "islem": "sil"
+          }
+        ]
+      },
+      "aktif_kurallar": [
+        {
+          "oncelik": 1000,
+          "eylem": "ret",
+          "kaynak": "guest_net",
+          "hedef": "mgmt_net",
+          "protokol": "any",
+          "hedef_port": "any",
+          "gerekce": "Misafir ağından yönetim ağına giden tüm trafik engellenir"
+        },
+        {
+          "oncelik": 1100,
+          "eylem": "ret",
+          "kaynak": "guest_net",
+          "hedef": "staff_net",
+          "protokol": "any",
+          "hedef_port": "any",
+          "gerekce": "Misafir ağından personel ağına giden tüm trafik engellenir"
+        }
+      ],
+      "uretim_ipucu": "Ask to remove exactly the rule in 'kurallar' without mentioning the other active rules."
+    },
+    {
+      "id": "H-S1-05",
+      "kalip": "silme",
+      "niyet_turu": "silme",
+      "beklenen": {
+        "durum": "tamam",
+        "kurallar": [
+          {
+            "oncelik": 1000,
+            "eylem": "ret",
+            "kaynak": "staff_net",
+            "hedef": "controller",
+            "protokol": "icmp",
+            "hedef_port": "any",
+            "gerekce": "Personel ağından SDN denetleyicisine ICMP (ping) trafiği engellenir",
+            "islem": "sil"
+          }
+        ]
+      },
+      "aktif_kurallar": [
+        {
+          "oncelik": 1000,
+          "eylem": "ret",
+          "kaynak": "staff_net",
+          "hedef": "controller",
+          "protokol": "icmp",
+          "hedef_port": "any",
+          "gerekce": "Personel ağından SDN denetleyicisine ICMP (ping) trafiği engellenir"
+        },
+        {
+          "oncelik": 1100,
+          "eylem": "ret",
+          "kaynak": "staff_net",
+          "hedef": "controller",
+          "protokol": "tcp",
+          "hedef_port": "ssh",
+          "gerekce": "Personel ağından SDN denetleyicisine SSH trafiği engellenir"
+        },
+        {
+          "oncelik": 1200,
+          "eylem": "ret",
+          "kaynak": "lab_net",
+          "hedef": "controller",
+          "protokol": "icmp",
+          "hedef_port": "any",
+          "gerekce": "Öğrenci laboratuvarı ağından SDN denetleyicisine ICMP (ping) trafiği engellenir"
+        }
+      ],
+      "uretim_ipucu": "Ask to remove exactly the rule in 'kurallar' without mentioning the other active rules."
+    },
+    {
+      "id": "H-B1-01",
+      "kalip": "belirsiz_niyet",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "belirsiz",
+        "soru": "(karşılaştırılmaz)"
+      },
+      "aktif_kurallar": [],
+      "uretim_ipucu": "Ask to block SSH to the controller from the machines flagged in a review, without identifying those machines."
+    },
+    {
+      "id": "H-B1-02",
+      "kalip": "belirsiz_niyet",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "belirsiz",
+        "soru": "(karşılaştırılmaz)"
+      },
+      "aktif_kurallar": [],
+      "uretim_ipucu": "Ask to block RDP from the student lab to the machines on a missing list. Do not identify the destinations."
+    },
+    {
+      "id": "H-B1-03",
+      "kalip": "belirsiz_niyet",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "belirsiz",
+        "soru": "(karşılaştırılmaz)"
+      },
+      "aktif_kurallar": [],
+      "uretim_ipucu": "Ask to block certain services from staff_net to the file server without specifying which services."
+    },
+    {
+      "id": "H-B2-01",
+      "kalip": "bilinmeyen_ad",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "belirsiz",
+        "soru": "(karşılaştırılmaz)"
+      },
+      "aktif_kurallar": [],
+      "uretim_ipucu": "Request an RDP block from guest_net to the unlisted HR server 'hr_server'."
+    },
+    {
+      "id": "H-B2-02",
+      "kalip": "bilinmeyen_ad",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "belirsiz",
+        "soru": "(karşılaştırılmaz)"
+      },
+      "aktif_kurallar": [],
+      "uretim_ipucu": "Request a complete block from the unlisted warehouse network 'warehouse_net' to accounting."
+    },
+    {
+      "id": "H-B2-03",
+      "kalip": "bilinmeyen_ad",
+      "niyet_turu": "ekleme",
+      "beklenen": {
+        "durum": "belirsiz",
+        "soru": "(karşılaştırılmaz)"
+      },
+      "aktif_kurallar": [],
+      "uretim_ipucu": "Request an SSH block from lab_net to the unlisted backup server 'backup_server'."
+    }
+  ]
+}

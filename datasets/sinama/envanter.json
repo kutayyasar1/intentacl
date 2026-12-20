@@ -1,0 +1,24 @@
+{
+  "surum": "1",
+  "aciklama": "Çeviri test kümesinin dayandığı sabit ağ envanteri. Test kümesindeki bütün beklenen kurallar bu adları kullanır.",
+  "nesneler": [
+    {"ad": "guest_net",   "tur": "alt_ag", "deger": "10.0.3.0/24",  "aciklama": "guest Wi-Fi network used by visitors"},
+    {"ad": "staff_net",   "tur": "alt_ag", "deger": "10.0.4.0/24",  "aciklama": "employee office network"},
+    {"ad": "lab_net",     "tur": "alt_ag", "deger": "10.0.5.0/24",  "aciklama": "student computer lab network"},
+    {"ad": "mgmt_net",    "tur": "alt_ag", "deger": "10.0.9.0/24",  "aciklama": "IT management network used by network administrators"},
+    {"ad": "server_net",  "tur": "alt_ag", "deger": "10.0.1.0/24",  "aciklama": "server network (DMZ)"},
+    {"ad": "web_server",  "tur": "host",   "deger": "10.0.1.10",    "aciklama": "public company website server"},
+    {"ad": "file_server", "tur": "host",   "deger": "10.0.1.20",    "aciklama": "internal file sharing server"},
+    {"ad": "mail_server", "tur": "host",   "deger": "10.0.1.30",    "aciklama": "company e-mail server"},
+    {"ad": "accounting",  "tur": "host",   "deger": "10.0.2.10",    "aciklama": "accounting department server"},
+    {"ad": "db_server",   "tur": "host",   "deger": "10.0.2.20",    "aciklama": "main database server"},
+    {"ad": "controller",  "tur": "host",   "deger": "10.0.0.254",   "aciklama": "SDN controller"},
+    {"ad": "http",        "tur": "hizmet", "deger": "tcp/80",       "aciklama": "unencrypted web (HTTP)"},
+    {"ad": "https",       "tur": "hizmet", "deger": "tcp/443",      "aciklama": "secure web (HTTPS)"},
+    {"ad": "ssh",         "tur": "hizmet", "deger": "tcp/22",       "aciklama": "remote shell (SSH)"},
+    {"ad": "rdp",         "tur": "hizmet", "deger": "tcp/3389",     "aciklama": "remote desktop (RDP)"},
+    {"ad": "smtp",        "tur": "hizmet", "deger": "tcp/25",       "aciklama": "e-mail delivery (SMTP)"},
+    {"ad": "mysql",       "tur": "hizmet", "deger": "tcp/3306",     "aciklama": "MySQL database"},
+    {"ad": "dns",         "tur": "hizmet", "deger": "udp/53",       "aciklama": "name resolution (DNS)"}
+  ]
+}
