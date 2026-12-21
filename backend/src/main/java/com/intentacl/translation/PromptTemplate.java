@@ -40,8 +40,13 @@ public final class PromptTemplate {
      * nedenini anlatıyordu, v6 somut düzeltmeyi de söyler, v7 hiçbir trafiği değiştirmeyen izin kuralını da
      * geri gönderir, v8 bu etkisiz izin için eklenecek ret kuralını hazır JSON olarak verir (v7'nin genel
      * tarifini qwen2.5:7b yok saydı). Modelin gördüğü istem bu durumlarda değiştiği için sürüm artırıldı.
+     *
+     * <p>v9 sistem iletisine dokunur: madde 8'e, modelin görmediği bir şeye atıf yapan istekler
+     * ("geçen hafta konuştuğumuz cihazlar" gibi) eklendi. Sınama kümesinde (21.12.2026) modelin böyle
+     * isteklerde soru sormak yerine envanterden benzer bir ad seçtiği görüldü. O küme bu yüzden artık
+     * "görülmüş" sayılır; v9'un etkisi ikinci, yeni bir sınama kümesiyle ölçülür.
      */
-    public static final String VERSION = "v8";
+    public static final String VERSION = "v9";
 
     private static final ObjectMapper JSON = JsonMapper.builder().build();
 
@@ -124,6 +129,16 @@ public final class PromptTemplate {
                   "hassas sistemleri koruyalım", "uygun olmayan trafiği engelleyelim".
                   Bu durumlarda envanterdeki adlardan birini seçip kural yazmak YANLIŞTIR;
                   hangi kaynağın kastedildiğini soran bir soru döndür.
+               9. İstek, sana VERİLMEMİŞ bir bilgiye atıf yapıyorsa da belirsizdir: önceki bir
+                  konuşma, e-posta, toplantı, liste, rapor ya da "şu/o/bunlar" gibi neyi gösterdiği
+                  belli olmayan sözler. Örnekler: "geçen hafta konuştuğumuz cihazlar", "Ahmet'in
+                  söylediği sunucu", "tablodaki bilgisayarlar", "o servisler", "malum portlar".
+                  Atıf kaynağa, hedefe ya da hizmete olabilir; hangisi bilinmiyorsa onu sor.
+                  Envanterde bu atfa benzeyen bir ad olsa bile onu SEÇME: kullanıcı başka bir şeyi
+                  kastediyor olabilir ve yanlış kural ağda istenmeyen trafiği keser ya da açar.
+                  Buna karşılık envanterdeki açıklamaya uyan betimlemeler belirsiz DEĞİLDİR
+                  ("misafir Wi-Fi" = guest_net, "muhasebe sunucusu" = accounting, "443 portu" = https):
+                  bunları envanterdeki adla yaz.
                """;
     }
 

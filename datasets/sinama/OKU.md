@@ -38,6 +38,9 @@ Raporlarken dikkat:
 
 ## Sonuç (21.12.2026, istem v8, kümenin ilk ve tek ölçümü)
 
+**Not (21.12.2026, sonradan):** Aşağıdaki 3. bulgu istem v9'u doğurdu; bu küme bu yüzden artık "görülmüş"
+sayılır ve v9 burada ölçülmedi. v9'un yansız ölçümü ikinci sınama kümesindedir (`datasets/sinama2/`).
+
 Raporlar: `sonuclar/<model>-istem-v8.json` ve `.md`. Parantez içi aralıklar %95 güven aralığıdır (Wilson).
 
 | | qwen2.5:7b-instruct | llama3.1:8b |

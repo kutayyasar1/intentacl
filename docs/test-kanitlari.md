@@ -20,7 +20,7 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 | Atlanan | 7 (sanal makine ya da gerçek LLM gerektirdiği için atlanan sınamalar) |
 | Dosya tabanlı test vakası | **267** (233 çakışma + 34 bağdaştırıcı) |
 | Çeviri test kümesi | **100 vaka / 200 niyet cümlesi** (yürütme gerçek LLM gerektirir) |
-| Ölçülen çeviri doğruluğu | **Sınama kümesi (yansız, 120 cümle): %80,0 `qwen2.5:7b-instruct`, %84,2 `llama3.1:8b`** (%95 aralık %72–86 ve %77–90). Geliştirme kümesi (200 cümle, istem buna bakılarak yazıldı): %89,0 ve %86,5, istem v8 (v6: %84,0 ve %85,0; v4: %74,0 ve %70,0) |
+| Ölçülen çeviri doğruluğu | **İkinci sınama kümesi (yansız, istem v9, 120 cümle): %68,3 `qwen2.5:7b-instruct`, %76,7 `llama3.1:8b`** (%95 aralık %60–76 ve %68–83; bu küme daha zor, v8 ile %65,0 ve %72,5). Birinci sınama kümesi (istem v8): %80,0 ve %84,2. Geliştirme kümesi (200 cümle, istem buna bakılarak yazıldı): %89,0 ve %86,5, istem v8 (v6: %84,0 ve %85,0; v4: %74,0 ve %70,0) |
 | Elle yürütülen ağ denetimi | **20** (14 işlevsel + 6 negatif) |
 | Başarım (NFR-PER-01…06) | **6/6 eşiğin altında** (11. bölüm): çakışma denetimi en kötü 22 ms (eşik 1 sn), 10 kuralın Ryu'ya uygulanması en kötü 155 ms (eşik 5 sn), çeviri ilk deneme ortalaması 3,5–5,0 sn (eşik 30 sn) |
 | Kapsam eşiği | %80 satır ve dal, `verify` aşamasında **zorunlu** (SRS NFR-MNT-05) |
@@ -336,6 +336,44 @@ ama ne zaman ekleneceğine yine bu kümedeki hatalara bakılarak karar verildi. 
 üzerinde %89,0 doğruluk gösterdi" biçiminde, kümenin istem
 yazımında kullanıldığı belirtilerek yazılmalıdır. Yansız tahmin için vakaların bir bölümü ayrılıp
 istem yazımında hiç kullanılmamalıdır.
+
+### İkinci sınama kümesi ve istem v9 (21.12.2026)
+
+Birinci sınama kümesinin bulgusu (belirsiz isteklerde model soru sormuyor) istemi değiştirdi: v9 sistem
+iletisine "modele verilmemiş bir bilgiye (e-posta, destek kaydı, 'o sunucu') atıf yapan istek belirsizdir"
+maddesini ekler. Birinci küme böylece "görülmüş" sayıldığı için v9'u ölçmek üzere **ikinci bir sınama
+kümesi** yazıldı (`datasets/sinama2/`, 40 vaka, 120 cümle). Kümeyi Codex yazdı; istem dosyası ona verilmedi.
+Proje ekibi ve ayrı bir Codex oturumu ölçümden önce inceledi (118 uygun, 2 tartışmalı, düzeltildi); küme
+ölçümden önce commit'lendi. Aynı kümede hem v8 hem v9 ölçüldü.
+
+| | qwen v8 | qwen v9 | llama v8 | llama v9 |
+|---|---:|---:|---:|---:|
+| **İkinci sınama kümesi (120)** | %65,0 | **%68,3** | %72,5 | **%76,7** |
+| v9'un düzelttiği / bozduğu cümle | | 8 / 4 (p = 0,39) | | 8 / 3 (p = 0,23) |
+| Belirsiz istek: dış bilgiye atıf (9) | 3 | 6 | 7 | 8 |
+| Belirsiz istek: kendi içinde eksik (9) | 1 | 1 | 2 | 2 |
+| Silme (15) | 4 | 3 | 6 | 6 |
+| Geliştirme kümesi (200) | %89,0 | %87,5 | %86,5 | %89,0 |
+
+Sonuçlar:
+
+1. **v9 iki modelde de biraz daha iyi, ama fark anlamlı değil** (aynı cümlelerde McNemar kesin sınaması).
+   Kazanç, v9'un hedeflediği "dış bilgiye atıf" isteklerinde toplanıyor. Kendi içinde eksik isteklerde
+   ("riskli hizmetleri kapat", "lab_net'teki bazı bilgisayarlar") hiçbir istem işe yaramadı.
+2. **v9 geliştirme kümesinde bir şey bozmadı** (farklar gürültü düzeyinde). qwen'in genel belirsiz
+   isteklerde 13/16'dan 10/16'ya inmesi tek uyarı işaretidir.
+3. **İkinci küme birinciden zor; yansız doğruluk kümenin bileşimine bağlı.** Aynı v8 istemiyle %80 → %65
+   (qwen) ve %84 → %73 (llama). Fark belirsiz isteklerden (18 cümle) ve silmeden geliyor.
+4. **Silme en zayıf işlem** (iki model ve iki istemde %20–40). Aynı kaynak–hedef çifti için birden çok
+   kural varken model doğru kuralı bulup kopyalayamıyor. Bu bir istem sorunu değil, küçük modelin kesin
+   arama ve kopyalama işindeki zayıflığıdır; çözümü eşleştirmenin koda verilmesidir (öneri, yapılmadı).
+5. **Doğrulayıcının yakalayamadığı tahmin.** Envanterde olmayan "güvenlik kamerası" için qwen bir cümlede
+   `web_server`'ı hedef yazdı. Ad envanterde olduğu için doğrulayıcı geçer; böyle bir kural ancak uzman
+   onayında yakalanır.
+
+İstem bundan sonra değiştirilmeyecek: her değişiklik yeni bir sınama kümesi gerektiriyor ve v8 → v9'un
+kazancı ölçülebilir sınırın altında kaldı. Raporlar `datasets/sinama2/sonuclar/` ve
+`datasets/ceviri/sonuclar/*-istem-v9.*` altında, ayrıntı `datasets/sinama2/OKU.md`'dedir.
 
 ### En iyi istemde bile zayıf kalan kalıplar
 

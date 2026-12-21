@@ -346,3 +346,24 @@ yanlış kural (öncelik ya da hizmet), llama'da üç deneme sonunda şemadan ge
 (qwen 16/24, llama 14/24) hiçbir sürümde değişmedi; bu kalıbın hataları ağdaki kuralı bulamamaktan
 gelir ve geri bildirimle düzelmiyor.
 
+## v9: modele verilmemiş bilgiye atıf (21.12.2026)
+
+Birinci sınama kümesi, "son incelemede işaretlenen makineler" gibi isteklerde modelin soru sormak yerine
+envanterden bir ad seçtiğini gösterdi. v9 sistem iletisine madde 9'u ekler: önceki konuşma, e-posta, liste,
+"şu/o" gibi modele verilmemiş bir şeye atıf yapan istek belirsizdir; envanterde benzer bir ad olsa bile
+seçilmez. Envanter açıklamasına uyan betimlemeler ("misafir Wi-Fi") belirsiz değildir.
+
+Bu kümedeki (geliştirme) sonuç, bir şeyin bozulup bozulmadığını görmek içindir; v9'un etkisi ikinci sınama
+kümesinde ölçüldü (`datasets/sinama2/OKU.md`).
+
+| | qwen v8 | qwen v9 | llama v8 | llama v9 |
+|---|---:|---:|---:|---:|
+| 200 cümle | %89,0 | %87,5 | %86,5 | %89,0 |
+| belirsiz_niyet (16) | 13 | 10 | 13 | 16 |
+| silme (24) | 16 | 16 | 14 | 16 |
+| v8'e göre düzeltilen / bozulan cümle | | 5 / 8 (p = 0,58) | | 10 / 5 (p = 0,30) |
+
+İki modelde de fark gürültü düzeyindedir (McNemar kesin sınaması). Dikkat çeken tek şey qwen'in bu kümedeki
+belirsiz isteklerde 13'ten 10'a düşmesidir: "dosya sunucusuna erişimi kısıtla" gibi dış atıf içermeyen genel
+isteklerde v9 ile kural yazdı. Yeni madde, eski madde 8'in genel belirsizlik örneklerinin etkisini zayıflatmış
+olabilir; ikinci sınama kümesinde de kendi içinde eksik isteklerde v9 bir şey kazandırmadı.
