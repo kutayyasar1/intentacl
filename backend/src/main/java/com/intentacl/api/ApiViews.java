@@ -103,7 +103,7 @@ public final class ApiViews {
                     cs.conflicts().conflicts().stream().map(ConflictView::of).toList(),
                     cs.conflicts().hasBlocking(), TranslationView.of(cs.translation()),
                     DecisionView.of(cs.decision()), cs.applyLog(),
-                    cs.status().canBeRevised() && cs.revertOf() == null, cs.revisionOf(),
+                    cs.status().canBeRevised() && cs.revertOf() == null && !cs.isRemoval(), cs.revisionOf(),
                     cs.revisedAs(), ImpactSummary.of(cs.intent(), cs.changes()), cs.revertOf());
         }
     }

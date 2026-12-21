@@ -388,6 +388,7 @@ class ChangeSetControllerTest {
                 .andExpect(header().string("Location", "/api/change-sets/1"))
                 .andExpect(jsonPath("$.intent").value("Ağdaki kuralı kaldır: guest_net → web_server tcp/https (ret, öncelik 1000)"))
                 .andExpect(jsonPath("$.status").value("PENDING_APPROVAL"))
+                .andExpect(jsonPath("$.canRevise").value(false))
                 .andExpect(jsonPath("$.changes[0].operation").value("sil"));
         assertThat(llm.received()).isEmpty();
         postJson("/api/change-sets/removal", "{\"controllerId\":\"0000000000000001/99\",\"reason\":\"x\"}")

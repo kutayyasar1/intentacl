@@ -102,4 +102,15 @@ public record ChangeSet(long id, String intent, String submittedBy, Instant crea
         return new ChangeSet(id, intent, submittedBy, createdAt, updatedAt, status, detail, translation, changes,
                 conflicts, decision, all, revisionOf, revisedAs, revertOf);
     }
+
+    /** Ağ durumu ekranından istenen, LLM'e gitmeden oluşturulan kaldırma kümesinin niyet metni öneki. */
+    public static final String REMOVAL_PREFIX = "Ağdaki kuralı kaldır: ";
+
+    /**
+     * Ağ durumu ekranından istenen kaldırma kümesi mi? Bunlarda çevrilmiş bir niyet yoktur (deneme listesi boş);
+     * düzeltme istenemez, gerekirse reddedilip yeniden istenir.
+     */
+    public boolean isRemoval() {
+        return revertOf == null && translation.attempts().isEmpty() && intent.startsWith(REMOVAL_PREFIX);
+    }
 }

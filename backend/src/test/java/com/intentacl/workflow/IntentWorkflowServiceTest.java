@@ -383,7 +383,10 @@ class IntentWorkflowServiceTest {
 
         assertThat(llm.received()).isEmpty();
         assertThat(cs.status()).isEqualTo(ChangeSetStatus.PENDING_APPROVAL);
+        assertThat(cs.isRemoval()).isTrue();
         assertThat(cs.intent()).isEqualTo("Ağdaki kuralı kaldır: guest_net → web_server icmp/any (ret, öncelik 1000)");
+        assertThatThrownBy(() -> service.revise(cs.id(), "uzman", "başka kural"))
+                .isInstanceOf(WorkflowException.InvalidTransition.class).hasMessageContaining("ağ durumu ekranından");
         assertThat(cs.detail()).contains("LLM kullanılmadı").contains("arıza tespiti için ping gerekli");
         assertThat(cs.changes()).singleElement().satisfies(c -> {
             assertThat(c.isDelete()).isTrue();

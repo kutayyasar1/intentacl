@@ -216,6 +216,10 @@ public class IntentWorkflowService {
             throw new WorkflowException.InvalidTransition("Değişiklik kümesi #" + cs.id() + " bir geri alma kümesidir; "
                     + "çevrilecek bir niyeti yok. Reddedip #" + cs.revertOf() + " için yeniden geri alma isteyin");
         }
+        if (cs.isRemoval()) {
+            throw new WorkflowException.InvalidTransition("Değişiklik kümesi #" + cs.id() + " ağ durumu ekranından "
+                    + "istenen bir kaldırmadır; çevrilecek bir niyeti yok. Reddedip yeniden isteyin");
+        }
         if (!cs.status().canBeRevised()) {
             throw new WorkflowException.InvalidTransition("Değişiklik kümesi #" + cs.id() + " " + cs.status()
                     + " durumunda; yalnızca onay bekleyen ya da engellenmiş bir küme için düzeltme istenebilir");
@@ -415,7 +419,7 @@ public class IntentWorkflowService {
             ConflictReport report = detect(changes, network, context().protectedFlows());
             ChangeSetStatus status = blocks(report) ? ChangeSetStatus.BLOCKED : ChangeSetStatus.PENDING_APPROVAL;
             Instant now = clock.instant();
-            String intent = "Ağdaki kuralı kaldır: " + removal.sourceName() + " → " + removal.destinationName() + " "
+            String intent = ChangeSet.REMOVAL_PREFIX + removal.sourceName() + " → " + removal.destinationName() + " "
                     + rule.protocol().irValue() + "/" + removal.portName() + " (" + rule.action().irValue() + ", öncelik "
                     + rule.priority() + ")";
             String detail = "Ağ durumu ekranından seçilen kuralın kaldırılması (LLM kullanılmadı). Gerekçe: " + why + ". "
