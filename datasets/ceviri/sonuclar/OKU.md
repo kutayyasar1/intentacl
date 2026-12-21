@@ -367,3 +367,19 @@ kümesinde ölçüldü (`datasets/sinama2/OKU.md`).
 belirsiz isteklerde 13'ten 10'a düşmesidir: "dosya sunucusuna erişimi kısıtla" gibi dış atıf içermeyen genel
 isteklerde v9 ile kural yazdı. Yeni madde, eski madde 8'in genel belirsizlik örneklerinin etkisini zayıflatmış
 olabilir; ikinci sınama kümesinde de kendi içinde eksik isteklerde v9 bir şey kazandırmadı.
+
+## İstem v10 ve v11 adayı (21.12.2026)
+
+v10 silmeyi yeniden tasarladı: model silinecek kuralı tarif eder, eşleştirmeyi doğrulayıcı yapar.
+
+| | qwen v9 | qwen v10 | llama v9 | llama v10 | llama v11 adayı |
+|---|---:|---:|---:|---:|---:|
+| 200 cümle | %87,5 | %89,5 | %89,0 | %81,0 | %81,0 |
+| silme (24) | 16 | 21 | 16 | 21 | 21 |
+| tek_hizmete_izin (40) | 34 | 31 | 33 | 16 | 16 |
+| v9'a göre düzeltilen / bozulan | | 11 / 7 (p = 0,48) | | 6 / 22 (p = 0,004) | |
+
+llama'da "yalnızca X'e izin ver" cümleleri v10 ile bozuldu: izin kuralına daha düşük öncelik veriyor ve
+doğrulayıcının somut düzeltmesine rağmen üç denemede düzeltemiyor. v11 adayı (silme maddesini yalnızca
+silmeye sınırlayan bir cümle) hiçbir şey değiştirmedi ve elendi. v10 geçerli istemdir; gerekçe ve
+bağımsız ölçüm `docs/test-kanitlari.md`, "Silmenin yeniden tasarımı ve istem v10".

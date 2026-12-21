@@ -43,3 +43,23 @@ yansız ölçmek için yazdırıldı. Codex'e verilen çalışma kopyasında ist
 ve bütün sonuç klasörleri yoktu; OKU dosyalarının sonuç bölümleri de silinmişti. 120 cümle model
 çalıştırılmadan elle tek tek okundu. Hiçbir cümle değiştirilmedi. `kontrol.py` geçti. Küme bu hâliyle,
 hiçbir ölçüm yapılmadan dondurulmuştur.
+
+## Sonuç (21.12.2026)
+
+Küme iki istemle ölçüldü: v10 (geçerli istem) ve v9 + tarifle eşleştiren doğrulayıcı. İstem kararı
+geliştirme kümesi ve üçüncü (silme) kümesiyle, bu kümenin sonuçları görülmeden verildi; bu küme yalnızca
+raporlandı.
+
+| | qwen v9+eşl. | qwen v10 | llama v9+eşl. | llama v10 |
+|---|---:|---:|---:|---:|
+| Toplam (120) | %70,0 | %72,5 | %73,3 | %69,2 |
+| Silme (18) | 4 | 16 | 6 | 15 |
+| Tek hizmete izin (24) | 21 | 15 | 21 | 11 |
+| İki yönlü engelleme (12) | 9 | 8 | 8 | 4 |
+| Belirsiz niyet (15) | 2 | 1 | 5 | 5 |
+| Bilinmeyen ad (9) | 8 | 8 | 9 | 9 |
+
+İki istem arasındaki toplam fark anlamlı değil (McNemar p = 0,70 ve 0,47). v10 silmeyi düzeltiyor, tek
+hizmete izni bozuyor. Belirsiz niyet (soru sorması gereken istekler) iki istemde de en zayıf kalıp.
+Ayrıntı: `docs/test-kanitlari.md`, "Silmenin yeniden tasarımı ve istem v10". Bu küme de artık
+görülmüştür.

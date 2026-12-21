@@ -67,3 +67,11 @@ yazılan her ayrıntıyı doğru kabul ettiği için bunu yakalayamaz; uzman ona
 
 Raporlar `sonuclar/` altında. İstem v10 bu kümenin sonuçlarına bakılarak **değiştirilmedi**; küme v10
 yazıldıktan sonra, ölçümden önce donduruldu (commit `31e2832`).
+
+### Karşılaştırma: v9 istemi + yeni eşleştirici
+
+Kazancı eşleştirici mi, yeni istem mi sağlıyor? v9 istemi yeni doğrulayıcıyla birlikte de ölçüldü:
+qwen %40,0, llama %41,7 (v10: %71,7 ve %86,7). v9 istemi modelden bütün alanları yazmasını istiyor; model
+bilmediği önceliği ya da portu uyduruyor, eşleştirici de yazılan her alanın tutmasını beklediği için "uyan
+kural yok" diye soruyor (qwen'de 17, llama'da 13 cümle). Kazancı sağlayan, "bilmediğini yazma" talimatı.
+Raporlar: `sonuclar/*-istem-v9-eslestirici.*`.

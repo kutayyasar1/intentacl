@@ -20,7 +20,7 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 | Atlanan | 7 (sanal makine ya da gerçek LLM gerektirdiği için atlanan sınamalar) |
 | Dosya tabanlı test vakası | **267** (233 çakışma + 34 bağdaştırıcı) |
 | Çeviri test kümesi | **100 vaka / 200 niyet cümlesi** (yürütme gerçek LLM gerektirir) |
-| Ölçülen çeviri doğruluğu | **İkinci sınama kümesi (yansız, istem v9, 120 cümle): %68,3 `qwen2.5:7b-instruct`, %76,7 `llama3.1:8b`** (%95 aralık %60–76 ve %68–83; bu küme daha zor, v8 ile %65,0 ve %72,5). Birinci sınama kümesi (istem v8): %80,0 ve %84,2. Geliştirme kümesi (200 cümle, istem buna bakılarak yazıldı): %89,0 ve %86,5, istem v8 (v6: %84,0 ve %85,0; v4: %74,0 ve %70,0) |
+| Ölçülen çeviri doğruluğu | **Dördüncü sınama kümesi (yansız, istem v10, 120 cümle): %72,5 `qwen2.5:7b-instruct`, %69,2 `llama3.1:8b`** (%95 aralık %64–80 ve %60–77). Silme kümesi (60 cümle, v10): %71,7 ve %86,7. İkinci sınama kümesi (istem v9): %68,3 ve %76,7. Birinci sınama kümesi (istem v8): %80,0 ve %84,2. Geliştirme kümesi (200 cümle, istem buna bakılarak yazıldı): %89,0 ve %86,5, istem v8 (v6: %84,0 ve %85,0; v4: %74,0 ve %70,0) |
 | Elle yürütülen ağ denetimi | **20** (14 işlevsel + 6 negatif) |
 | Başarım (NFR-PER-01…06) | **6/6 eşiğin altında** (11. bölüm): çakışma denetimi en kötü 22 ms (eşik 1 sn), 10 kuralın Ryu'ya uygulanması en kötü 155 ms (eşik 5 sn), çeviri ilk deneme ortalaması 3,5–5,0 sn (eşik 30 sn) |
 | Kapsam eşiği | %80 satır ve dal, `verify` aşamasında **zorunlu** (SRS NFR-MNT-05) |
@@ -436,6 +436,66 @@ değişikliklerinin yerel olmadığı dersi (aşağıda, "En önemli bulgu") bur
 (4 düzelen / 12 bozulan, p = 0,08), llama %70,8 → %72,5 (p = 0,81). qwen'in hataları yeni bir adın
 (`finance_net`) karışması, hedefin `any`'ye genişlemesi ve iki engelleme isteğinin silme sanılmasıydı.
 Ayrıntı: `datasets/buyuk-envanter/OKU.md`.
+
+**Gerilemenin denetlenmesi ve istem kararı.** İkinci küme gerilemeyi gösterdiği için artık "görülmüş"
+sayıldı. Bundan sonraki her karar geliştirme kümesiyle (istemin ayarlandığı küme, analiz serbest)
+verildi. Etki, v10 ölçüldükten sonra yazdırılıp **ölçümden önce dondurulan** dördüncü sınama kümesiyle
+(`datasets/sinama4/`, 40 vaka, 120 cümle, cümlelerin üçte biri Türkçe) yalnızca raporlandı.
+
+| Geliştirme kümesi (200) | qwen v9 | qwen v10 | llama v9 | llama v10 |
+|---|---:|---:|---:|---:|
+| **Toplam** | %87,5 | %89,5 | %89,0 | **%81,0** |
+| Düzelen / bozulan, McNemar | | 11 / 7, p = 0,48 | | 6 / 22, **p = 0,004** |
+| Silme (24) | 16 | 21 | 16 | 21 |
+| Tek hizmete izin (40) | 34 | 31 | 33 | **16** |
+
+Geliştirme kümesi llama'daki gerilemeyi doğruladı ve bu kez anlamlı çıktı. Bozulan 22 cümlenin 17'si
+"yalnızca X'e izin ver" cümlesi. Yanıtlar incelendiğinde llama'nın v10'da izin kuralına 1000, genel rete
+1100 verdiği görüldü. Doğrulayıcı bunu yakalayıp somut düzeltme gönderiyor; v9'da model ikinci denemede
+düzeltirken v10'da üç denemede de düzeltemiyor. Son denemede sorun uyarı olarak kalıyor ve kural kümesi
+gölgeleme uyarısıyla uzmana gidiyor (tasarım gereği: kümeyi çakışma denetimi ve uzman onayı yine görür).
+
+İki aday denendi:
+
+1. **v11 adayı:** silme maddesinin başına "bu madde yalnızca silme istekleri içindir; kural eklenen
+   isteklerde her alanı yaz" eklendi. Geliştirme kümesinde llama %81,0'da kaldı (tek hizmete izin 16/40).
+   Hiç etkisi yok; aday elendi, başka kümede ölçülmedi.
+2. **v9 istemi + yeni eşleştirici:** doğrulayıcının tarifle eşleştirmesi, istemi v9'a döndürünce de işe
+   yarar mı? Karar kuralı sonuç görülmeden yazıldı: silme kümesinde v10'dan en çok ~10 puan düşükse bu
+   aday seçilecekti. Üçüncü kümede qwen %40,0, llama %41,7 çıktı (v10: %71,7 ve %86,7). Neden: v9 istemi
+   modelden bütün alanları yazmasını istiyor; model bilmediği önceliği ya da portu uyduruyor, eşleştirici
+   de yazılan her alanın tutmasını beklediği için "böyle bir kural yok" diye soruyor (qwen'de 17, llama'da
+   13 cümle). Kazancı sağlayan eşleştirici değil, "bilmediğini yazma" talimatı.
+
+Karar: **v10 kalır.** Dördüncü sınama kümesi (karar için kullanılmadı) bedeli bağımsız olarak gösteriyor:
+
+| Dördüncü sınama kümesi (120) | qwen v9+eşl. | qwen v10 | llama v9+eşl. | llama v10 |
+|---|---:|---:|---:|---:|
+| **Toplam** | %70,0 | **%72,5** (64–80) | %73,3 | **%69,2** (60–77) |
+| v9 → v10 düzelen / bozulan, McNemar | | 15 / 12, p = 0,70 | | 13 / 18, p = 0,47 |
+| Silme (18) | 4 | **16** | 6 | **15** |
+| Tek hizmete izin (24) | 21 | **15** | 21 | **11** |
+| İki yönlü engelleme (12) | 9 | 8 | 8 | 4 |
+| Belirsiz niyet (15) | 2 | 1 | 5 | 5 |
+| İngilizce / Türkçe (v10) | | 62/80 / 25/40 | | 55/80 / 28/40 |
+| Üç cümlesi de doğru vaka (v10) | | 20/40 | | 19/40 |
+
+Toplamda iki istem arasında anlamlı fark yok; v10 hatayı silmeden "yalnızca X'e izin ver" isteklerine
+taşıyor. Bu ödünleşim bu kez qwen'de de görüldü. v10'un tercih edilme gerekçeleri:
+
+- Silmede v9'un kaybı çok büyük (dördüncü kümede 9–12 cümle); tek hizmete izindeki kayıp 6–10 cümle.
+- Tek hizmete izin hataları da zararsız değil. Dördüncü kümede en sık hata, genel ret kuralının eksik ya
+  da dar yazılması (qwen 8, llama 5 cümle). Varsayılan politika izin olduğundan bu, erişimi **istenenden
+  geniş** bırakır. Ama bu 13 cümlenin 9'unda doğrulayıcı "izin kuralı hiçbir trafiği değiştirmiyor"
+  uyarısını kümeye ekledi; uzman onay ekranında bunu görür. Öncelik ters ve yalnız genel ret hataları
+  ise erişimi istenenden dar bırakır.
+- v9'da llama silme cümlelerinin üçte birini hiç çeviremiyordu (üç denemeyi tüketiyordu); v10'da bu yok
+  ve silme yanıtlarının ortanca süresi 1,6–4 kat kısa.
+
+Ama bu bir ölçüm değil, değerlendirmedir. Silme için LLM'siz Kaldır düğmesi de bulunduğundan, tek
+hizmete izni koruyan bir v12 denenmeye değer. Bu yapılmadı: dördüncü küme de artık görüldüğü için v12
+yeni bir sınama kümesi gerektirir. Raporlar `datasets/ceviri/sonuclar/*-istem-v10.*` ve
+`*-istem-v11-aday.*`, `datasets/sinama3-silme/sonuclar/` ve `datasets/sinama4/sonuclar/` altında.
 
 ### En iyi istemde bile zayıf kalan kalıplar
 

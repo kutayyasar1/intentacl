@@ -68,3 +68,11 @@ bileşimine bağlıdır: iki sınama kümesinde %65–84 aralığındadır.
 kurala yazınca doğrulayıcı reddediyor; ama qwen v9 iki cümlede kamera yerine `web_server`'ı ya da `any`'i
 hedef yazdı. Bu ad envanterde olduğu için doğrulayıcı geçer; kural ancak çakışma denetiminin bilgi
 iletisinde ve uzman onayında yakalanabilir. "LLM'e güvenme" ilkesinin son halkası uzmandır.
+
+## İstem v10 ile ikinci ölçüm (21.12.2026)
+
+Silmenin yeniden tasarımından (istem v10) sonra küme bir kez daha ölçüldü: qwen %70,8, llama %70,8.
+Silme 15 cümlede qwen 3 → 12, llama 6 → 15 oldu. Buna karşılık llama'nın `tek_hizmete_izin` sonucu 22/24'ten
+8/24'e düştü. Bu sonuç görüldüğü için küme **bundan sonra "görülmüş" sayılır**: istemde yapılacak bir
+düzeltme bu kümeyle değil, geliştirme kümesi ve dördüncü sınama kümesiyle (`datasets/sinama4/`) ölçülür.
+Raporlar: `sonuclar/*-istem-v10.*`. Ayrıntı: `docs/test-kanitlari.md`, "Silmenin yeniden tasarımı ve istem v10".
