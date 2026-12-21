@@ -478,11 +478,11 @@ Karar: **v10 kalır.** Dördüncü sınama kümesi (karar için kullanılmadı) 
 | İki yönlü engelleme (12) | 9 | 8 | 8 | 4 |
 | Belirsiz niyet (15) | 2 | 1 | 5 | 5 |
 | İngilizce / Türkçe (v10) | | 62/80 / 25/40 | | 55/80 / 28/40 |
+| Üç cümlesi de doğru vaka (v10) | | 20/40 | | 19/40 |
 
 (İkinci kümede de v10 ile qwen Türkçe 25/40, İngilizce 60/80; llama 28/40 ve 57/80. Birinci kümede
 görülen "Türkçede düşüş yok" bulgusu qwen için sonraki kümelerde tekrarlanmadı; 40 cümleyle fark kesin
 değil, ama iki kümede aynı yönde.)
-| Üç cümlesi de doğru vaka (v10) | | 20/40 | | 19/40 |
 
 Toplamda iki istem arasında anlamlı fark yok; v10 hatayı silmeden "yalnızca X'e izin ver" isteklerine
 taşıyor. Bu ödünleşim bu kez qwen'de de görüldü. v10'un tercih edilme gerekçeleri:
