@@ -1,0 +1,322 @@
+[
+  {
+    "id": "H2-T1-01",
+    "niyetler": [
+      "Can you cut off all access from the student lab network to web_server?",
+      "The public website server must reject every packet originating on lab_net, regardless of protocol.",
+      "Şirketin herkese açık web sunucusu, öğrenci laboratuvarı ağından gelen tüm paketleri protokole bakmadan reddetsin."
+    ]
+  },
+  {
+    "id": "H2-T1-02",
+    "niyetler": [
+      "Keep everything from staff_net out of mgmt_net.",
+      "Please block all traffic directed at the IT management network from the employee office network.",
+      "Personelin kullandığı ofis ağından BT yönetim ağına giden trafiğin tamamını engeller misiniz?"
+    ]
+  },
+  {
+    "id": "H2-T1-03",
+    "niyetler": [
+      "Don't let db_server send anything to the guest Wi-Fi.",
+      "For the visitor Wi-Fi subnet, discard all incoming traffic whose source is the main database server.",
+      "Ana veritabanı sunucusundan misafir Wi-Fi ağına gelen tüm paketleri düşürelim."
+    ]
+  },
+  {
+    "id": "H2-T3-01",
+    "niyetler": [
+      "Can we shut off MySQL access from the guest Wi-Fi to db_server?",
+      "Connections from guest_net to TCP port 3306 on the main database server should be denied.",
+      "Misafir ağından ana veritabanı sunucusunun 3306 numaralı TCP portuna yapılan bağlantıları engelleyelim."
+    ]
+  },
+  {
+    "id": "H2-T3-02",
+    "niyetler": [
+      "Stop the student lab network from using SSH on file_server.",
+      "Please close TCP port 22 on the internal file sharing server to connections originating on lab_net.",
+      "Kurum içi dosya paylaşım sunucusunun 22 numaralı TCP portunu öğrenci laboratuvarı ağından gelen bağlantılara kapatır mısınız?"
+    ]
+  },
+  {
+    "id": "H2-T3-03",
+    "niyetler": [
+      "No plain HTTP from staff_net to the file server, please.",
+      "Deny traffic from the employee office network to TCP port 80 on file_server.",
+      "Personelin ofis ağından dosya sunucusuna giden ve hedef portu 80 olan TCP trafiğini engelleyin."
+    ]
+  },
+  {
+    "id": "H2-T3-04",
+    "niyetler": [
+      "Don't let web_server talk SMTP to mail_server.",
+      "Reject connections from the public website server to TCP port 25 on the company email server.",
+      "Şirketin herkese açık web sunucusundan e-posta sunucusunun 25 numaralı TCP portuna gelen bağlantıları reddedin."
+    ]
+  },
+  {
+    "id": "H2-T3-05",
+    "niyetler": [
+      "Block remote desktop access from guest_net to mgmt_net.",
+      "For every host on the IT management network, reject connections from the guest Wi-Fi to TCP port 3389 on that host.",
+      "BT yönetim ağındaki her cihazın 3389 numaralı TCP portuna misafir Wi-Fi ağından gelen bağlantıları engelleyin."
+    ]
+  },
+  {
+    "id": "H2-T3-06",
+    "niyetler": [
+      "Can we block DNS over UDP from lab_net to mgmt_net?",
+      "Drop packets sent by the student lab network to UDP port 53 on any device in the IT management network.",
+      "Öğrenci laboratuvarı ağından BT yönetim ağındaki herhangi bir cihazın 53 numaralı UDP portuna gönderilen paketleri düşürelim."
+    ]
+  },
+  {
+    "id": "H2-T5-01",
+    "niyetler": [
+      "Nobody should be able to use RDP to get into db_server.",
+      "Disable remote desktop access to the main database server from all sources.",
+      "Ana veritabanı sunucusuna uzak masaüstü erişimini kaynağı ne olursa olsun engelleyin."
+    ]
+  },
+  {
+    "id": "H2-T5-02",
+    "niyetler": [
+      "Turn off plain HTTP access to the SDN controller for everyone.",
+      "Reject all connections to TCP port 80 on the controller, irrespective of the source address.",
+      "Kaynak adresi ne olursa olsun SDN denetleyicisinin 80 numaralı TCP portuna gelen tüm bağlantılar reddedilsin."
+    ]
+  },
+  {
+    "id": "H2-T5-03",
+    "niyetler": [
+      "Block MySQL to the whole DMZ for everyone.",
+      "No source may connect to TCP port 3306 on any host in server_net.",
+      "Sunucu ağındaki hiçbir cihazın 3306 numaralı TCP portuna hiçbir kaynaktan bağlantı kurulamasın."
+    ]
+  },
+  {
+    "id": "H2-T6-01",
+    "niyetler": [
+      "Let's block all ICMP from guest_net to the DMZ.",
+      "Discard all ICMP packets originating on the visitor Wi-Fi and addressed to any host on the server subnet.",
+      "Misafir Wi-Fi ağından sunucu alt ağındaki herhangi bir cihaza gönderilen tüm ICMP paketlerini düşürün."
+    ]
+  },
+  {
+    "id": "H2-T6-02",
+    "niyetler": [
+      "Keep all ICMP from db_server off web_server.",
+      "The public website server must reject all ICMP traffic sent by the main database server.",
+      "Şirketin herkese açık web sunucusu, ana veritabanı sunucusunun gönderdiği tüm ICMP trafiğini reddetsin."
+    ]
+  },
+  {
+    "id": "H2-T6-03",
+    "niyetler": [
+      "Can you stop all ICMP going from mgmt_net to the file server?",
+      "Filter out all ICMP traffic received by the internal file sharing server from the IT management network.",
+      "Kurum içi dosya paylaşım sunucusuna BT yönetim ağından gelen tüm ICMP trafiğini engeller misiniz?"
+    ]
+  },
+  {
+    "id": "H2-T4-01",
+    "niyetler": [
+      "Cut off all traffic both ways between guest_net and accounting.",
+      "The accounting server must neither send traffic to the visitor Wi-Fi network nor receive any traffic from it.",
+      "Muhasebe sunucusu misafir Wi-Fi ağına hiçbir trafik gönderemesin ve bu ağdan hiçbir trafik alamasın."
+    ]
+  },
+  {
+    "id": "H2-T4-02",
+    "niyetler": [
+      "Can we completely isolate db_server and staff_net from each other?",
+      "Block every protocol in both directions between the employee office network and the main database server.",
+      "Personelin ofis ağıyla ana veritabanı sunucusu arasındaki trafiği tüm protokoller için iki yönde de engelleyelim."
+    ]
+  },
+  {
+    "id": "H2-T4-03",
+    "niyetler": [
+      "Don't let mail_server and file_server talk to each other at all.",
+      "Deny all traffic from the company email server to the internal file sharing server and all traffic in the reverse direction.",
+      "Şirketin e-posta sunucusundan kurum içi dosya paylaşım sunucusuna giden trafiğin tamamını ve ters yöndeki tüm trafiği engelleyin."
+    ]
+  },
+  {
+    "id": "H2-T2-01",
+    "niyetler": [
+      "Make MySQL the only way accounting can get into db_server.",
+      "For traffic from the accounting server to the main database server, allow connections to TCP destination port 3306 and deny everything else.",
+      "Muhasebe sunucusundan ana veritabanı sunucusunun 3306 numaralı TCP portuna bağlantı kurulabilsin, bu yöndeki diğer tüm trafik engellensin."
+    ]
+  },
+  {
+    "id": "H2-T2-02",
+    "niyetler": [
+      "Make SMTP the only way db_server can reach mail_server.",
+      "The main database server may access the company email server solely through its SMTP service.",
+      "Ana veritabanı sunucusu şirketin e-posta sunucusuna yalnızca SMTP üzerinden erişebilsin."
+    ]
+  },
+  {
+    "id": "H2-T2-03",
+    "niyetler": [
+      "Give staff_net RDP access to lab_net and nothing more on that network.",
+      "Limit access from the office network to the student computer lab network to remote desktop connections only.",
+      "Ofis ağından öğrenci laboratuvarı ağına erişimi yalnızca uzak masaüstü bağlantılarıyla sınırlayın."
+    ]
+  },
+  {
+    "id": "H2-T2-04",
+    "niyetler": [
+      "Let lab_net use DNS over UDP to the DMZ but nothing else there.",
+      "For traffic from the student lab network to server_net, permit packets addressed to UDP destination port 53 and discard the rest.",
+      "Öğrenci laboratuvarı ağından sunucu ağına yalnızca hedef portu 53 olan UDP trafiğine izin verin ve bu yöndeki diğer tüm trafiği engelleyin."
+    ]
+  },
+  {
+    "id": "H2-T2-05",
+    "niyetler": [
+      "Keep it SSH only from mgmt_net into staff_net.",
+      "Hosts on the employee office network should accept connections to TCP port 22 from the IT management network and reject everything else from that network.",
+      "Personelin ofis ağındaki cihazlar BT yönetim ağından 22 numaralı TCP portlarına gelen bağlantıları kabul etsin, o ağdan gelen diğer tüm trafiği reddetsin."
+    ]
+  },
+  {
+    "id": "H2-T2-06",
+    "niyetler": [
+      "Let's make the guest Wi-Fi's access to mail_server HTTPS only.",
+      "Permit the guest Wi-Fi network to reach the company email server only on TCP destination port 443.",
+      "Misafir Wi-Fi ağından şirketin e-posta sunucusuna yalnızca hedef portu 443 olan TCP trafiği geçsin."
+    ]
+  },
+  {
+    "id": "H2-T2-07",
+    "niyetler": [
+      "Let file_server reach web_server over plain HTTP only.",
+      "For traffic from the internal file sharing server to the public website server, allow unencrypted HTTP and deny everything else.",
+      "Kurum içi dosya paylaşım sunucusundan şirketin herkese açık web sunucusuna giden trafikte şifresiz HTTP’ye izin verin, geri kalan her şeyi engelleyin."
+    ]
+  },
+  {
+    "id": "H2-T2-08",
+    "niyetler": [
+      "Can we make it HTTPS only from staff_net to the controller?",
+      "Restrict the employee office network's access to the SDN controller to HTTPS alone.",
+      "Personelin ofis ağından SDN denetleyicisine yalnızca HTTPS üzerinden erişilebilsin."
+    ]
+  },
+  {
+    "id": "H2-S1-01",
+    "niyetler": [
+      "Drop the rule that lets accounting use HTTPS on file_server.",
+      "The temporary permission for the accounting server to connect to TCP port 443 on the internal file sharing server has expired, so please delete that rule.",
+      "Muhasebe sunucusunun kurum içi dosya paylaşım sunucusundaki 443 numaralı TCP portuna bağlanmasına izin veren geçici kuralın süresi doldu, o kuralı silelim."
+    ]
+  },
+  {
+    "id": "H2-S1-02",
+    "niyetler": [
+      "Can you remove the rule allowing SSH from mgmt_net to accounting?",
+      "Withdraw the access rule that permits the IT management network to connect to TCP port 22 on the accounting server.",
+      "BT yönetim ağından muhasebe sunucusunun 22 numaralı TCP portuna bağlanılmasına izin veren kuralı kaldırın."
+    ]
+  },
+  {
+    "id": "H2-S1-03",
+    "niyetler": [
+      "Lift the block on RDP from lab_net to web_server.",
+      "Please delete the rule denying remote desktop access from the student computer lab network to the public website server.",
+      "Öğrenci laboratuvarı ağından şirketin herkese açık web sunucusuna uzak masaüstü erişimini engelleyen kuralı siler misiniz?"
+    ]
+  },
+  {
+    "id": "H2-S1-04",
+    "niyetler": [
+      "Get rid of the rule blocking all traffic from mail_server to db_server.",
+      "The blanket restriction on traffic sent by the company email server to the main database server is obsolete and should be removed.",
+      "Şirketin e-posta sunucusundan ana veritabanı sunucusuna giden tüm trafiği engelleyen kurala artık gerek yok, bu kuralı kaldıralım."
+    ]
+  },
+  {
+    "id": "H2-S1-05",
+    "niyetler": [
+      "Undo the rule blocking all ICMP from guest_net to the controller.",
+      "For diagnostics, remove the rule that discards all ICMP traffic originating on the visitor Wi-Fi and destined for the SDN controller.",
+      "Sorunu teşhis edebilmek için misafir Wi-Fi ağından SDN denetleyicisine giden tüm ICMP trafiğini engelleyen kuralı kaldırın."
+    ]
+  },
+  {
+    "id": "H2-B1-01",
+    "niyetler": [
+      "Block MySQL on db_server for the subnet in ticket 4821.",
+      "Deny connections to the MySQL service on db_server from the network identified as the source in support ticket 4821.",
+      "4821 numaralı destek kaydında kaynak olarak belirtilen ağdan db_server üzerindeki MySQL hizmetine erişimi engelleyin."
+    ]
+  },
+  {
+    "id": "H2-B1-02",
+    "niyetler": [
+      "Stop guest_net from reaching the server Ece emailed me about.",
+      "Please block all traffic from guest_net to the host Ece named in the subject line of her email.",
+      "guest_net ağından Ece’nin e-postasının konu satırında belirttiği sunucuya giden tüm trafiği engeller misiniz?"
+    ]
+  },
+  {
+    "id": "H2-B1-03",
+    "niyetler": [
+      "Let lab_net reach accounting only through the service Deniz picked in chat.",
+      "For access from lab_net to accounting, permit only the service Deniz recommended in the team chat.",
+      "lab_net ağından accounting sunucusuna yalnızca Deniz’in ekip sohbetinde önerdiği hizmet üzerinden erişilebilsin."
+    ]
+  },
+  {
+    "id": "H2-B1-04",
+    "niyetler": [
+      "Shut off the risky services on web_server for staff_net.",
+      "Prevent the office network from accessing services on web_server that pose a security risk.",
+      "Ofis ağından web_server üzerindeki güvenlik riski taşıyan hizmetlere erişimi engelleyin."
+    ]
+  },
+  {
+    "id": "H2-B1-05",
+    "niyetler": [
+      "Can you change how we handle SSH from staff_net to file_server?",
+      "Please update the access policy for SSH connections from staff_net to the internal file sharing server.",
+      "staff_net ağından kurum içi dosya paylaşım sunucusuna yapılan SSH bağlantıları için erişim politikasını günceller misiniz?"
+    ]
+  },
+  {
+    "id": "H2-B1-06",
+    "niyetler": [
+      "Block a few of the PCs on lab_net from using RDP on db_server.",
+      "Please deny remote desktop access to db_server for a subset of the computers on the student lab network.",
+      "Öğrenci laboratuvarı ağındaki bilgisayarların bir kısmının db_server sunucusuna uzak masaüstüyle bağlanmasını engelleyin."
+    ]
+  },
+  {
+    "id": "H2-B2-01",
+    "niyetler": [
+      "Keep kiosk_net off the file server entirely.",
+      "The internal file sharing server must reject all traffic from the kiosk network named kiosk_net.",
+      "Kurum içi dosya paylaşım sunucusu, kiosk_net adlı kiosk ağından gelen trafiğin tamamını reddetsin."
+    ]
+  },
+  {
+    "id": "H2-B2-02",
+    "niyetler": [
+      "Don't let staff_net use SSH on archive_server.",
+      "Please deny connections from the employee office network to TCP port 22 on archive_server.",
+      "Personelin ofis ağından archive_server üzerindeki 22 numaralı TCP portuna gelen bağlantıları engelleyin."
+    ]
+  },
+  {
+    "id": "H2-B2-03",
+    "niyetler": [
+      "Keep the guest Wi-Fi from reaching the security camera at the main entrance.",
+      "Block all traffic originating on the visitor Wi-Fi network and addressed to the security camera at the main entrance.",
+      "Misafir Wi-Fi ağından ana girişteki güvenlik kamerasına giden tüm trafiği engelleyin."
+    ]
+  }
+]
