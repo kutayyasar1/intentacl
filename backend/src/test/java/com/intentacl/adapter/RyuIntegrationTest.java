@@ -107,4 +107,41 @@ class RyuIntegrationTest {
                 ControllerException.class, () -> adapter.deleteRule(missing));
         assertTrue(e.reachable(), "denetleyiciye ulaşıldı, işlem reddedildi");
     }
+
+    @Test
+    @Order(4)
+    @DisplayName("NFR-PER-03: 10 kurallık küme denetleyiciye 5 saniyenin altında uygulanır")
+    void tenRulesAreAppliedWithinFiveSeconds() {
+        RyuFirewallAdapter adapter = adapter();
+        adapter.prepare();
+        List<AclRule> rules = new java.util.ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            rules.add(AclRule.of("p" + i, 1500 + i, "ret", "10.0.3.0/24", "10.0.1.10/32", "tcp",
+                    String.valueOf(8001 + i)));
+        }
+        long worst = 0;
+        long[] ms = new long[3];
+        for (int run = 0; run < ms.length; run++) {
+            List<ControllerRule> added = new java.util.ArrayList<>();
+            List<ControllerRule> notDeleted;
+            try {
+                // Onayda iş akışının yaptığı denetleyici işi: ağı yeniden oku, kuralları yaz, ağı yeniden oku.
+                long start = System.nanoTime();
+                adapter.listRules();
+                for (AclRule rule : rules) {
+                    added.addAll(adapter.addRule(rule));
+                }
+                adapter.listRules();
+                ms[run] = (System.nanoTime() - start) / 1_000_000;
+                worst = Math.max(worst, ms[run]);
+                assertEquals(10, added.size());
+            } finally {
+                notDeleted = adapter.deleteRules(added);
+            }
+            assertEquals(List.of(), notDeleted, "eklenen kurallar silinemedi; ağda kural kaldı");
+        }
+        System.out.printf("NFR-PER-03: 10 kural, 3 koşu: %s ms; en kötü %d ms (eşik 5000 ms)%n",
+                java.util.Arrays.toString(ms), worst);
+        assertTrue(worst < 5000, "en kötü süre " + worst + " ms");
+    }
 }
