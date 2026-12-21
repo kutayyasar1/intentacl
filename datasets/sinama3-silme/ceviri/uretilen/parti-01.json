@@ -1,0 +1,162 @@
+[
+  {
+    "id": "H3-T-01",
+    "niyetler": [
+      "Can you drop the rule that lets guest_net use HTTPS on web_server?",
+      "Please revoke the permission granted to the guest Wi-Fi network for connections to TCP port 443 on the company’s public web server.",
+      "Misafir Wi-Fi ağından şirketin web sunucusuna HTTPS erişimi sağlayan kuralı siler misiniz?"
+    ]
+  },
+  {
+    "id": "H3-T-02",
+    "niyetler": [
+      "Lift the block so staff_net can reach file_server over RDP again.",
+      "Please remove the rule that rejects connections from the employee office network to TCP port 3389 on the internal file sharing server.",
+      "Ofis ağındaki çalışanların dosya sunucusuna uzak masaüstüyle bağlanmasını engelleyen kuralı geri alalım."
+    ]
+  },
+  {
+    "id": "H3-T-03",
+    "niyetler": [
+      "Get rid of the rule letting lab_net send DNS queries over UDP to the DMZ.",
+      "Delete the entry that permits traffic from the student computer lab network to UDP destination port 53 on the server subnet.",
+      "Öğrenci laboratuvarı ağından sunucu ağına UDP üzerinden DNS sorgusu göndermeye izin veren kurala artık gerek yok."
+    ]
+  },
+  {
+    "id": "H3-T-04",
+    "niyetler": [
+      "Undo the ICMP allow rule from mgmt_net to the controller.",
+      "The rule permitting ICMP traffic to the SDN controller from the IT management network is no longer needed and should be deleted.",
+      "BT yönetim ağından SDN denetleyicisine giden ICMP trafiğine verdiğimiz izni geri alır mısın?"
+    ]
+  },
+  {
+    "id": "H3-T-05",
+    "niyetler": [
+      "Lose the catch-all block from lab_net to accounting, but keep both exceptions.",
+      "For traffic from the student lab network to the accounting server, remove only the deny rule that matches every protocol and port, leaving the individual permits in place.",
+      "Laboratuvar ağından muhasebe sunucusuna giden trafik için konan genel engeli kaldırın, iki izin kuralı da kalsın."
+    ]
+  },
+  {
+    "id": "H3-T-06",
+    "niyetler": [
+      "Take out the MySQL exception for web_server on db_server.",
+      "Withdraw the rule permitting the public website server to connect to TCP port 3306 on the main database server, retaining the general deny rule.",
+      "Web sunucusunun ana veritabanı sunucusuna MySQL üzerinden bağlanmasına izin veren kuralı silelim, genel engel kalsın."
+    ]
+  },
+  {
+    "id": "H3-T-07",
+    "niyetler": [
+      "Lift the ICMP block from staff_net to lab_net, just in that direction.",
+      "Of the two ICMP restrictions, please rescind only the one that blocks packets originating on the employee office network and destined for the student lab network.",
+      "Ters yöndeki kurala dokunmadan yalnızca ofis ağından öğrenci laboratuvarı ağına giden ICMP trafiğinin önündeki engeli kaldırın."
+    ]
+  },
+  {
+    "id": "H3-T-08",
+    "niyetler": [
+      "Can we ditch the blanket allow from mgmt_net to accounting and keep the blocks?",
+      "Revoke the rule permitting all protocols and ports from the IT management network to the accounting server without altering the service-specific denials.",
+      "BT yönetim ağından muhasebe sunucusuna tüm protokoller için erişim sağlayan genel izin kuralını silin, engeller kalsın."
+    ]
+  },
+  {
+    "id": "H3-T-09",
+    "niyetler": [
+      "Can we lift the block and let accounting reach mail_server over SMTP again?",
+      "Remove the entry denying connections to TCP port 25 on the company email server when the source is the accounting department server.",
+      "Muhasebe sunucusundan şirketin e-posta sunucusuna giden SMTP trafiğini engelleyen kuralı silelim."
+    ]
+  },
+  {
+    "id": "H3-T-10",
+    "niyetler": [
+      "Drop the only allow rule from staff_net to accounting.",
+      "The rule granting the employee office network remote desktop access to the accounting department server is obsolete and should be withdrawn.",
+      "Ofis ağından muhasebe sunucusunun 3389 numaralı TCP portuna bağlantı izni veren kuralı kaldırır mısınız?"
+    ]
+  },
+  {
+    "id": "H3-C-01",
+    "niyetler": [
+      "Get rid of both blocks between guest_net and lab_net.",
+      "Delete the rule denying all traffic from the guest Wi-Fi to the student lab network and its counterpart denying all traffic in the opposite direction.",
+      "Misafir Wi-Fi ağıyla öğrenci laboratuvarı ağı arasındaki trafiği iki yönde de engelleyen iki kuralı birden kaldıralım."
+    ]
+  },
+  {
+    "id": "H3-C-02",
+    "niyetler": [
+      "Can we scrap both rules that make it HTTPS only from staff_net to file_server?",
+      "Please retire the two entries governing access from the employee office network to the internal file sharing server, including both the TCP port 443 permit and the general deny.",
+      "Ofis ağından dosya sunucusuna erişimi yalnızca HTTPS ile sınırlayan iki kuralı da silin, hem HTTPS izni hem de genel engel kalksın."
+    ]
+  },
+  {
+    "id": "H3-C-03",
+    "niyetler": [
+      "Lift the RDP and plain HTTP blocks from mgmt_net to web_server.",
+      "Please remove the two rules denying the IT management network access to TCP ports 80 and 3389 on the public website server, leaving the ICMP restriction in place.",
+      "BT yönetim ağından şirketin web sunucusuna giden trafikte hem RDP engelini hem de şifresiz HTTP engelini kaldırın."
+    ]
+  },
+  {
+    "id": "H3-Y-01",
+    "niyetler": [
+      "Can you lift the SSH block from guest_net to file_server?",
+      "Delete the rule that denies visitors on the guest Wi-Fi access to TCP port 22 on the internal file sharing server.",
+      "Misafir Wi-Fi ağından dosya sunucusuna SSH ile bağlanmayı engelleyen kuralı kaldırın."
+    ]
+  },
+  {
+    "id": "H3-Y-02",
+    "niyetler": [
+      "Drop the rule blocking RDP from staff_net to lab_net.",
+      "With the employee office network as the source and the student computer lab network as the destination, remove the deny entry for TCP destination port 3389.",
+      "Ofis ağından öğrenci laboratuvarı ağına giden RDP trafiğine konan engeli geri alın."
+    ]
+  },
+  {
+    "id": "H3-Y-03",
+    "niyetler": [
+      "Get rid of the rule that lets lab_net use MySQL on db_server.",
+      "Please revoke the explicit permission for the student lab network to connect to TCP port 3306 on the main database server.",
+      "Öğrenci laboratuvarı ağındaki bilgisayarların ana veritabanı sunucusuna MySQL üzerinden bağlanmasına izin veren kuralı siler misiniz?"
+    ]
+  },
+  {
+    "id": "H3-Y-04",
+    "niyetler": [
+      "Undo the ICMP block from the guest Wi-Fi to mgmt_net.",
+      "Please delete the entry that rejects incoming ICMP traffic on the IT management network when the source is guest_net.",
+      "Misafir ağından BT yönetim ağına giden ICMP trafiğini engelleyen kurala artık gerek yok, kaldıralım."
+    ]
+  },
+  {
+    "id": "H3-B-01",
+    "niyetler": [
+      "Can you take out the rule from web_server to file_server?",
+      "Please delete the access control entry whose source is the public company website server and whose destination is the internal file sharing server.",
+      "Şirketin web sunucusundan dosya sunucusuna giden trafikle ilgili kuralı kaldırır mısın?"
+    ]
+  },
+  {
+    "id": "H3-B-02",
+    "niyetler": [
+      "Pull the allow rule from mgmt_net to db_server.",
+      "Withdraw the entry granting the IT management network access to the main database server.",
+      "BT yönetim ağından ana veritabanı sunucusuna erişim izni veren kuralı silelim."
+    ]
+  },
+  {
+    "id": "H3-B-03",
+    "niyetler": [
+      "Can you drop the rule that blocks guest_net from using a TCP service on mail_server?",
+      "Remove the deny rule for a TCP service on the company email server that applies to connections from the visitor Wi-Fi network.",
+      "Misafir Wi-Fi ağından e-posta sunucusundaki bir TCP hizmetine erişimi engelleyen kuralı kaldırın."
+    ]
+  }
+]
