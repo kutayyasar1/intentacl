@@ -41,6 +41,11 @@ class RyuIntegrationTest {
     private static final AclRule DENY_REST =
             AclRule.of("c2", 1000, "ret", "10.0.3.0/24", "10.0.1.10/32", "any", "any");
 
+    /** Ağdaki anahtar sayısı: {@code switch-id=all} ile her kural her anahtara ayrı kopya olarak yazılır. */
+    private static int switchCount(RyuFirewallAdapter adapter) {
+        return (int) adapter.listRules().stream().map(ControllerRule::switchId).distinct().count();
+    }
+
     private static RyuFirewallAdapter adapter() {
         RyuProperties properties = RyuProperties.DEFAULTS
                 .withBaseUrl(System.getProperty(BASE_URL_PROPERTY));
@@ -68,12 +73,14 @@ class RyuIntegrationTest {
     void applyListAndDeleteSrsExample() {
         RyuFirewallAdapter adapter = adapter();
         adapter.prepare();
+        int switches = switchCount(adapter);
         List<ControllerRule> added = new java.util.ArrayList<>();
         List<ControllerRule> notDeleted;
         try {
             added.addAll(adapter.addRule(ALLOW_443));
             added.addAll(adapter.addRule(DENY_REST));
-            assertEquals(2, added.size(), "her kural tek bir denetleyici kuralına karşılık gelir");
+            assertEquals(2 * switches, added.size(), "her kural her anahtarda bir denetleyici kuralına karşılık gelir");
+            assertEquals(switches, added.stream().map(ControllerRule::switchId).distinct().count());
 
             List<ControllerRule> onController = adapter.listRules();
             for (ControllerRule expected : added) {
@@ -114,6 +121,7 @@ class RyuIntegrationTest {
     void tenRulesAreAppliedWithinFiveSeconds() {
         RyuFirewallAdapter adapter = adapter();
         adapter.prepare();
+        int switches = switchCount(adapter);
         List<AclRule> rules = new java.util.ArrayList<>();
         for (int i = 0; i < 10; i++) {
             rules.add(AclRule.of("p" + i, 1500 + i, "ret", "10.0.3.0/24", "10.0.1.10/32", "tcp",
@@ -134,14 +142,14 @@ class RyuIntegrationTest {
                 adapter.listRules();
                 ms[run] = (System.nanoTime() - start) / 1_000_000;
                 worst = Math.max(worst, ms[run]);
-                assertEquals(10, added.size());
+                assertEquals(10 * switches, added.size());
             } finally {
                 notDeleted = adapter.deleteRules(added);
             }
             assertEquals(List.of(), notDeleted, "eklenen kurallar silinemedi; ağda kural kaldı");
         }
-        System.out.printf("NFR-PER-03: 10 kural, 3 koşu: %s ms; en kötü %d ms (eşik 5000 ms)%n",
-                java.util.Arrays.toString(ms), worst);
+        System.out.printf("NFR-PER-03: 10 kural, %d anahtar, 3 koşu: %s ms; en kötü %d ms (eşik 5000 ms)%n",
+                switches, java.util.Arrays.toString(ms), worst);
         assertTrue(worst < 5000, "en kötü süre " + worst + " ms");
     }
 }
