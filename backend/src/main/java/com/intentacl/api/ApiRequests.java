@@ -19,6 +19,10 @@ public final class ApiRequests {
      * {@code POST /api/change-sets/{id}/approve}, {@code /reject} ve {@code /revise}; ret ve düzeltmede
      * {@code note} gerekçedir, onayda isteğe bağlı nottur.
      */
+    /** Ağdaki bir kuralın kaldırılması: ağ durumu ekranındaki kimliği ve gerekçe. */
+    public record RemovalRequest(String controllerId, String reason) {
+    }
+
     public record DecisionRequest(String note) {
     }
 

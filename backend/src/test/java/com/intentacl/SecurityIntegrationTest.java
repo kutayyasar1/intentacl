@@ -331,6 +331,11 @@ class SecurityIntegrationTest {
         mvc.perform(json(as(post("/api/change-sets/1/revert"), "talep", "gizli-parola"), "{}")).andExpect(status().isForbidden());
         mvc.perform(json(as(post("/api/change-sets/1/revert"), "yonetici", "ilk-parola-1"), "{}")).andExpect(status().isForbidden());
         mvc.perform(json(as(post("/api/change-sets/99/revert"), "uzman", "gizli-parola"), "{}")).andExpect(status().isNotFound());
+        // Ağ ekranından kaldırma da yalnızca ağ uzmanınındır
+        String removal = "{\"controllerId\":\"0000000000000001/77\",\"reason\":\"x\"}";
+        mvc.perform(json(as(post("/api/change-sets/removal"), "talep", "gizli-parola"), removal)).andExpect(status().isForbidden());
+        mvc.perform(json(as(post("/api/change-sets/removal"), "yonetici", "ilk-parola-1"), removal)).andExpect(status().isForbidden());
+        mvc.perform(json(as(post("/api/change-sets/removal"), "uzman", "gizli-parola"), removal)).andExpect(status().isBadRequest());
         mvc.perform(json(as(post("/api/change-sets/99/verify"), "uzman", "gizli-parola"), "{}")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.title").value("Ağ doğrulaması kapalı"));
         // Doğrulama sonucunu herkes okur: olmayan küme için 403 değil 404

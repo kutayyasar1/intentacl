@@ -54,6 +54,10 @@ class DeleteOperationTest {
         return r.errors().stream().map(ValidationIssue::code).toList();
     }
 
+    private static List<IssueCode> warningCodes(ValidationResult r) {
+        return r.warnings().stream().map(ValidationIssue::code).toList();
+    }
+
     @Test
     void operationDefaultsToAdd() {
         ValidationResult r = validate("""
@@ -95,15 +99,93 @@ class DeleteOperationTest {
     }
 
     @Test
-    void deleteOfARuleThatIsNotInTheNetworkIsAnErrorTheModelCanFix() {
+    void deleteOfARuleThatIsNotInTheNetworkAsksTheUserInsteadOfRetrying() {
+        // v10: eşleşme yoksa model yeniden denenmez (uydurma riskini artırıyordu); kullanıcıya aynı
+        // kaynak–hedef arasındaki kurallar gösterilerek sorulur.
         ValidationResult r = validate("""
                 {"durum":"tamam","kurallar":[{"oncelik":1000,"eylem":"izin","kaynak":"lab_net",
                  "hedef":"db_server","protokol":"tcp","hedef_port":"ssh","gerekce":"x","islem":"sil"}]}""", ACTIVE);
+        assertEquals(ValidationResult.Outcome.AMBIGUOUS, r.outcome());
+        assertEquals(List.of(IssueCode.DELETE_TARGET_MISSING), warningCodes(r));
+        assertEquals("kurallar[0]", r.warnings().get(0).path());
+        assertTrue(r.question().contains("Ağda bu tarife uyan bir kural yok: izin lab_net → db_server tcp/ssh"),
+                r.question());
+        assertTrue(r.question().contains("[1100] ret lab_net → db_server tcp/ssh"), r.question());
+        assertTrue(r.rules().isEmpty());
+    }
+
+    @Test
+    void missingTargetWithNoRuleBetweenThePairSaysSo() {
+        ValidationResult r = validate("""
+                {"durum":"tamam","kurallar":[{"islem":"sil","kaynak":"guest_net","hedef":"db_server"}]}""", ACTIVE);
+        assertEquals(ValidationResult.Outcome.AMBIGUOUS, r.outcome());
+        assertTrue(r.question().contains("Bu kaynak ile hedef arasında hiç kural yok"), r.question());
+    }
+
+    @Test
+    void deleteMayDescribeTheRuleWithoutCopyingIt() {
+        // Yalnızca kaynak, hedef ve hizmet: eylem, öncelik ve gerekçe yazılmadı. Eşleşen aktif kural adayın
+        // yerine geçer; puanlama ve plan gerçek kuralı görür.
+        ValidationResult r = validate("""
+                {"durum":"tamam","kurallar":[{"islem":"sil","kaynak":"lab_net","hedef":"db_server",
+                 "protokol":"tcp","hedef_port":"ssh"}]}""", ACTIVE);
+        assertTrue(r.isValid(), r.issues().toString());
+        CandidateRule c = r.rules().get(0);
+        assertEquals(1, c.deleteTargetIndex());
+        assertEquals(1100, c.rule().priority());
+        assertEquals(com.intentacl.rule.Action.DENY, c.rule().action());
+        assertEquals("ssh", c.portName());
+        assertEquals("-", c.rationale());
+    }
+
+    @Test
+    void serviceAloneImpliesItsProtocolAndSourceDestinationAloneMatchesAUniqueRule() {
+        ValidationResult byService = validate("""
+                {"durum":"tamam","kurallar":[{"islem":"sil","kaynak":"lab_net","hedef":"web_server",
+                 "hedef_port":"http"}]}""", ACTIVE);
+        assertEquals(0, byService.rules().get(0).deleteTargetIndex());
+        ValidationResult byPair = validate("""
+                {"durum":"tamam","kurallar":[{"islem":"sil","kaynak":"guest_net","hedef":"web_server"}]}""", ACTIVE);
+        assertEquals(2, byPair.rules().get(0).deleteTargetIndex());
+        assertEquals("any", byPair.rules().get(0).portName());
+    }
+
+    @Test
+    void writtenActionMustMatch() {
+        ValidationResult r = validate("""
+                {"durum":"tamam","kurallar":[{"islem":"sil","eylem":"izin","kaynak":"lab_net","hedef":"web_server"}]}""",
+                ACTIVE);
+        assertEquals(ValidationResult.Outcome.AMBIGUOUS, r.outcome());
+    }
+
+    @Test
+    void pairWithSeveralRulesAndNoServiceAsksWhichOne() {
+        List<Map<String, Object>> two = List.of(
+                rule(1000, "ret", "lab_net", "web_server", "tcp", "http"),
+                rule(1100, "izin", "lab_net", "web_server", "tcp", "ssh"));
+        ValidationResult r = validate("""
+                {"durum":"tamam","kurallar":[{"islem":"sil","kaynak":"lab_net","hedef":"web_server"}]}""", two);
+        assertEquals(ValidationResult.Outcome.AMBIGUOUS, r.outcome());
+        assertEquals(List.of(IssueCode.DELETE_TARGET_AMBIGUOUS), warningCodes(r));
+        assertTrue(r.question().contains("[1000] ret lab_net → web_server tcp/http; [1100] izin lab_net → web_server tcp/ssh"),
+                r.question());
+    }
+
+    @Test
+    void portNumberWithoutProtocolIsAnError() {
+        ValidationResult r = validate("""
+                {"durum":"tamam","kurallar":[{"islem":"sil","kaynak":"lab_net","hedef":"web_server",
+                 "hedef_port":"80"}]}""", ACTIVE);
+        assertEquals(List.of(IssueCode.SCHEMA), errorCodes(r));
+        assertEquals("kurallar[0].protokol", r.errors().get(0).path());
+    }
+
+    @Test
+    void additionsStillNeedEveryField() {
+        ValidationResult r = validate("""
+                {"durum":"tamam","kurallar":[{"kaynak":"lab_net","hedef":"web_server"}]}""", ACTIVE);
         assertEquals(ValidationResult.Outcome.INVALID, r.outcome());
-        assertEquals(List.of(IssueCode.DELETE_TARGET_MISSING), errorCodes(r));
-        assertEquals("kurallar[0]", r.errors().get(0).path());
-        assertTrue(r.feedbackForLlm().contains("aktif kurallar"), r.feedbackForLlm());
-        assertTrue(r.unknownNameQuestion().isEmpty(), "yeniden denenmeli, kullanıcıya sorulmamalı");
+        assertEquals(5, errorCodes(r).size(), r.errors().toString());
     }
 
     @Test
@@ -156,8 +238,9 @@ class DeleteOperationTest {
         ValidationResult r = validate("""
                 {"durum":"tamam","kurallar":[{"oncelik":150,"eylem":"ret","kaynak":"lab_net",
                  "hedef":"web_server","protokol":"tcp","hedef_port":"http","gerekce":"x","islem":"sil"}]}""", twins);
-        assertEquals(List.of(IssueCode.DELETE_TARGET_AMBIGUOUS), errorCodes(r));
-        assertTrue(r.feedbackForLlm().contains("önceliğini"), r.feedbackForLlm());
+        assertEquals(ValidationResult.Outcome.AMBIGUOUS, r.outcome());
+        assertEquals(List.of(IssueCode.DELETE_TARGET_AMBIGUOUS), warningCodes(r));
+        assertTrue(r.question().contains("[100] ret") && r.question().contains("[200] ret"), r.question());
     }
 
     @Test
@@ -181,8 +264,9 @@ class DeleteOperationTest {
                   "hedef_port":"http","gerekce":"x","islem":"sil"},
                  {"oncelik":1001,"eylem":"ret","kaynak":"lab_net","hedef":"web_server","protokol":"tcp",
                   "hedef_port":"80","gerekce":"x","islem":"sil"}]}""", ACTIVE);
-        assertEquals(List.of(IssueCode.DELETE_TARGET_MISSING), errorCodes(r));
-        assertEquals("kurallar[1]", r.errors().get(0).path());
+        assertEquals(ValidationResult.Outcome.AMBIGUOUS, r.outcome());
+        assertEquals(List.of(IssueCode.DELETE_TARGET_MISSING), warningCodes(r));
+        assertEquals("kurallar[1]", r.warnings().get(0).path());
     }
 
     @Test
@@ -205,7 +289,7 @@ class DeleteOperationTest {
                 {"durum":"tamam","kurallar":[{"oncelik":1000,"eylem":"ret","kaynak":"guest_net",
                  "hedef":"web_server","protokol":"any","hedef_port":"any","gerekce":"x","islem":"sil"}]}""",
                 List.of(stale));
-        assertEquals(List.of(IssueCode.DELETE_TARGET_MISSING), errorCodes(r));
+        assertEquals(List.of(IssueCode.DELETE_TARGET_MISSING), warningCodes(r));
     }
 
     @Test

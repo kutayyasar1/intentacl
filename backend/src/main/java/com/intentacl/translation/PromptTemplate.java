@@ -45,8 +45,13 @@ public final class PromptTemplate {
      * ("geçen hafta konuştuğumuz cihazlar" gibi) eklendi. Sınama kümesinde (21.12.2026) modelin böyle
      * isteklerde soru sormak yerine envanterden benzer bir ad seçtiği görüldü. O küme bu yüzden artık
      * "görülmüş" sayılır; v9'un etkisi ikinci, yeni bir sınama kümesiyle ölçülür.
+     *
+     * <p>v10 silme maddesini (7) değiştirir: model silinecek kuralı aktif kurallar listesinden kopyalamaz,
+     * tarif eder (kaynak ve hedef zorunlu; eylem, protokol, port biliniyorsa). Eşleştirmeyi doğrulayıcı yapar;
+     * eşleşme yoksa ya da birden çok kural uyuyorsa kullanıcıya kendisi sorar
+     * ({@link com.intentacl.validation.IrValidator}). İkinci sınama kümesinde silme %20–40'ta kalmıştı.
      */
-    public static final String VERSION = "v9";
+    public static final String VERSION = "v10";
 
     private static final ObjectMapper JSON = JsonMapper.builder().build();
 
@@ -85,6 +90,7 @@ public final class PromptTemplate {
                - gerekce: kuralın niyetle ilişkisini anlatan kısa Türkçe cümle.
                - islem: "ekle" (kural ağa eklenir) ya da "sil" (ağdaki kural kaldırılır).
                  Yazılmazsa "ekle" kabul edilir; yalnızca silme isteklerinde yazman gerekir.
+                 Silme isteğinde yalnızca kaynak ve hedef zorunludur (bkz. madde 7).
 
                KURALLAR
                1. Adresleri IP ile değil, envanterdeki adlarla yaz. Envanterde olmayan bir ad
@@ -106,20 +112,25 @@ public final class PromptTemplate {
                   "protokol":"any","hedef_port":"any","gerekce":"..."}
                5. İstekte olmayan koşul ekleme: saat kısıtı, ek ağ, ek hizmet, istisna yazma.
                6. İstekte geçen her şeyi karşıla; eksik kural bırakma.
-               7. Kullanıcı mevcut bir kısıtlamanın KALDIRILMASINI istiyorsa ("engeli kaldır",
-                  "yeniden erişebilsin", "şu kuralı sil"), bu bir SİLME isteğidir:
-                  - Aktif kurallar listesinden isteğe uyan kuralı bul ve olduğu gibi kopyala:
-                    aynı eylem, aynı kaynak, aynı hedef, aynı protokol, aynı port, aynı öncelik.
-                  - Kopyaladığın kurala "islem":"sil" ekle.
-                  Kaldırılacak kural bir "ret" kuralıysa kopyan da "ret" olur; o kuralı silmek
-                  erişimi zaten açar.
-                  Örnek — aktif kurallarda {"oncelik":1100,"eylem":"ret","kaynak":"lab_net",\
-                  "hedef":"db_server","protokol":"tcp","hedef_port":"ssh",...} varken
-                  "lab_net yeniden db_server'a ssh ile bağlanabilsin" isteği:
-                  {"durum":"tamam","kurallar":[{"oncelik":1100,"eylem":"ret","kaynak":"lab_net",\
-                  "hedef":"db_server","protokol":"tcp","hedef_port":"ssh",\
-                  "gerekce":"lab_net'in db_server'a ssh engeli kaldırılır","islem":"sil"}]}
-                  Aktif kurallar listesinde isteğe uyan bir kural yoksa durum "belirsiz" olmalıdır.
+               7. Kullanıcı ağdaki bir kuralın KALDIRILMASINI istiyorsa ("engeli kaldır", "izni geri al",
+                  "yeniden erişebilsin", "şu kuralı sil", "artık gerek yok"), bu bir SİLME isteğidir.
+                  Silinecek kuralı listeden kopyalama, TARİF ET; eşleştirmeyi sistem yapar:
+                  - "islem":"sil", kaynak ve hedef her zaman yazılır.
+                  - Kullanıcı hizmeti, portu ya da protokolü söylediyse protokol ve hedef_port yaz;
+                    "bütün trafik" diyorsa protokol "any", hedef_port "any". Söylemediyse ikisini de YAZMA.
+                  - Kullanıcı engelden/yasaktan söz ediyorsa eylem "ret", izinden söz ediyorsa "izin" yaz;
+                    belli değilse eylemi YAZMA.
+                  - oncelik ve gerekce yazman gerekmez.
+                  Kuralın ağda olup olmadığına sen karar verme: uyan kural yoksa ya da birden fazla kural
+                  uyuyorsa sistem kullanıcıya kendisi sorar. Yalnızca kullanıcının sözünü ettiği kuralları
+                  sil; aynı kaynak ve hedef arasındaki başka kurallara dokunma. Silme isteğine yeni kural
+                  EKLEME: engeli kaldırmak için izin kuralı yazmak yanlıştır, engel kuralını sil.
+                  Örnek — "lab_net yeniden db_server'a ssh ile bağlanabilsin":
+                  {"durum":"tamam","kurallar":[{"islem":"sil","eylem":"ret","kaynak":"lab_net",\
+                  "hedef":"db_server","protokol":"tcp","hedef_port":"ssh"}]}
+                  Örnek — "guest_net ile web_server arasındaki HTTPS iznini kaldırın":
+                  {"durum":"tamam","kurallar":[{"islem":"sil","eylem":"izin","kaynak":"guest_net",\
+                  "hedef":"web_server","protokol":"tcp","hedef_port":"https"}]}
                8. İstek somut bir kural yazmaya yetmiyorsa kural UYDURMA: durum "belirsiz" ve bir
                   soru döndür. Kuralı ancak kaynağı, hedefi ve hizmeti istekten çıkarabiliyorsan
                   yaz. Şu gibi ifadeler tek başına kural yazmaya YETMEZ, çünkü kimin erişeceğini

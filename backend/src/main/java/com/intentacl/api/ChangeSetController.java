@@ -3,6 +3,7 @@ package com.intentacl.api;
 import com.intentacl.adapter.ControllerException;
 import com.intentacl.api.ApiRequests.DecisionRequest;
 import com.intentacl.api.ApiRequests.IntentRequest;
+import com.intentacl.api.ApiRequests.RemovalRequest;
 import com.intentacl.api.ApiViews.ChangeSetView;
 import com.intentacl.api.ApiViews.StatusEventView;
 import com.intentacl.audit.AuditEventType;
@@ -37,6 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
  * GET  /api/change-sets/{id}/history     durum geçmişi (denetim izi), en eski önce
  * POST /api/change-sets/{id}/approve     onayla ve ağa uygula; uygulandıysa ağda doğrula (YB-13)
  * POST /api/change-sets/{id}/revert      uygulanmış kümenin tersini yapan yeni küme (SRS FR-39)
+ * POST /api/change-sets/removal           ağdaki bir kuralı kaldıran LLM'siz küme ({"controllerId","reason"})
  * POST /api/change-sets/{id}/reject      gerekçeyle reddet
  * POST /api/change-sets/{id}/revise      gerekçeyle düzeltme iste: niyet yeniden çevrilir, yeni küme (201)
  * </pre>
@@ -135,6 +137,16 @@ public class ChangeSetController {
         ChangeSetView view = ChangeSetView.of(workflow.revert(id, user.getName()));
         audit.record(user.getName(), http.getRemoteAddr(), AuditEventType.GERI_ALMA_ISTENDI,
                 "küme #" + id + " → #" + view.id(), "ters küme: " + view.status());
+        return ResponseEntity.created(URI.create("/api/change-sets/" + view.id())).body(view);
+    }
+
+    @PostMapping("/change-sets/removal")
+    public ResponseEntity<ChangeSetView> requestRemoval(@RequestBody RemovalRequest request, Principal user,
+                                                        HttpServletRequest http) {
+        ChangeSetView view = ChangeSetView.of(workflow.requestRemoval(request == null ? null : request.controllerId(),
+                user.getName(), request == null ? null : request.reason()));
+        audit.record(user.getName(), http.getRemoteAddr(), AuditEventType.KALDIRMA_ISTENDI, "küme #" + view.id(),
+                "kural " + request.controllerId() + "; sonuç: " + view.status());
         return ResponseEntity.created(URI.create("/api/change-sets/" + view.id())).body(view);
     }
 

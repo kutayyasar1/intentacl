@@ -379,6 +379,54 @@ public class IntentWorkflowService {
     }
 
     /**
+     * Ağdaki bir kuralın kaldırılması için LLM'siz değişiklik kümesi üretir. Kural, ağ durumu ekranında
+     * seçilir; böylece silinecek kuralın modelin aktif kurallar listesinden bulup kopyalaması gerekmez
+     * (yerel modeller bu aramada zayıftır, docs/test-kanitlari.md 5. bölüm). Küme yine çakışma
+     * denetiminden ve uzman onayından geçer; ayrım ilkesi açıksa onu isteyen kişi onaylayamaz.
+     *
+     * @param controllerId ağ durumu ekranındaki kuralın denetleyici kimliği; aynı içerikli kuralın bütün
+     *                     anahtarlardaki kopyaları birlikte silinir
+     * @param reason       kaldırma gerekçesi (değişiklik kümesinde ve denetim kaydında görünür)
+     * @throws WorkflowException.InvalidInput kimlik ağda yoksa ya da gerekçe boş veya çok uzunsa
+     * @throws ControllerException            ağ okunamazsa; hiçbir şey kaydedilmez
+     */
+    public ChangeSet requestRemoval(String controllerId, String actor, String reason) {
+        String who = name(actor, "Kaldırmayı isteyen");
+        String id = required(controllerId, "Kural kimliği");
+        String why = required(reason, "Kaldırma gerekçesi");
+        if (why.length() > MAX_NAME_LENGTH * 3) {
+            throw new WorkflowException.InvalidInput("Kaldırma gerekçesi en fazla " + MAX_NAME_LENGTH * 3
+                    + " karakter olabilir");
+        }
+        synchronized (decisionLock) {
+            NetworkSnapshot network = NetworkSnapshot.of(controller.listRules());
+            NetworkSnapshot.RuleGroup group = network.groups().stream()
+                    .filter(g -> g.controllerIds().contains(id))
+                    .findFirst()
+                    .orElseThrow(() -> new WorkflowException.InvalidInput("Ağda '" + id + "' kimlikli bir kural yok "
+                            + "(varsayılan politika kaldırılamaz); ağ durumu ekranını yenileyin"));
+            Inventory inventory = context().inventory();
+            AclRule rule = group.rule();
+            PlannedChange removal = new PlannedChange(RuleOperation.DELETE, rule,
+                    NetworkSnapshot.nameOf(rule.source(), inventory), NetworkSnapshot.nameOf(rule.destination(), inventory),
+                    NetworkSnapshot.portNameOf(rule.protocol(), rule.destinationPort(), inventory), why,
+                    group.controllerIds());
+            List<PlannedChange> changes = List.of(removal);
+            ConflictReport report = detect(changes, network, context().protectedFlows());
+            ChangeSetStatus status = blocks(report) ? ChangeSetStatus.BLOCKED : ChangeSetStatus.PENDING_APPROVAL;
+            Instant now = clock.instant();
+            String intent = "Ağdaki kuralı kaldır: " + removal.sourceName() + " → " + removal.destinationName() + " "
+                    + rule.protocol().irValue() + "/" + removal.portName() + " (" + rule.action().irValue() + ", öncelik "
+                    + rule.priority() + ")";
+            String detail = "Ağ durumu ekranından seçilen kuralın kaldırılması (LLM kullanılmadı). Gerekçe: " + why + ". "
+                    + describeReport(report);
+            TranslationSummary none = new TranslationSummary(TranslationResult.Outcome.TRANSLATED, null, null, List.of());
+            return repository.save(new ChangeSet(0, intent, who, now, now, status, detail, none, changes, report, null,
+                    List.of(), null, null, null));
+        }
+    }
+
+    /**
      * Açılışta çağrılır: uygulama {@link ChangeSetStatus#APPLYING} durumundaki bir kümeyi ağa yazarken
      * kapanmışsa küme {@link ChangeSetStatus#APPLY_FAILED} yapılır. Yapılan adımlar uygulama kaydında
      * durur (her adımdan sonra kaydedilir), ama son adımın denetleyiciye ulaşıp ulaşmadığı bilinemez;

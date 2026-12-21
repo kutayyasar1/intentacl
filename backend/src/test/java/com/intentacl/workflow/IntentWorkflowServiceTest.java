@@ -371,6 +371,57 @@ class IntentWorkflowServiceTest {
                 "DELETE " + copies.get(1).controllerId());
     }
 
+    // ------------------------------------------------------------------ ağ ekranından kaldırma (LLM'siz)
+
+    @Test
+    void removalFromTheNetworkScreenNeedsNoLlmAndDeletesEveryCopy() {
+        controller = new FakeController(SW1, SW2);
+        service = service();
+        List<ControllerRule> copies = controller.seed(GUEST_WEB_ICMP);
+
+        ChangeSet cs = service.requestRemoval(copies.get(1).controllerId(), "uzman", "arıza tespiti için ping gerekli");
+
+        assertThat(llm.received()).isEmpty();
+        assertThat(cs.status()).isEqualTo(ChangeSetStatus.PENDING_APPROVAL);
+        assertThat(cs.intent()).isEqualTo("Ağdaki kuralı kaldır: guest_net → web_server icmp/any (ret, öncelik 1000)");
+        assertThat(cs.detail()).contains("LLM kullanılmadı").contains("arıza tespiti için ping gerekli");
+        assertThat(cs.changes()).singleElement().satisfies(c -> {
+            assertThat(c.isDelete()).isTrue();
+            assertThat(c.sourceName()).isEqualTo("guest_net");
+            assertThat(c.rationale()).isEqualTo("arıza tespiti için ping gerekli");
+            assertThat(c.controllerRuleIds()).containsExactly(copies.get(0).controllerId(), copies.get(1).controllerId());
+        });
+
+        ChangeSet done = service.approve(cs.id(), "uzman", null);
+        assertThat(done.status()).isEqualTo(ChangeSetStatus.APPLIED);
+        assertThat(controller.userRules()).isEmpty();
+    }
+
+    @Test
+    void removalThatExposesAProtectedFlowIsBlockedLikeAnyOtherChange() {
+        controller.seed(MGMT_WEB_SSH);
+        controller.seed(ANY_WEB_DENY);
+        String allow = controller.userRules().stream().filter(r -> r.rule().priority() == 2000).findFirst()
+                .orElseThrow().controllerId();
+
+        ChangeSet cs = service.requestRemoval(allow, "uzman", "gereksiz izin");
+
+        assertThat(cs.status()).isEqualTo(ChangeSetStatus.BLOCKED);
+    }
+
+    @Test
+    void removalOfAnUnknownRuleOrWithoutReasonIsRejected() {
+        controller.seed(GUEST_WEB_ICMP);
+        assertThatThrownBy(() -> service.requestRemoval(SW1 + "/999", "uzman", "x"))
+                .isInstanceOf(WorkflowException.InvalidInput.class).hasMessageContaining("varsayılan politika");
+        String id = controller.userRules().get(0).controllerId();
+        assertThatThrownBy(() -> service.requestRemoval(id, "uzman", " "))
+                .isInstanceOf(WorkflowException.InvalidInput.class);
+        assertThatThrownBy(() -> service.requestRemoval(id, "uzman", "x".repeat(301)))
+                .isInstanceOf(WorkflowException.InvalidInput.class).hasMessageContaining("300");
+        assertThat(repository.findAll()).isEmpty();
+    }
+
     @Test
     void deletingAnAllowThatExposesADenyIsBlocked() {
         controller.seed(MGMT_WEB_SSH);

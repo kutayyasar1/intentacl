@@ -39,7 +39,14 @@ class SchemaFileTest {
                 ((Map<String, Object>) rootProps.get(IrValidator.RULES)).get("maxItems"));
 
         Map<String, Object> rule = (Map<String, Object>) ((Map<String, Object>) s.get("$defs")).get("kural");
-        assertEquals(IrValidator.RULE_FIELDS, rule.get("required"));
+        // Silmede yalnızca kaynak ve hedef zorunlu; eklemede (else) hepsi (istem v10)
+        List<String> deleteRequired = IrValidator.RULE_FIELDS.stream()
+                .filter(f -> !IrValidator.DELETE_OPTIONAL_FIELDS.contains(f)).toList();
+        assertEquals(deleteRequired, rule.get("required"));
+        assertEquals(List.of(IrValidator.SOURCE, IrValidator.DESTINATION), deleteRequired);
+        assertEquals(IrValidator.RULE_FIELDS, ((Map<String, Object>) rule.get("else")).get("required"));
+        assertEquals(RuleOperation.DELETE.irValue(), ((Map<String, Object>) ((Map<String, Object>)
+                ((Map<String, Object>) rule.get("if")).get("properties")).get(IrValidator.OPERATION)).get("const"));
         List<String> allFields = new java.util.ArrayList<>(IrValidator.RULE_FIELDS);
         allFields.addAll(IrValidator.OPTIONAL_RULE_FIELDS);
         assertEquals(allFields, List.copyOf(((Map<String, Object>) rule.get("properties")).keySet()));

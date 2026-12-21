@@ -380,6 +380,24 @@ class ChangeSetControllerTest {
                 .andExpect(jsonPath("$[0].port").value("22"));
     }
 
+    @Test
+    void removalEndpointCreatesAnLlmFreeChangeSetAndIsAudited() throws Exception {
+        network.addRule(AclRule.of("x", 1000, "ret", "10.0.3.0/24", "10.0.1.10/32", "tcp", "443"));
+        postJson("/api/change-sets/removal", "{\"controllerId\":\"0000000000000001/2\",\"reason\":\"HTTPS açılacak\"}")
+                .andExpect(status().isCreated())
+                .andExpect(header().string("Location", "/api/change-sets/1"))
+                .andExpect(jsonPath("$.intent").value("Ağdaki kuralı kaldır: guest_net → web_server tcp/https (ret, öncelik 1000)"))
+                .andExpect(jsonPath("$.status").value("PENDING_APPROVAL"))
+                .andExpect(jsonPath("$.changes[0].operation").value("sil"));
+        assertThat(llm.received()).isEmpty();
+        postJson("/api/change-sets/removal", "{\"controllerId\":\"0000000000000001/99\",\"reason\":\"x\"}")
+                .andExpect(status().isBadRequest());
+        postJson("/api/change-sets/removal", "{\"controllerId\":\"0000000000000001/2\"}")
+                .andExpect(status().isBadRequest());
+        assertThat(auditLog.find(new AuditQuery(null, null, null, 50))).extracting(AuditEvent::type)
+                .contains(AuditEventType.KALDIRMA_ISTENDI);
+    }
+
     /** guest1 ve web hostları; erişilebilir denemeler {@code open} kümesinde. */
     static final class Agent implements AgentClient {
         final java.util.Set<String> open = new java.util.HashSet<>();

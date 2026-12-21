@@ -678,6 +678,38 @@ function originCell(o) {
     h('div', { class: 'muted' }, o.submittedBy + ' girdi · ' + (o.approvedBy ? o.approvedBy + ' onayladı · ' : '') + when(o.appliedAt)));
 }
 
+/**
+ * Ağdaki bir kuralın LLM'siz kaldırılması (ağ uzmanı): gerekçe yazılır, kural için silme kümesi oluşturulur.
+ * Küme normal akıştan geçer (çakışma denetimi, onay); aynı içerikli kuralın bütün anahtarlardaki kopyaları silinir.
+ */
+function removalCell(r) {
+  const cell = h('td', {});
+  const start = h('button', { type: 'button', class: 'small bad', title: 'Bu kuralı kaldırmak için değişiklik kümesi oluştur' }, 'Kaldır');
+  start.addEventListener('click', () => {
+    const reason = h('input', { type: 'text', placeholder: 'gerekçe (zorunlu)', maxlength: 300, 'aria-label': 'Kaldırma gerekçesi' });
+    const send = h('button', { type: 'button', class: 'small bad' }, 'Talep oluştur');
+    const cancel = h('button', { type: 'button', class: 'small' }, 'Vazgeç');
+    const msg = h('div', { class: 'small' });
+    cancel.addEventListener('click', () => cell.replaceChildren(start));
+    send.addEventListener('click', async () => {
+      if (!reason.value.trim()) { msg.replaceChildren(h('span', { class: 'bad' }, 'Gerekçe yazın.')); return; }
+      send.disabled = true;
+      try {
+        const cs = await api('/change-sets/removal', { controllerId: r.controllerId, reason: reason.value.trim() });
+        toast('Kaldırma kümesi #' + cs.id + ' oluşturuldu (' + (STATUS[cs.status] || [cs.status])[0] + '); onaylanınca kural ağdan silinir.');
+        location.hash = '#/kume/' + cs.id;
+      } catch (e) {
+        send.disabled = false;
+        msg.replaceChildren(h('span', { class: 'bad' }, e.message));
+      }
+    });
+    cell.replaceChildren(reason, ' ', send, ' ', cancel, msg);
+    reason.focus();
+  });
+  cell.append(start);
+  return cell;
+}
+
 async function showNetwork() {
   const [rules, inventory, flows] = await Promise.all([
     api('/network/rules').catch((e) => e), api('/network/inventory'), api('/network/protected-flows')]);
@@ -688,6 +720,7 @@ async function showNetwork() {
     rulesPanel.append(h('p', { class: 'notice bad' }, 'Denetleyiciden okunamadı: ' + rules.message));
   } else {
     const sorted = [...rules].sort((a, b) => b.priority - a.priority || a.switchId.localeCompare(b.switchId));
+    const expert = has('AG_UZMANI');
     const filter = h('input', { type: 'text', id: 'rule-filter', placeholder: 'ad, adres, eylem, protokol, niyet, küme…' });
     filter.value = networkFilter;
     const tbody = h('tbody', {});
@@ -706,8 +739,9 @@ async function showNetwork() {
         h('td', {}, named(r.destination)),
         h('td', { class: 'mono' }, r.protocol),
         h('td', {}, named(r.port)),
-        originCell(r.origin))));
-      if (!shown.length) tbody.append(h('tr', {}, h('td', { colspan: 8, class: 'empty' }, sorted.length ? 'Eşleşen kural yok.'
+        originCell(r.origin),
+        expert ? removalCell(r) : null)));
+      if (!shown.length) tbody.append(h('tr', {}, h('td', { colspan: expert ? 9 : 8, class: 'empty' }, sorted.length ? 'Eşleşen kural yok.'
         : 'Denetleyici kullanıcı kuralı döndürmedi. (Varsayılan politika, öncelik 1, bu listede hiç gösterilmez.)')));
     };
     filter.addEventListener('input', fill);
@@ -724,7 +758,7 @@ async function showNetwork() {
       h('p', { class: 'muted small' }, 'Denetleyiciden ' + DATE.format(new Date()) + ' anında okundu. ', refresh,
         h('br', {}), 'Büyük öncelik önce uygulanır; varsayılan politika gösterilmez. “Geldiği niyet”, kuralı ağa koyan değişiklik kümesidir.'),
       h('label', { class: 'field', for: 'rule-filter' }, h('span', {}, 'Süz'), filter),
-      h('table', {}, h('thead', {}, h('tr', {}, ['Denetleyici kimliği', 'Öncelik', 'Eylem', 'Kaynak', 'Hedef', 'Protokol', 'Port', 'Geldiği niyet'].map((t) => h('th', {}, t)))), tbody));
+      h('table', {}, h('thead', {}, h('tr', {}, ['Denetleyici kimliği', 'Öncelik', 'Eylem', 'Kaynak', 'Hedef', 'Protokol', 'Port', 'Geldiği niyet'].concat(expert ? ['Kaldır'] : []).map((t) => h('th', {}, t)))), tbody));
   }
 
   const invPanel = h('div', { class: 'panel' }, h('div', { class: 'row' }, h('h2', { style: 'margin:0' }, 'Envanter'),

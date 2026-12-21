@@ -32,7 +32,7 @@ class SelfConsistencyRetryTest {
         assertThat(result.attempts().get(0).status()).isEqualTo(TranslationAttempt.Status.VALIDATION_ERROR);
         assertThat(result.attempts().get(0).errors()).singleElement().asString()
                 .contains("2. kural (ret, öncelik 1100) 1. kuralı (izin, öncelik 1000)").contains("hiçbir zaman");
-        assertThat(result.attempts().get(0).promptVersion()).isEqualTo("v9");
+        assertThat(result.attempts().get(0).promptVersion()).isEqualTo("v10");
         assertThat(provider.received().get(1).user()).contains("birbiriyle çelişiyor").contains("1. kuralın \"oncelik\" değerini 1200 yap.")
                 .contains("hiçbir kuralı çıkarma");
         assertThat(result.rules().get(0).rule().priority()).isEqualTo(1100);

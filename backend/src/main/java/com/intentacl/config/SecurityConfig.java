@@ -207,7 +207,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/intents").hasRole(Role.TALEP_EDEN.name())
                         .requestMatchers(HttpMethod.POST, "/api/change-sets/*/approve", "/api/change-sets/*/reject",
-                                "/api/change-sets/*/revise", "/api/change-sets/*/revert", "/api/change-sets/*/verify")
+                                "/api/change-sets/*/revise", "/api/change-sets/*/revert", "/api/change-sets/*/verify",
+                                "/api/change-sets/removal")
                                 .hasRole(Role.AG_UZMANI.name())
                         .requestMatchers(HttpMethod.PUT, "/api/network/inventory").hasRole(Role.YONETICI.name())
                         .requestMatchers("/api/settings/llm/**", "/api/settings/llm").hasRole(Role.YONETICI.name())

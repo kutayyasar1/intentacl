@@ -23,6 +23,7 @@ public enum AuditEventType {
     DUZELTME_ISTENDI("Düzeltme istendi"),
     DOGRULAMA_YAPILDI("Ağ doğrulaması yapıldı"),
     GERI_ALMA_ISTENDI("Geri alma istendi"),
+    KALDIRMA_ISTENDI("Ağdaki kuralın kaldırılması istendi"),
     YETKISIZ_ISTEK("Yetkisiz istek");
 
     private final String label;
