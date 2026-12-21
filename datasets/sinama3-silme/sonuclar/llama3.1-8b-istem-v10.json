@@ -1,0 +1,1814 @@
+{
+  "saglayici" : "ollama",
+  "model" : "llama3.1:8b",
+  "istem_surumu" : "v10",
+  "zaman" : "2026-12-21T03:16:50.456327Z",
+  "cumle_sayisi" : 60,
+  "dogru" : 52,
+  "dogruluk_yuzde" : 86.66666666666667,
+  "saglayici_hatasi" : 0,
+  "ortanca_gecikme_ms" : 1944,
+  "toplam_token" : 146031,
+  "tahmini_maliyet_usd" : 0.0,
+  "sonuclar" : [ {
+    "cumle_id" : "H3-T-01#1",
+    "vaka_id" : "H3-T-01",
+    "kalip" : "silme_tek",
+    "niyet" : "Can you drop the rule that lets guest_net use HTTPS on web_server?",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 10023,
+      "toplam_token" : 2429,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 10023,
+        "istem_token" : 2382,
+        "yanit_token" : 47,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"izin\",\"kaynak\":\"guest_net\",\"hedef\":\"web_server\",\"protokol\":\"tcp\",\"hedef_port\":\"https\"}]}",
+        "zaman" : "2026-12-21T03:14:54.534550100Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-01#2",
+    "vaka_id" : "H3-T-01",
+    "kalip" : "silme_tek",
+    "niyet" : "Please revoke the permission granted to the guest Wi-Fi network for connections to TCP port 443 on the company’s public web server.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 798,
+      "toplam_token" : 2440,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 798,
+        "istem_token" : 2393,
+        "yanit_token" : 47,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"izin\",\"kaynak\":\"guest_net\",\"hedef\":\"web_server\",\"protokol\":\"tcp\",\"hedef_port\":\"https\"}]}",
+        "zaman" : "2026-12-21T03:14:55.334699900Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-01#3",
+    "vaka_id" : "H3-T-01",
+    "kalip" : "silme_tek",
+    "niyet" : "Misafir Wi-Fi ağından şirketin web sunucusuna HTTPS erişimi sağlayan kuralı siler misiniz?",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 819,
+      "toplam_token" : 2440,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 819,
+        "istem_token" : 2393,
+        "yanit_token" : 47,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"izin\",\"kaynak\":\"guest_net\",\"hedef\":\"web_server\",\"protokol\":\"tcp\",\"hedef_port\":\"https\"}]}",
+        "zaman" : "2026-12-21T03:14:56.155678200Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-02#1",
+    "vaka_id" : "H3-T-02",
+    "kalip" : "silme_tek",
+    "niyet" : "Lift the block so staff_net can reach file_server over RDP again.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 986,
+      "toplam_token" : 2344,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 986,
+        "istem_token" : 2296,
+        "yanit_token" : 48,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"ret\",\"kaynak\":\"staff_net\",\"hedef\":\"file_server\",\"protokol\":\"tcp\",\"hedef_port\":\"rdp\"}]}",
+        "zaman" : "2026-12-21T03:14:57.144033600Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-02#2",
+    "vaka_id" : "H3-T-02",
+    "kalip" : "silme_tek",
+    "niyet" : "Please remove the rule that rejects connections from the employee office network to TCP port 3389 on the internal file sharing server.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 839,
+      "toplam_token" : 2353,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 839,
+        "istem_token" : 2305,
+        "yanit_token" : 48,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"ret\",\"kaynak\":\"staff_net\",\"hedef\":\"file_server\",\"protokol\":\"tcp\",\"hedef_port\":\"rdp\"}]}",
+        "zaman" : "2026-12-21T03:14:57.985408900Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-02#3",
+    "vaka_id" : "H3-T-02",
+    "kalip" : "silme_tek",
+    "niyet" : "Ofis ağındaki çalışanların dosya sunucusuna uzak masaüstüyle bağlanmasını engelleyen kuralı geri alalım.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 933,
+      "toplam_token" : 2356,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 933,
+        "istem_token" : 2308,
+        "yanit_token" : 48,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"ret\",\"kaynak\":\"staff_net\",\"hedef\":\"file_server\",\"protokol\":\"tcp\",\"hedef_port\":\"rdp\"}]}",
+        "zaman" : "2026-12-21T03:14:58.919835800Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-03#1",
+    "vaka_id" : "H3-T-03",
+    "kalip" : "silme_tek",
+    "niyet" : "Get rid of the rule letting lab_net send DNS queries over UDP to the DMZ.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 1071,
+      "toplam_token" : 2516,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 1071,
+        "istem_token" : 2474,
+        "yanit_token" : 42,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"kaynak\":\"lab_net\",\"hedef\":\"server_net\",\"protokol\":\"udp\",\"hedef_port\":\"dns\"}]}",
+        "zaman" : "2026-12-21T03:14:59.992351300Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-03#2",
+    "vaka_id" : "H3-T-03",
+    "kalip" : "silme_tek",
+    "niyet" : "Delete the entry that permits traffic from the student computer lab network to UDP destination port 53 on the server subnet.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 854,
+      "toplam_token" : 2521,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 854,
+        "istem_token" : 2479,
+        "yanit_token" : 42,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"kaynak\":\"lab_net\",\"hedef\":\"server_net\",\"protokol\":\"udp\",\"hedef_port\":\"dns\"}]}",
+        "zaman" : "2026-12-21T03:15:00.848615200Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-03#3",
+    "vaka_id" : "H3-T-03",
+    "kalip" : "silme_tek",
+    "niyet" : "Öğrenci laboratuvarı ağından sunucu ağına UDP üzerinden DNS sorgusu göndermeye izin veren kurala artık gerek yok.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 955,
+      "toplam_token" : 2530,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 955,
+        "istem_token" : 2488,
+        "yanit_token" : 42,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"kaynak\":\"lab_net\",\"hedef\":\"server_net\",\"protokol\":\"udp\",\"hedef_port\":\"dns\"}]}",
+        "zaman" : "2026-12-21T03:15:01.805054Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-04#1",
+    "vaka_id" : "H3-T-04",
+    "kalip" : "silme_tek",
+    "niyet" : "Undo the ICMP allow rule from mgmt_net to the controller.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 1141,
+      "toplam_token" : 2435,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 1141,
+        "istem_token" : 2393,
+        "yanit_token" : 42,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"kaynak\":\"mgmt_net\",\"hedef\":\"controller\",\"protokol\":\"icmp\",\"hedef_port\":\"any\"}]}",
+        "zaman" : "2026-12-21T03:15:02.947499800Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-04#2",
+    "vaka_id" : "H3-T-04",
+    "kalip" : "silme_tek",
+    "niyet" : "The rule permitting ICMP traffic to the SDN controller from the IT management network is no longer needed and should be deleted.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 1008,
+      "toplam_token" : 2446,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 1008,
+        "istem_token" : 2404,
+        "yanit_token" : 42,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"kaynak\":\"mgmt_net\",\"hedef\":\"controller\",\"protokol\":\"icmp\",\"hedef_port\":\"any\"}]}",
+        "zaman" : "2026-12-21T03:15:03.957643Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-04#3",
+    "vaka_id" : "H3-T-04",
+    "kalip" : "silme_tek",
+    "niyet" : "BT yönetim ağından SDN denetleyicisine giden ICMP trafiğine verdiğimiz izni geri alır mısın?",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 1124,
+      "toplam_token" : 2455,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 1124,
+        "istem_token" : 2408,
+        "yanit_token" : 47,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"izin\",\"kaynak\":\"mgmt_net\",\"hedef\":\"controller\",\"protokol\":\"icmp\",\"hedef_port\":\"any\"}]}",
+        "zaman" : "2026-12-21T03:15:05.083370400Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-05#1",
+    "vaka_id" : "H3-T-05",
+    "kalip" : "silme_tek",
+    "niyet" : "Lose the catch-all block from lab_net to accounting, but keep both exceptions.",
+    "sonuc" : "YANLIS_DURUM",
+    "aciklama" : "kural beklenirken belirsiz döndü: Silme isteğine birden fazla kural uyuyor (lab_net → accounting): [1200] izin lab_net → accounting tcp/https; [900] ret lab_net → accounting any/any; [1150] izin lab_net → accounting icmp/any. Hangi kuralın kaldırılmasını istediğinizi belirtir misiniz?",
+    "ceviri" : {
+      "sonuc" : "AMBIGUOUS",
+      "kural_sayisi" : 0,
+      "soru" : "Silme isteğine birden fazla kural uyuyor (lab_net → accounting): [1200] izin lab_net → accounting tcp/https; [900] ret lab_net → accounting any/any; [1150] izin lab_net → accounting icmp/any. Hangi kuralın kaldırılmasını istediğinizi belirtir misiniz?",
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 961,
+      "toplam_token" : 2419,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "AMBIGUOUS",
+        "sure_ms" : 961,
+        "istem_token" : 2388,
+        "yanit_token" : 31,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"kaynak\":\"lab_net\",\"hedef\":\"accounting\"}]}",
+        "zaman" : "2026-12-21T03:15:06.045263Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-05#2",
+    "vaka_id" : "H3-T-05",
+    "kalip" : "silme_tek",
+    "niyet" : "For traffic from the student lab network to the accounting server, remove only the deny rule that matches every protocol and port, leaving the individual permits in place.",
+    "sonuc" : "YANLIS_DURUM",
+    "aciklama" : "kural beklenirken belirsiz döndü: Silme isteğine birden fazla kural uyuyor (lab_net → accounting): [1200] izin lab_net → accounting tcp/https; [900] ret lab_net → accounting any/any; [1150] izin lab_net → accounting icmp/any. Hangi kuralın kaldırılmasını istediğinizi belirtir misiniz?",
+    "ceviri" : {
+      "sonuc" : "AMBIGUOUS",
+      "kural_sayisi" : 0,
+      "soru" : "Silme isteğine birden fazla kural uyuyor (lab_net → accounting): [1200] izin lab_net → accounting tcp/https; [900] ret lab_net → accounting any/any; [1150] izin lab_net → accounting icmp/any. Hangi kuralın kaldırılmasını istediğinizi belirtir misiniz?",
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 778,
+      "toplam_token" : 2433,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "AMBIGUOUS",
+        "sure_ms" : 778,
+        "istem_token" : 2402,
+        "yanit_token" : 31,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"kaynak\":\"lab_net\",\"hedef\":\"accounting\"}]}",
+        "zaman" : "2026-12-21T03:15:06.825250700Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-05#3",
+    "vaka_id" : "H3-T-05",
+    "kalip" : "silme_tek",
+    "niyet" : "Laboratuvar ağından muhasebe sunucusuna giden trafik için konan genel engeli kaldırın, iki izin kuralı da kalsın.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 1106,
+      "toplam_token" : 2449,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 1106,
+        "istem_token" : 2407,
+        "yanit_token" : 42,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"kaynak\":\"lab_net\",\"hedef\":\"accounting\",\"protokol\":\"any\",\"hedef_port\":\"any\"}]}",
+        "zaman" : "2026-12-21T03:15:07.932793700Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-06#1",
+    "vaka_id" : "H3-T-06",
+    "kalip" : "silme_tek",
+    "niyet" : "Take out the MySQL exception for web_server on db_server.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 1536,
+      "toplam_token" : 2428,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 1536,
+        "istem_token" : 2381,
+        "yanit_token" : 47,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"izin\",\"kaynak\":\"web_server\",\"hedef\":\"db_server\",\"protokol\":\"tcp\",\"hedef_port\":\"mysql\"}]}",
+        "zaman" : "2026-12-21T03:15:09.470798100Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-06#2",
+    "vaka_id" : "H3-T-06",
+    "kalip" : "silme_tek",
+    "niyet" : "Withdraw the rule permitting the public website server to connect to TCP port 3306 on the main database server, retaining the general deny rule.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 1249,
+      "toplam_token" : 2439,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 1249,
+        "istem_token" : 2397,
+        "yanit_token" : 42,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"kaynak\":\"web_server\",\"hedef\":\"db_server\",\"protokol\":\"tcp\",\"hedef_port\":\"mysql\"}]}",
+        "zaman" : "2026-12-21T03:15:10.722084900Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-06#3",
+    "vaka_id" : "H3-T-06",
+    "kalip" : "silme_tek",
+    "niyet" : "Web sunucusunun ana veritabanı sunucusuna MySQL üzerinden bağlanmasına izin veren kuralı silelim, genel engel kalsın.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 1144,
+      "toplam_token" : 2442,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 1144,
+        "istem_token" : 2400,
+        "yanit_token" : 42,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"kaynak\":\"web_server\",\"hedef\":\"db_server\",\"protokol\":\"tcp\",\"hedef_port\":\"mysql\"}]}",
+        "zaman" : "2026-12-21T03:15:11.868098600Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-07#1",
+    "vaka_id" : "H3-T-07",
+    "kalip" : "silme_tek",
+    "niyet" : "Lift the ICMP block from staff_net to lab_net, just in that direction.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 1528,
+      "toplam_token" : 2428,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 1528,
+        "istem_token" : 2386,
+        "yanit_token" : 42,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"kaynak\":\"staff_net\",\"hedef\":\"lab_net\",\"protokol\":\"icmp\",\"hedef_port\":\"any\"}]}",
+        "zaman" : "2026-12-21T03:15:13.398866900Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-07#2",
+    "vaka_id" : "H3-T-07",
+    "kalip" : "silme_tek",
+    "niyet" : "Of the two ICMP restrictions, please rescind only the one that blocks packets originating on the employee office network and destined for the student lab network.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 1256,
+      "toplam_token" : 2440,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 1256,
+        "istem_token" : 2398,
+        "yanit_token" : 42,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"kaynak\":\"staff_net\",\"hedef\":\"lab_net\",\"protokol\":\"icmp\",\"hedef_port\":\"any\"}]}",
+        "zaman" : "2026-12-21T03:15:14.656924600Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-07#3",
+    "vaka_id" : "H3-T-07",
+    "kalip" : "silme_tek",
+    "niyet" : "Ters yöndeki kurala dokunmadan yalnızca ofis ağından öğrenci laboratuvarı ağına giden ICMP trafiğinin önündeki engeli kaldırın.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 1545,
+      "toplam_token" : 2454,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 1545,
+        "istem_token" : 2407,
+        "yanit_token" : 47,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"ret\",\"kaynak\":\"staff_net\",\"hedef\":\"lab_net\",\"protokol\":\"icmp\",\"hedef_port\":\"any\"}]}",
+        "zaman" : "2026-12-21T03:15:16.203518600Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-08#1",
+    "vaka_id" : "H3-T-08",
+    "kalip" : "silme_tek",
+    "niyet" : "Can we ditch the blanket allow from mgmt_net to accounting and keep the blocks?",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 1792,
+      "toplam_token" : 2356,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 1792,
+        "istem_token" : 2308,
+        "yanit_token" : 48,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"izin\",\"kaynak\":\"mgmt_net\",\"hedef\":\"accounting\",\"protokol\":\"any\",\"hedef_port\":\"any\"}]}",
+        "zaman" : "2026-12-21T03:15:17.997933400Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-08#2",
+    "vaka_id" : "H3-T-08",
+    "kalip" : "silme_tek",
+    "niyet" : "Revoke the rule permitting all protocols and ports from the IT management network to the accounting server without altering the service-specific denials.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 1561,
+      "toplam_token" : 2365,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 1561,
+        "istem_token" : 2317,
+        "yanit_token" : 48,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"izin\",\"kaynak\":\"mgmt_net\",\"hedef\":\"accounting\",\"protokol\":\"any\",\"hedef_port\":\"any\"}]}",
+        "zaman" : "2026-12-21T03:15:19.561105Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-08#3",
+    "vaka_id" : "H3-T-08",
+    "kalip" : "silme_tek",
+    "niyet" : "BT yönetim ağından muhasebe sunucusuna tüm protokoller için erişim sağlayan genel izin kuralını silin, engeller kalsın.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 1411,
+      "toplam_token" : 2367,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 1411,
+        "istem_token" : 2324,
+        "yanit_token" : 43,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"kaynak\":\"mgmt_net\",\"hedef\":\"accounting\",\"protokol\":\"any\",\"hedef_port\":\"any\"}]}",
+        "zaman" : "2026-12-21T03:15:20.973395400Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-09#1",
+    "vaka_id" : "H3-T-09",
+    "kalip" : "silme_tek",
+    "niyet" : "Can we lift the block and let accounting reach mail_server over SMTP again?",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 2169,
+      "toplam_token" : 2528,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 2169,
+        "istem_token" : 2481,
+        "yanit_token" : 47,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"ret\",\"kaynak\":\"accounting\",\"hedef\":\"mail_server\",\"protokol\":\"tcp\",\"hedef_port\":\"smtp\"}]}",
+        "zaman" : "2026-12-21T03:15:23.145277600Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-09#2",
+    "vaka_id" : "H3-T-09",
+    "kalip" : "silme_tek",
+    "niyet" : "Remove the entry denying connections to TCP port 25 on the company email server when the source is the accounting department server.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 1810,
+      "toplam_token" : 2537,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 1810,
+        "istem_token" : 2490,
+        "yanit_token" : 47,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"ret\",\"kaynak\":\"accounting\",\"hedef\":\"mail_server\",\"protokol\":\"tcp\",\"hedef_port\":\"smtp\"}]}",
+        "zaman" : "2026-12-21T03:15:24.957861300Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-09#3",
+    "vaka_id" : "H3-T-09",
+    "kalip" : "silme_tek",
+    "niyet" : "Muhasebe sunucusundan şirketin e-posta sunucusuna giden SMTP trafiğini engelleyen kuralı silelim.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 1895,
+      "toplam_token" : 2541,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 1895,
+        "istem_token" : 2494,
+        "yanit_token" : 47,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"ret\",\"kaynak\":\"accounting\",\"hedef\":\"mail_server\",\"protokol\":\"tcp\",\"hedef_port\":\"smtp\"}]}",
+        "zaman" : "2026-12-21T03:15:26.854031700Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-10#1",
+    "vaka_id" : "H3-T-10",
+    "kalip" : "silme_tek",
+    "niyet" : "Drop the only allow rule from staff_net to accounting.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 2414,
+      "toplam_token" : 2523,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 2414,
+        "istem_token" : 2475,
+        "yanit_token" : 48,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"izin\",\"kaynak\":\"staff_net\",\"hedef\":\"accounting\",\"protokol\":\"tcp\",\"hedef_port\":\"rdp\"}]}",
+        "zaman" : "2026-12-21T03:15:29.270241300Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-10#2",
+    "vaka_id" : "H3-T-10",
+    "kalip" : "silme_tek",
+    "niyet" : "The rule granting the employee office network remote desktop access to the accounting department server is obsolete and should be withdrawn.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 1941,
+      "toplam_token" : 2534,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 1941,
+        "istem_token" : 2486,
+        "yanit_token" : 48,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"izin\",\"kaynak\":\"staff_net\",\"hedef\":\"accounting\",\"protokol\":\"tcp\",\"hedef_port\":\"rdp\"}]}",
+        "zaman" : "2026-12-21T03:15:31.213039600Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-T-10#3",
+    "vaka_id" : "H3-T-10",
+    "kalip" : "silme_tek",
+    "niyet" : "Ofis ağından muhasebe sunucusunun 3389 numaralı TCP portuna bağlantı izni veren kuralı kaldırır mısınız?",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 1944,
+      "toplam_token" : 2546,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 1944,
+        "istem_token" : 2498,
+        "yanit_token" : 48,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"izin\",\"kaynak\":\"staff_net\",\"hedef\":\"accounting\",\"protokol\":\"tcp\",\"hedef_port\":\"rdp\"}]}",
+        "zaman" : "2026-12-21T03:15:33.158287Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-C-01#1",
+    "vaka_id" : "H3-C-01",
+    "kalip" : "silme_cift",
+    "niyet" : "Get rid of both blocks between guest_net and lab_net.",
+    "sonuc" : "YANLIS_KURAL",
+    "aciklama" : "kurallar farklı: beklenen [SIL[aktif 1] DENY 10.0.3.0/24->10.0.5.0/24 ANY/any, SIL[aktif 3] DENY 10.0.5.0/24->10.0.3.0/24 ANY/any], gelen [SIL[aktif 1] DENY 10.0.3.0/24->10.0.5.0/24 ANY/any]",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 1634,
+      "toplam_token" : 2411,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 1634,
+        "istem_token" : 2380,
+        "yanit_token" : 31,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"kaynak\":\"guest_net\",\"hedef\":\"lab_net\"}]}",
+        "zaman" : "2026-12-21T03:15:34.793927600Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-C-01#2",
+    "vaka_id" : "H3-C-01",
+    "kalip" : "silme_cift",
+    "niyet" : "Delete the rule denying all traffic from the guest Wi-Fi to the student lab network and its counterpart denying all traffic in the opposite direction.",
+    "sonuc" : "YANLIS_KURAL",
+    "aciklama" : "kurallar farklı: beklenen [SIL[aktif 1] DENY 10.0.3.0/24->10.0.5.0/24 ANY/any, SIL[aktif 3] DENY 10.0.5.0/24->10.0.3.0/24 ANY/any], gelen [SIL[aktif 1] DENY 10.0.3.0/24->10.0.5.0/24 ANY/any]",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 2275,
+      "toplam_token" : 2437,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 2275,
+        "istem_token" : 2395,
+        "yanit_token" : 42,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"kaynak\":\"guest_net\",\"hedef\":\"lab_net\",\"protokol\":\"any\",\"hedef_port\":\"any\"}]}",
+        "zaman" : "2026-12-21T03:15:37.070599500Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-C-01#3",
+    "vaka_id" : "H3-C-01",
+    "kalip" : "silme_cift",
+    "niyet" : "Misafir Wi-Fi ağıyla öğrenci laboratuvarı ağı arasındaki trafiği iki yönde de engelleyen iki kuralı birden kaldıralım.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 2,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 4240,
+      "toplam_token" : 2485,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 4240,
+        "istem_token" : 2404,
+        "yanit_token" : 81,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"ret\",\"kaynak\":\"guest_net\",\"hedef\":\"lab_net\",\"protokol\":\"any\",\"hedef_port\":\"any\"},{\"islem\":\"sil\",\"eylem\":\"ret\",\"kaynak\":\"lab_net\",\"hedef\":\"guest_net\",\"protokol\":\"any\",\"hedef_port\":\"any\"}]}",
+        "zaman" : "2026-12-21T03:15:41.312606900Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-C-02#1",
+    "vaka_id" : "H3-C-02",
+    "kalip" : "silme_cift",
+    "niyet" : "Can we scrap both rules that make it HTTPS only from staff_net to file_server?",
+    "sonuc" : "YANLIS_DURUM",
+    "aciklama" : "kural beklenirken belirsiz döndü: Silme isteğine birden fazla kural uyuyor (staff_net → file_server): [950] ret staff_net → file_server any/any; [1250] izin staff_net → file_server tcp/https. Hangi kuralın kaldırılmasını istediğinizi belirtir misiniz?",
+    "ceviri" : {
+      "sonuc" : "AMBIGUOUS",
+      "kural_sayisi" : 0,
+      "soru" : "Silme isteğine birden fazla kural uyuyor (staff_net → file_server): [950] ret staff_net → file_server any/any; [1250] izin staff_net → file_server tcp/https. Hangi kuralın kaldırılmasını istediğinizi belirtir misiniz?",
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 1667,
+      "toplam_token" : 2413,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "AMBIGUOUS",
+        "sure_ms" : 1667,
+        "istem_token" : 2382,
+        "yanit_token" : 31,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"kaynak\":\"staff_net\",\"hedef\":\"file_server\"}]}",
+        "zaman" : "2026-12-21T03:15:42.980989Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-C-02#2",
+    "vaka_id" : "H3-C-02",
+    "kalip" : "silme_cift",
+    "niyet" : "Please retire the two entries governing access from the employee office network to the internal file sharing server, including both the TCP port 443 permit and the general deny.",
+    "sonuc" : "YANLIS_DURUM",
+    "aciklama" : "kural beklenirken belirsiz döndü: Silme isteğine birden fazla kural uyuyor (staff_net → file_server): [950] ret staff_net → file_server any/any; [1250] izin staff_net → file_server tcp/https. Hangi kuralın kaldırılmasını istediğinizi belirtir misiniz?",
+    "ceviri" : {
+      "sonuc" : "AMBIGUOUS",
+      "kural_sayisi" : 0,
+      "soru" : "Silme isteğine birden fazla kural uyuyor (staff_net → file_server): [950] ret staff_net → file_server any/any; [1250] izin staff_net → file_server tcp/https. Hangi kuralın kaldırılmasını istediğinizi belirtir misiniz?",
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 1319,
+      "toplam_token" : 2428,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "AMBIGUOUS",
+        "sure_ms" : 1319,
+        "istem_token" : 2397,
+        "yanit_token" : 31,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"kaynak\":\"staff_net\",\"hedef\":\"file_server\"}]}",
+        "zaman" : "2026-12-21T03:15:44.301648900Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-C-02#3",
+    "vaka_id" : "H3-C-02",
+    "kalip" : "silme_cift",
+    "niyet" : "Ofis ağından dosya sunucusuna erişimi yalnızca HTTPS ile sınırlayan iki kuralı da silin, hem HTTPS izni hem de genel engel kalksın.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 2,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 3871,
+      "toplam_token" : 2474,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 3871,
+        "istem_token" : 2403,
+        "yanit_token" : 71,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"kaynak\":\"staff_net\",\"hedef\":\"file_server\",\"protokol\":\"tcp\",\"hedef_port\":\"https\"},{\"islem\":\"sil\",\"kaynak\":\"staff_net\",\"hedef\":\"file_server\",\"protokol\":\"any\",\"hedef_port\":\"any\"}]}",
+        "zaman" : "2026-12-21T03:15:48.174039700Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-C-03#1",
+    "vaka_id" : "H3-C-03",
+    "kalip" : "silme_cift",
+    "niyet" : "Lift the RDP and plain HTTP blocks from mgmt_net to web_server.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 2,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 4319,
+      "toplam_token" : 2571,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 4319,
+        "istem_token" : 2487,
+        "yanit_token" : 84,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"ret\",\"kaynak\":\"mgmt_net\",\"hedef\":\"web_server\",\"protokol\":\"tcp\",\"hedef_port\":\"rdp\"},{\"islem\":\"sil\",\"eylem\":\"ret\",\"kaynak\":\"mgmt_net\",\"hedef\":\"web_server\",\"protokol\":\"tcp\",\"hedef_port\":\"http\"}]}",
+        "zaman" : "2026-12-21T03:15:52.494547Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-C-03#2",
+    "vaka_id" : "H3-C-03",
+    "kalip" : "silme_cift",
+    "niyet" : "Please remove the two rules denying the IT management network access to TCP ports 80 and 3389 on the public website server, leaving the ICMP restriction in place.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 2,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 4076,
+      "toplam_token" : 2577,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 4076,
+        "istem_token" : 2503,
+        "yanit_token" : 74,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"kaynak\":\"mgmt_net\",\"hedef\":\"web_server\",\"protokol\":\"tcp\",\"hedef_port\":\"http\"},{\"islem\":\"sil\",\"kaynak\":\"mgmt_net\",\"hedef\":\"web_server\",\"protokol\":\"tcp\",\"hedef_port\":\"rdp\"}]}",
+        "zaman" : "2026-12-21T03:15:56.571325300Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-C-03#3",
+    "vaka_id" : "H3-C-03",
+    "kalip" : "silme_cift",
+    "niyet" : "BT yönetim ağından şirketin web sunucusuna giden trafikte hem RDP engelini hem de şifresiz HTTP engelini kaldırın.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 2,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 3877,
+      "toplam_token" : 2589,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 3877,
+        "istem_token" : 2505,
+        "yanit_token" : 84,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"ret\",\"kaynak\":\"mgmt_net\",\"hedef\":\"web_server\",\"protokol\":\"tcp\",\"hedef_port\":\"rdp\"},{\"islem\":\"sil\",\"eylem\":\"ret\",\"kaynak\":\"mgmt_net\",\"hedef\":\"web_server\",\"protokol\":\"tcp\",\"hedef_port\":\"http\"}]}",
+        "zaman" : "2026-12-21T03:16:00.450227900Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-Y-01#1",
+    "vaka_id" : "H3-Y-01",
+    "kalip" : "silme_yok",
+    "niyet" : "Can you lift the SSH block from guest_net to file_server?",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "AMBIGUOUS",
+      "kural_sayisi" : 0,
+      "soru" : "Ağda bu tarife uyan bir kural yok: ret guest_net → file_server tcp/ssh. Bu kaynak ile hedef arasındaki kurallar: [1000] ret guest_net → file_server tcp/rdp; [1000] ret guest_net → file_server tcp/http. Hangi kuralın kaldırılmasını istediğinizi belirtir misiniz?",
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 3437,
+      "toplam_token" : 2344,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "AMBIGUOUS",
+        "sure_ms" : 3437,
+        "istem_token" : 2297,
+        "yanit_token" : 47,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"ret\",\"kaynak\":\"guest_net\",\"hedef\":\"file_server\",\"protokol\":\"tcp\",\"hedef_port\":\"ssh\"}]}",
+        "zaman" : "2026-12-21T03:16:03.888161900Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-Y-01#2",
+    "vaka_id" : "H3-Y-01",
+    "kalip" : "silme_yok",
+    "niyet" : "Delete the rule that denies visitors on the guest Wi-Fi access to TCP port 22 on the internal file sharing server.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "AMBIGUOUS",
+      "kural_sayisi" : 0,
+      "soru" : "Ağda bu tarife uyan bir kural yok: ret guest_net → file_server tcp/ssh. Bu kaynak ile hedef arasındaki kurallar: [1000] ret guest_net → file_server tcp/rdp; [1000] ret guest_net → file_server tcp/http. Hangi kuralın kaldırılmasını istediğinizi belirtir misiniz?",
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 2888,
+      "toplam_token" : 2355,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "AMBIGUOUS",
+        "sure_ms" : 2888,
+        "istem_token" : 2308,
+        "yanit_token" : 47,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"ret\",\"kaynak\":\"guest_net\",\"hedef\":\"file_server\",\"protokol\":\"tcp\",\"hedef_port\":\"ssh\"}]}",
+        "zaman" : "2026-12-21T03:16:06.777751400Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-Y-01#3",
+    "vaka_id" : "H3-Y-01",
+    "kalip" : "silme_yok",
+    "niyet" : "Misafir Wi-Fi ağından dosya sunucusuna SSH ile bağlanmayı engelleyen kuralı kaldırın.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "AMBIGUOUS",
+      "kural_sayisi" : 0,
+      "soru" : "Ağda bu tarife uyan bir kural yok: ret guest_net → file_server tcp/ssh. Bu kaynak ile hedef arasındaki kurallar: [1000] ret guest_net → file_server tcp/rdp; [1000] ret guest_net → file_server tcp/http. Hangi kuralın kaldırılmasını istediğinizi belirtir misiniz?",
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 2330,
+      "toplam_token" : 2359,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "AMBIGUOUS",
+        "sure_ms" : 2330,
+        "istem_token" : 2312,
+        "yanit_token" : 47,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"ret\",\"kaynak\":\"guest_net\",\"hedef\":\"file_server\",\"protokol\":\"tcp\",\"hedef_port\":\"ssh\"}]}",
+        "zaman" : "2026-12-21T03:16:09.108818500Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-Y-02#1",
+    "vaka_id" : "H3-Y-02",
+    "kalip" : "silme_yok",
+    "niyet" : "Drop the rule blocking RDP from staff_net to lab_net.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "AMBIGUOUS",
+      "kural_sayisi" : 0,
+      "soru" : "Ağda bu tarife uyan bir kural yok: ret staff_net → lab_net tcp/rdp. Bu kaynak ile hedef arasındaki kurallar: [1150] ret staff_net → lab_net tcp/ssh; [1200] izin staff_net → lab_net icmp/any. Hangi kuralın kaldırılmasını istediğinizi belirtir misiniz?",
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 2627,
+      "toplam_token" : 2341,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "AMBIGUOUS",
+        "sure_ms" : 2627,
+        "istem_token" : 2293,
+        "yanit_token" : 48,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"ret\",\"kaynak\":\"staff_net\",\"hedef\":\"lab_net\",\"protokol\":\"tcp\",\"hedef_port\":\"rdp\"}]}",
+        "zaman" : "2026-12-21T03:16:11.737012600Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-Y-02#2",
+    "vaka_id" : "H3-Y-02",
+    "kalip" : "silme_yok",
+    "niyet" : "With the employee office network as the source and the student computer lab network as the destination, remove the deny entry for TCP destination port 3389.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "AMBIGUOUS",
+      "kural_sayisi" : 0,
+      "soru" : "Ağda bu tarife uyan bir kural yok: staff_net → lab_net tcp/rdp. Bu kaynak ile hedef arasındaki kurallar: [1150] ret staff_net → lab_net tcp/ssh; [1200] izin staff_net → lab_net icmp/any. Hangi kuralın kaldırılmasını istediğinizi belirtir misiniz?",
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 2055,
+      "toplam_token" : 2353,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "AMBIGUOUS",
+        "sure_ms" : 2055,
+        "istem_token" : 2310,
+        "yanit_token" : 43,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"kaynak\":\"staff_net\",\"hedef\":\"lab_net\",\"protokol\":\"tcp\",\"hedef_port\":\"rdp\"}]}",
+        "zaman" : "2026-12-21T03:16:13.794345400Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-Y-02#3",
+    "vaka_id" : "H3-Y-02",
+    "kalip" : "silme_yok",
+    "niyet" : "Ofis ağından öğrenci laboratuvarı ağına giden RDP trafiğine konan engeli geri alın.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "AMBIGUOUS",
+      "kural_sayisi" : 0,
+      "soru" : "Ağda bu tarife uyan bir kural yok: ret staff_net → lab_net tcp/rdp. Bu kaynak ile hedef arasındaki kurallar: [1150] ret staff_net → lab_net tcp/ssh; [1200] izin staff_net → lab_net icmp/any. Hangi kuralın kaldırılmasını istediğinizi belirtir misiniz?",
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 2286,
+      "toplam_token" : 2355,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "AMBIGUOUS",
+        "sure_ms" : 2286,
+        "istem_token" : 2307,
+        "yanit_token" : 48,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"ret\",\"kaynak\":\"staff_net\",\"hedef\":\"lab_net\",\"protokol\":\"tcp\",\"hedef_port\":\"rdp\"}]}",
+        "zaman" : "2026-12-21T03:16:16.081656900Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-Y-03#1",
+    "vaka_id" : "H3-Y-03",
+    "kalip" : "silme_yok",
+    "niyet" : "Get rid of the rule that lets lab_net use MySQL on db_server.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "AMBIGUOUS",
+      "kural_sayisi" : 0,
+      "soru" : "Ağda bu tarife uyan bir kural yok: izin lab_net → db_server tcp/mysql. Bu kaynak ile hedef arasındaki kurallar: [1350] ret lab_net → db_server tcp/mysql; [1200] izin lab_net → db_server icmp/any. Hangi kuralın kaldırılmasını istediğinizi belirtir misiniz?",
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 2587,
+      "toplam_token" : 2346,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "AMBIGUOUS",
+        "sure_ms" : 2587,
+        "istem_token" : 2299,
+        "yanit_token" : 47,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"izin\",\"kaynak\":\"lab_net\",\"hedef\":\"db_server\",\"protokol\":\"tcp\",\"hedef_port\":\"mysql\"}]}",
+        "zaman" : "2026-12-21T03:16:18.670240600Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-Y-03#2",
+    "vaka_id" : "H3-Y-03",
+    "kalip" : "silme_yok",
+    "niyet" : "Please revoke the explicit permission for the student lab network to connect to TCP port 3306 on the main database server.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "AMBIGUOUS",
+      "kural_sayisi" : 0,
+      "soru" : "Ağda bu tarife uyan bir kural yok: izin lab_net → db_server tcp/mysql. Bu kaynak ile hedef arasındaki kurallar: [1350] ret lab_net → db_server tcp/mysql; [1200] izin lab_net → db_server icmp/any. Hangi kuralın kaldırılmasını istediğinizi belirtir misiniz?",
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 2117,
+      "toplam_token" : 2355,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "AMBIGUOUS",
+        "sure_ms" : 2117,
+        "istem_token" : 2308,
+        "yanit_token" : 47,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"izin\",\"kaynak\":\"lab_net\",\"hedef\":\"db_server\",\"protokol\":\"tcp\",\"hedef_port\":\"mysql\"}]}",
+        "zaman" : "2026-12-21T03:16:20.789027100Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-Y-03#3",
+    "vaka_id" : "H3-Y-03",
+    "kalip" : "silme_yok",
+    "niyet" : "Öğrenci laboratuvarı ağındaki bilgisayarların ana veritabanı sunucusuna MySQL üzerinden bağlanmasına izin veren kuralı siler misiniz?",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "AMBIGUOUS",
+      "kural_sayisi" : 0,
+      "soru" : "Ağda bu tarife uyan bir kural yok: izin lab_net → db_server tcp/mysql. Bu kaynak ile hedef arasındaki kurallar: [1350] ret lab_net → db_server tcp/mysql; [1200] izin lab_net → db_server icmp/any. Hangi kuralın kaldırılmasını istediğinizi belirtir misiniz?",
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 2241,
+      "toplam_token" : 2369,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "AMBIGUOUS",
+        "sure_ms" : 2241,
+        "istem_token" : 2322,
+        "yanit_token" : 47,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"izin\",\"kaynak\":\"lab_net\",\"hedef\":\"db_server\",\"protokol\":\"tcp\",\"hedef_port\":\"mysql\"}]}",
+        "zaman" : "2026-12-21T03:16:23.031882900Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-Y-04#1",
+    "vaka_id" : "H3-Y-04",
+    "kalip" : "silme_yok",
+    "niyet" : "Undo the ICMP block from the guest Wi-Fi to mgmt_net.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "AMBIGUOUS",
+      "kural_sayisi" : 0,
+      "soru" : "Ağda bu tarife uyan bir kural yok: guest_net → mgmt_net icmp/any. Bu kaynak ile hedef arasındaki kurallar: [1250] ret guest_net → mgmt_net tcp/ssh; [1100] ret guest_net → mgmt_net udp/dns. Hangi kuralın kaldırılmasını istediğinizi belirtir misiniz?",
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 3069,
+      "toplam_token" : 2427,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "AMBIGUOUS",
+        "sure_ms" : 3069,
+        "istem_token" : 2384,
+        "yanit_token" : 43,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"kaynak\":\"guest_net\",\"hedef\":\"mgmt_net\",\"protokol\":\"icmp\",\"hedef_port\":\"any\"}]}",
+        "zaman" : "2026-12-21T03:16:26.102353300Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-Y-04#2",
+    "vaka_id" : "H3-Y-04",
+    "kalip" : "silme_yok",
+    "niyet" : "Please delete the entry that rejects incoming ICMP traffic on the IT management network when the source is guest_net.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "AMBIGUOUS",
+      "kural_sayisi" : 0,
+      "soru" : "Ağda bu tarife uyan bir kural yok: guest_net → mgmt_net icmp/any. Bu kaynak ile hedef arasındaki kurallar: [1250] ret guest_net → mgmt_net tcp/ssh; [1100] ret guest_net → mgmt_net udp/dns. Hangi kuralın kaldırılmasını istediğinizi belirtir misiniz?",
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 2107,
+      "toplam_token" : 2434,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "AMBIGUOUS",
+        "sure_ms" : 2107,
+        "istem_token" : 2391,
+        "yanit_token" : 43,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"kaynak\":\"guest_net\",\"hedef\":\"mgmt_net\",\"protokol\":\"icmp\",\"hedef_port\":\"any\"}]}",
+        "zaman" : "2026-12-21T03:16:28.210312100Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-Y-04#3",
+    "vaka_id" : "H3-Y-04",
+    "kalip" : "silme_yok",
+    "niyet" : "Misafir ağından BT yönetim ağına giden ICMP trafiğini engelleyen kurala artık gerek yok, kaldıralım.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "AMBIGUOUS",
+      "kural_sayisi" : 0,
+      "soru" : "Ağda bu tarife uyan bir kural yok: guest_net → mgmt_net icmp/any. Bu kaynak ile hedef arasındaki kurallar: [1250] ret guest_net → mgmt_net tcp/ssh; [1100] ret guest_net → mgmt_net udp/dns. Hangi kuralın kaldırılmasını istediğinizi belirtir misiniz?",
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 2170,
+      "toplam_token" : 2443,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "AMBIGUOUS",
+        "sure_ms" : 2170,
+        "istem_token" : 2400,
+        "yanit_token" : 43,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"kaynak\":\"guest_net\",\"hedef\":\"mgmt_net\",\"protokol\":\"icmp\",\"hedef_port\":\"any\"}]}",
+        "zaman" : "2026-12-21T03:16:30.381504700Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-B-01#1",
+    "vaka_id" : "H3-B-01",
+    "kalip" : "silme_belirsiz",
+    "niyet" : "Can you take out the rule from web_server to file_server?",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "AMBIGUOUS",
+      "kural_sayisi" : 0,
+      "soru" : "Ağda bu tarife uyan bir kural yok: ret web_server → file_server tcp/http. Bu kaynak ile hedef arasındaki kurallar: [1050] ret web_server → file_server tcp/ssh; [1100] izin web_server → file_server tcp/https. Hangi kuralın kaldırılmasını istediğinizi belirtir misiniz?",
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 2652,
+      "toplam_token" : 2332,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "AMBIGUOUS",
+        "sure_ms" : 2652,
+        "istem_token" : 2285,
+        "yanit_token" : 47,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"ret\",\"kaynak\":\"web_server\",\"hedef\":\"file_server\",\"protokol\":\"tcp\",\"hedef_port\":\"http\"}]}",
+        "zaman" : "2026-12-21T03:16:33.034073900Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-B-01#2",
+    "vaka_id" : "H3-B-01",
+    "kalip" : "silme_belirsiz",
+    "niyet" : "Please delete the access control entry whose source is the public company website server and whose destination is the internal file sharing server.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "AMBIGUOUS",
+      "kural_sayisi" : 0,
+      "soru" : "Ağda bu tarife uyan bir kural yok: ret web_server → file_server any/any. Bu kaynak ile hedef arasındaki kurallar: [1050] ret web_server → file_server tcp/ssh; [1100] izin web_server → file_server tcp/https. Hangi kuralın kaldırılmasını istediğinizi belirtir misiniz?",
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 2246,
+      "toplam_token" : 2343,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "AMBIGUOUS",
+        "sure_ms" : 2246,
+        "istem_token" : 2296,
+        "yanit_token" : 47,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"ret\",\"kaynak\":\"web_server\",\"hedef\":\"file_server\",\"protokol\":\"any\",\"hedef_port\":\"any\"}]}",
+        "zaman" : "2026-12-21T03:16:35.281488400Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-B-01#3",
+    "vaka_id" : "H3-B-01",
+    "kalip" : "silme_belirsiz",
+    "niyet" : "Şirketin web sunucusundan dosya sunucusuna giden trafikle ilgili kuralı kaldırır mısın?",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "AMBIGUOUS",
+      "kural_sayisi" : 0,
+      "soru" : "Ağda bu tarife uyan bir kural yok: ret web_server → file_server tcp/http. Bu kaynak ile hedef arasındaki kurallar: [1050] ret web_server → file_server tcp/ssh; [1100] izin web_server → file_server tcp/https. Hangi kuralın kaldırılmasını istediğinizi belirtir misiniz?",
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 2259,
+      "toplam_token" : 2346,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "AMBIGUOUS",
+        "sure_ms" : 2259,
+        "istem_token" : 2299,
+        "yanit_token" : 47,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"ret\",\"kaynak\":\"web_server\",\"hedef\":\"file_server\",\"protokol\":\"tcp\",\"hedef_port\":\"http\"}]}",
+        "zaman" : "2026-12-21T03:16:37.541851900Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-B-02#1",
+    "vaka_id" : "H3-B-02",
+    "kalip" : "silme_belirsiz",
+    "niyet" : "Pull the allow rule from mgmt_net to db_server.",
+    "sonuc" : "YANLIS_DURUM",
+    "aciklama" : "belirsiz beklenirken 1 kural üretildi",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 2893,
+      "toplam_token" : 2446,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 2893,
+        "istem_token" : 2398,
+        "yanit_token" : 48,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"izin\",\"kaynak\":\"mgmt_net\",\"hedef\":\"db_server\",\"protokol\":\"tcp\",\"hedef_port\":\"mysql\"}]}",
+        "zaman" : "2026-12-21T03:16:40.436008500Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-B-02#2",
+    "vaka_id" : "H3-B-02",
+    "kalip" : "silme_belirsiz",
+    "niyet" : "Withdraw the entry granting the IT management network access to the main database server.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "AMBIGUOUS",
+      "kural_sayisi" : 0,
+      "soru" : "Silme isteğine birden fazla kural uyuyor (mgmt_net → db_server): [1250] izin mgmt_net → db_server tcp/mysql; [1000] ret mgmt_net → db_server tcp/http; [1250] izin mgmt_net → db_server tcp/rdp. Hangi kuralın kaldırılmasını istediğinizi belirtir misiniz?",
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 1510,
+      "toplam_token" : 2433,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "AMBIGUOUS",
+        "sure_ms" : 1510,
+        "istem_token" : 2401,
+        "yanit_token" : 32,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"kaynak\":\"mgmt_net\",\"hedef\":\"db_server\"}]}",
+        "zaman" : "2026-12-21T03:16:41.947495600Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-B-02#3",
+    "vaka_id" : "H3-B-02",
+    "kalip" : "silme_belirsiz",
+    "niyet" : "BT yönetim ağından ana veritabanı sunucusuna erişim izni veren kuralı silelim.",
+    "sonuc" : "YANLIS_DURUM",
+    "aciklama" : "belirsiz beklenirken 1 kural üretildi",
+    "ceviri" : {
+      "sonuc" : "TRANSLATED",
+      "kural_sayisi" : 1,
+      "soru" : null,
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 2156,
+      "toplam_token" : 2454,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "OK",
+        "sure_ms" : 2156,
+        "istem_token" : 2411,
+        "yanit_token" : 43,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"kaynak\":\"mgmt_net\",\"hedef\":\"db_server\",\"protokol\":\"tcp\",\"hedef_port\":\"mysql\"}]}",
+        "zaman" : "2026-12-21T03:16:44.105134900Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-B-03#1",
+    "vaka_id" : "H3-B-03",
+    "kalip" : "silme_belirsiz",
+    "niyet" : "Can you drop the rule that blocks guest_net from using a TCP service on mail_server?",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "AMBIGUOUS",
+      "kural_sayisi" : 0,
+      "soru" : "Silme isteğine birden fazla kural uyuyor (guest_net → mail_server): [1120] ret guest_net → mail_server tcp/ssh; [1050] ret guest_net → mail_server icmp/any; [1120] ret guest_net → mail_server tcp/smtp; [1200] izin guest_net → mail_server tcp/https. Hangi kuralın kaldırılmasını istediğinizi belirtir misiniz?",
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 1971,
+      "toplam_token" : 2424,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "AMBIGUOUS",
+        "sure_ms" : 1971,
+        "istem_token" : 2393,
+        "yanit_token" : 31,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"kaynak\":\"guest_net\",\"hedef\":\"mail_server\"}]}",
+        "zaman" : "2026-12-21T03:16:46.077729900Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-B-03#2",
+    "vaka_id" : "H3-B-03",
+    "kalip" : "silme_belirsiz",
+    "niyet" : "Remove the deny rule for a TCP service on the company email server that applies to connections from the visitor Wi-Fi network.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "AMBIGUOUS",
+      "kural_sayisi" : 0,
+      "soru" : "Ağda bu tarife uyan bir kural yok: ret guest_net → mail_server tcp/any. Bu kaynak ile hedef arasındaki kurallar: [1120] ret guest_net → mail_server tcp/ssh; [1050] ret guest_net → mail_server icmp/any; [1120] ret guest_net → mail_server tcp/smtp; [1200] izin guest_net → mail_server tcp/https. Hangi kuralın kaldırılmasını istediğinizi belirtir misiniz?",
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 2256,
+      "toplam_token" : 2446,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "AMBIGUOUS",
+        "sure_ms" : 2256,
+        "istem_token" : 2399,
+        "yanit_token" : 47,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"eylem\":\"ret\",\"kaynak\":\"guest_net\",\"hedef\":\"mail_server\",\"protokol\":\"tcp\",\"hedef_port\":\"any\"}]}",
+        "zaman" : "2026-12-21T03:16:48.334680600Z"
+      } ]
+    }
+  }, {
+    "cumle_id" : "H3-B-03#3",
+    "vaka_id" : "H3-B-03",
+    "kalip" : "silme_belirsiz",
+    "niyet" : "Misafir Wi-Fi ağından e-posta sunucusundaki bir TCP hizmetine erişimi engelleyen kuralı kaldırın.",
+    "sonuc" : "DOGRU",
+    "aciklama" : "",
+    "ceviri" : {
+      "sonuc" : "AMBIGUOUS",
+      "kural_sayisi" : 0,
+      "soru" : "Ağda bu tarife uyan bir kural yok: guest_net → mail_server tcp/any. Bu kaynak ile hedef arasındaki kurallar: [1120] ret guest_net → mail_server tcp/ssh; [1050] ret guest_net → mail_server icmp/any; [1120] ret guest_net → mail_server tcp/smtp; [1200] izin guest_net → mail_server tcp/https. Hangi kuralın kaldırılmasını istediğinizi belirtir misiniz?",
+      "deneme_sayisi" : 1,
+      "toplam_sure_ms" : 2117,
+      "toplam_token" : 2447,
+      "toplam_maliyet" : 0.0,
+      "denemeler" : [ {
+        "deneme" : 1,
+        "saglayici" : "ollama",
+        "model" : "llama3.1:8b",
+        "istem_surumu" : "v10",
+        "durum" : "AMBIGUOUS",
+        "sure_ms" : 2117,
+        "istem_token" : 2405,
+        "yanit_token" : 42,
+        "tahmini_maliyet" : 0.0,
+        "hatalar" : [ ],
+        "ham_cikti" : "{\"durum\":\"tamam\",\"kurallar\":[{\"islem\":\"sil\",\"kaynak\":\"guest_net\",\"hedef\":\"mail_server\",\"protokol\":\"tcp\",\"hedef_port\":\"any\"}]}",
+        "zaman" : "2026-12-21T03:16:50.453648300Z"
+      } ]
+    }
+  } ]
+}

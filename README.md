@@ -14,7 +14,7 @@ Doğal dilde ifade edilen erişim niyetlerini ACL kurallarına çeviren, kuralla
 | `core/` | Ortak kural modeli (`com.intentacl.rule`) ve deterministik çakışma denetleyicisi (`com.intentacl.conflict`, YB-09). Yalnızca JDK'ye bağımlı; Spring'e bağımlılık eklenirse derleme durur. |
 | `backend/` | Spring Boot arka uç (Java 21 hedefli). `core`'u kütüphane olarak kullanır; diğer yazılım birimleri `com.intentacl.*` paketlerinde. |
 | `frontend/` | React + TypeScript web istemcisi (YB-01). Henüz oluşturulmadı. |
-| `agent/` | Mininet test topolojisi ve doğrulama ajanı (YB-14). |
+| `agent/` | Mininet test topolojileri (tek anahtarlı `intentacl_topo.py`; 9 anahtar ve 30 hostlu kampüs `intentacl_topo_buyuk.py`) ve doğrulama ajanı (YB-14). |
 | `datasets/` | Çeviri test kümesi (SRS FR-42, FR-47): beklenen çıktılar `datasets/ceviri/beklenen-v1.json`, 200 niyet cümlesi `datasets/ceviri/uretilen/`. Ayrıca çakışma denetleyicisi test vakaları (`datasets/cakisma/`, NFR-REL-02) ve bağdaştırıcı test vakaları (`datasets/bagdastirici/`). |
 | `docs/` | SRS, SDD ve deneme notları. |
 | `docs/test-kanitlari.md` | Ölçülmüş test kanıtları: birim bazında test sayıları ve kapsam, veri kümesi özetleri, ağ ölçümleri, kapsam dışı bırakılanlar |
@@ -25,7 +25,7 @@ Doğal dilde ifade edilen erişim niyetlerini ACL kurallarına çeviren, kuralla
 |---|---|
 | Ortak kural modeli (`core`, `com.intentacl.rule`) | Tamamlandı, testli |
 | YB-09 Çakışma Denetleyicisi (`core`, `com.intentacl.conflict`) | Tamamlandı, testli; 233 vakalık test kümesi (`datasets/cakisma/`), bağımsız doğrulayıcı, kapsam ≥ %80 denetimi. Backend'de `ConflictDetectorConfig` ile Spring bileşeni |
-| YB-08 Şema ve Anlam Doğrulayıcı (`com.intentacl.validation`) | Tamamlandı, testli; şema: `backend/src/main/resources/schema/ara-temsil-v1.schema.json` (SDD Ek A). Silme isteklerinin (`"islem": "sil"`) ağdaki karşılığını bulur; karşılığı yoksa model yeniden denetilir. Aynı yanıtta biri ötekini aynı eylemle kapsayan iki kural (fazladan, gereksiz kural) da hatadır ve model yeniden dener |
+| YB-08 Şema ve Anlam Doğrulayıcı (`com.intentacl.validation`) | Tamamlandı, testli; şema: `backend/src/main/resources/schema/ara-temsil-v1.schema.json` (SDD Ek A). Silme isteklerinin (`"islem": "sil"`) ağdaki karşılığını bulur. İstem v10'dan beri model silinecek kuralı listeden kopyalamaz, tarif eder (kaynak ve hedef zorunlu; eylem, protokol ve port biliniyorsa). Eşleşme yoksa ya da birden çok kural uyuyorsa model yeniden denenmez; kullanıcıya adaylar listelenerek sorulur. Aynı yanıtta biri ötekini aynı eylemle kapsayan iki kural (fazladan, gereksiz kural) da hatadır ve model yeniden dener |
 | YB-05 Ağ envanteri ve ad çözümleme (`com.intentacl.context`) | Tamamlandı, testli; envanter (`datasets/envanter.json`) ve korunan akışlar (`datasets/korunan-akislar.json`) dosyadan okunur, envanter çeviri istemine verilir. Yönetici envanteri arayüzden düzenler (UI-08); her kayıt veritabanında yeni bir sürümdür, en sonuncusu geçerlidir |
 | YB-15 Denetim kaydı (`com.intentacl.audit`) | Tamamlandı, testli; oturum açma/kapama (başarısızlar dahil), kullanıcı ve rol değişiklikleri, parola işlemleri, yedek, envanter ve model ayarı değişikliği, deney başlatma ve durdurma, niyet, onay, ret, düzeltme isteği ve yetkisiz istekler yalnızca eklenebilir `denetim_kaydi` tablosuna yazılır. Parola ve serbest metin (niyet, not, gerekçe) yazılmaz |
 | YB-04 Niyet ve iş akışı yöneticisi (`com.intentacl.workflow`) | Tamamlandı, testli; niyet → çeviri → anahtar başına çakışma denetimi → onay kuyruğu → onayda ağ yeniden okunup denetim yinelenir → uygulama (hata hâlinde geri alma ve ağı yeniden okuyarak doğrulama). Ağa yazmadan önce `APPLYING` kaydedilir; uygulama yarıda kapanırsa açılışta fark edilir |
@@ -265,6 +265,7 @@ adresler `application.properties` dosyasındadır. Uygulama `backend/` klasörü
 | `GET /api/change-sets/{id}/verification` | Kümenin son ağ doğrulaması (`enabled`, `run`, `failed`, `counts`, `results`) |
 | `POST /api/change-sets/{id}/verify` | **Ağ Uzmanı.** Uygulanmış kümeyi yeniden doğrular; ajan ayarlı değilse 409, ajana ulaşılamazsa 503 |
 | `POST /api/change-sets/{id}/revert` | **Ağ Uzmanı.** Uygulanmış kümenin tersini yapan yeni küme (201); geri alınacak bir şey kalmadıysa 409 |
+| `POST /api/change-sets/removal` `{"controllerId": "0000000000000001/7", "reason": "gerekçe"}` | **Ağ Uzmanı.** Ağdaki bir kuralı LLM'e gitmeden kaldırma kümesi (201). Kuralın bütün anahtarlardaki kopyaları silinir; çakışma denetimi ve onay her kümede olduğu gibidir. Arayüzde Ağ ekranındaki **Kaldır** düğmesi. Kimlik ağda yoksa ya da gerekçe boşsa 400 |
 | `GET /api/controller-calls[?before=&limit=]` | **Ağ Uzmanı, Yönetici.** Bütün denetleyici çağrıları, en yeni önce |
 | `GET /api/settings` | Geçerli ayarlar: LLM (`version`; dosyadan geliyorsa 0), Ryu, görevler ayrılığı |
 | `GET /api/settings/llm/models` | **Yönetici.** Sağlayıcıdaki modeller; sağlayıcıya ulaşılamazsa 502 |
@@ -371,7 +372,13 @@ ryu-manager ryu.app.rest_firewall
 
 # Terminal 2 (agent/ klasöründe; doğrulama ajanı 8000'de açılır)
 sudo python3 intentacl_topo.py            # --port 8000, --no-cli
+# ya da büyük kampüs ağı: 9 anahtar (çekirdek, 2 dağıtım, 6 erişim), 30 host
+sudo python3 intentacl_topo_buyuk.py      # envanter: datasets/buyuk-envanter/envanter.json
 ```
+
+Büyük ağda arka uç `--intentacl.context.inventory-file=datasets/buyuk-envanter/envanter.json` ile
+başlatılır; bu envanter özgün 18 nesneyi aynen içerir, adresleri topolojidekilerle aynıdır. Her kural
+`switch-id=all` ile dokuz anahtarın hepsine yazılır (`docs/test-kanitlari.md` 7.8).
 
 Ajanı Windows'taki arka uca açmak için VM çalışırken bir kez port yönlendirmesi eklenir ve arka uç
 ajan adresiyle başlatılır:

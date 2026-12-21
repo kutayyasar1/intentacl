@@ -25,3 +25,45 @@ Küme, Codex'e istem dosyası silinmiş ve silme mantığının yeni hâli bulun
 
 - Eski yapı (istem v9, model silinecek kuralı listeden kopyalar) ile yeni yapı (istem v10, model kuralı tarif eder, eşleştirmeyi ve soruyu doğrulayıcı yapar) aynı iki modelle bu kümede karşılaştırılacak.
 - `silme_yok` ve `silme_belirsiz` vakalarında doğru yanıt kullanıcıya soru sorulmasıdır. Sorunun modelden mi doğrulayıcıdan mı geldiği puanı değiştirmez.
+
+## Sonuç (21.12.2026)
+
+Aynı 60 cümle, aynı iki model, sıcaklık 0. Eski yapı istem v9'dur: model silinecek kuralı aktif kurallar
+listesinden bütün alanlarıyla kopyalar; eşleşme yoksa model yeniden denenir. Yeni yapı istem v10'dur:
+model kuralı tarif eder, eşleştirmeyi doğrulayıcı yapar; eşleşme yoksa ya da birden çok kural uyuyorsa
+kullanıcıya adayları listeleyen bir soru sorulur.
+
+| | qwen v9 | qwen v10 | llama v9 | llama v10 |
+|---|---:|---:|---:|---:|
+| **Toplam (60)** | %38,3 | **%71,7** | %23,3 | **%86,7** |
+| %95 güven aralığı (Wilson) | 27–51 | 59–82 | 14–35 | 76–93 |
+| `silme_tek` (30) | 6 | 21 | 8 | 28 |
+| `silme_cift` (9) | 4 | 7 | 4 | 5 |
+| `silme_yok` (12) | 8 | 11 | 1 | 12 |
+| `silme_belirsiz` (9) | 5 | 4 | 1 | 7 |
+| Düzelen / bozulan cümle | | 24 / 4 | | 40 / 2 |
+| McNemar kesin sınaması | | p = 0,0002 | | p < 0,0001 |
+| Cümle başına ortalama deneme | 1,68 | 1,00 | 1,98 | 1,00 |
+| Ortanca süre | 4,0 sn | 2,5 sn | 8,1 sn | 1,9 sn |
+
+v9'da llama'nın 21 cümlesi **hiç çevrilemedi**: model kopyaladığı kuralı her denemede biraz farklı yazdı,
+doğrulayıcı her seferinde "ağda yok" dedi ve denemeler bitti. v10'da bu hata türü yok.
+
+**v10'da kalan hatalar ve ne kadar tehlikeli oldukları:**
+
+| Hata türü | qwen | llama | Sonuç |
+|---|---:|---:|---|
+| Eylemi ya da hizmeti yanlış tarif etti, doğrulayıcı uyan kural bulamadı ve sordu | 5 | 0 | Güvenli: kullanıcı aday listesinden seçer |
+| Tarifi eksik bıraktı, birden çok kural uydu ve sordu (beklenen tek ya da çift silmeydi) | 0 | 4 | Güvenli |
+| Silme yerine izin kuralı yazdı ("lift the block", "undo") ya da silmenin yanına kural ekledi | 5 | 0 | Uzman onayında görülür: kümede "ekleme" satırı çıkar |
+| İki kuralın yalnızca birini sildi | 0 | 2 | Eksik iş; ağda fazladan kural kalır |
+| Belirsiz istekte tek adayı seçti ya da hepsini sildi (`silme_belirsiz`) | 5 | 2 | **Riskli**: model port ya da hizmet uydurdu, doğrulayıcı tek kural buldu |
+| Eylemi ters okuyup başka bir kuralı sildi (Y-03 #1: "lets lab_net use MySQL" için ret kuralı) | 1 | 0 | **Riskli**: engel kaldırılır. Etki özeti "Engel kaldırılır" diye gösterir |
+| Fazladan bir kural daha sildi (T-06 #1) | 1 | 0 | **Riskli**, uzman onayında görülür |
+
+Yorum: silmede kopyalama yerine tarif işe yaradı, iki modelde de fark anlamlı. Kalan riskli hataların
+ortak noktası, modelin kullanıcının söylemediği bir ayrıntıyı (port, eylem) yazmasıdır. Doğrulayıcı
+yazılan her ayrıntıyı doğru kabul ettiği için bunu yakalayamaz; uzman onayı ve etki özeti son güvencedir.
+
+Raporlar `sonuclar/` altında. İstem v10 bu kümenin sonuçlarına bakılarak **değiştirilmedi**; küme v10
+yazıldıktan sonra, ölçümden önce donduruldu (commit `31e2832`).

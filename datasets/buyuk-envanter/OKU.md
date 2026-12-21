@@ -68,3 +68,28 @@ Bu denetim modeli çalıştırmaz ve anlam eşleşmesini tek başına garanti et
 | `redis` | hizmet | `tcp/6379` | Redis cache access |
 | `coap` | hizmet | `udp/5683` | sensor communication (CoAP) |
 | `bacnet` | hizmet | `udp/47808` | building automation traffic (BACnet/IP) |
+
+## Sonuç (21.12.2026): envanter büyüyünce çeviri
+
+İkinci sınama kümesinin 120 cümlesi aynı istemle (v10) iki kez çevrildi: biri özgün 18 nesnelik envanterle,
+biri bu 58 nesnelik envanterle. Cümleler ve beklenen çıktılar aynı; değişen tek şey istemdeki envanter
+listesi (istem ortanca 2.282 tokendan 2.839 tokena uzadı).
+
+| | 18 nesne | 58 nesne | Düzelen / bozulan | McNemar |
+|---|---:|---:|---:|---:|
+| qwen2.5:7b-instruct | %70,8 | %64,2 | 4 / 12 | p = 0,08 |
+| llama3.1:8b | %70,8 | %72,5 | 10 / 8 | p = 0,81 |
+
+qwen'de düşüş anlamlılık sınırında; llama'da fark yok. qwen'in büyük envanterde bozulan cümlelerinden
+örnekler:
+
+- Yeni ad karıştı: "muhasebe sunucusu" yerine yeni eklenen `finance_net` seçildi (H2-T4-01 #3).
+- Hedef genelleşti: tek bir sunucu yerine `any` yazıldı (H2-T1-01 #2, H2-T6-02 #2).
+- Ekleme silme sanıldı: iki engelleme isteğinde model `"islem":"sil"` yazdı; sistem "ağda böyle bir kural
+  yok" diye sordu (H2-T3-01 #1, H2-T3-02 #2).
+
+Hiçbiri sessizce yanlış kurala dönüşmedi: ya soru soruldu ya da yanlış kural uzman onayına düştü. Ama
+envanter yüzlerce nesneye çıkarsa küçük modellerde doğruluğun düşmesi beklenmelidir. Böyle bir ağda istem
+yalnızca istekle ilgili envanter nesnelerini içerecek biçimde daraltılabilir; bu yapılmadı.
+
+Raporlar `sonuclar/` altında.

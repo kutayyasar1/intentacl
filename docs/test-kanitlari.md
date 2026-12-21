@@ -15,7 +15,7 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 
 | Ölçüt | Değer |
 |---|---|
-| Toplam otomatik test | **796** (Maven: 304 çekirdek + 492 arka uç) ve doğrulama ajanının 10 Python birim testi |
+| Toplam otomatik test | **810** (Maven: 304 çekirdek + 506 arka uç) ve doğrulama ajanının 10 Python birim testi |
 | Kalan (başarısız) | **0** |
 | Atlanan | 7 (sanal makine ya da gerçek LLM gerektirdiği için atlanan sınamalar) |
 | Dosya tabanlı test vakası | **267** (233 çakışma + 34 bağdaştırıcı) |
@@ -26,10 +26,10 @@ Sanal makine gerektiren ölçümler 7. maddede ayrıca belirtilmiştir.
 | Kapsam eşiği | %80 satır ve dal, `verify` aşamasında **zorunlu** (SRS NFR-MNT-05) |
 
 **Sayım notu:** Dosya tabanlı 267 vaka ve 4 entegrasyon sınaması, JUnit dinamik testleri olarak
-796 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Çeviri test kümesinin 200 cümlesi
-796'nın **dışındadır**: yürütmesi gerçek bir LLM gerektirdiği için varsayılan derlemede atlanır
+810 sayısının **içinde** yer alır; bu satırlar toplanmamalıdır. Çeviri test kümesinin 200 cümlesi
+810'un **dışındadır**: yürütmesi gerçek bir LLM gerektirdiği için varsayılan derlemede atlanır
 (bkz. 5. madde). Otomatik sayımın dışında kalan diğer şey elle yürütülen 20 ağ denetimidir —
-LLM gerektirmeyen ayrı denetim toplamı **816**'dır (ajanın 10 Python testi `python -m unittest
+LLM gerektirmeyen ayrı denetim toplamı **830**'dur (ajanın 10 Python testi `python -m unittest
 test_dogrulama_ajani` ile `agent/` içinde ayrıca koşar ve bu toplama katılmamıştır).
 
 ## 2. Birim bazında test sayısı ve kapsam
@@ -41,11 +41,11 @@ test_dogrulama_ajani` ile `agent/` içinde ayrıca koşar ve bu toplama katılma
 | YB-07 Çeviri Hizmeti (kendi içinde çelişen ve etkisiz çevirinin geri gönderilmesi dahil) | 41 (33 + 8 öz tutarlılık) | %100 | %95,3 |
 | YB-06 LLM Sağlayıcı Katmanı (model ayarları dahil, UI-10) | 38 (29 + 3 model listesi + 6 ayar hizmeti) | %97,7 | %92,3 |
 | YB-16 Deney ve Değerlendirme (test kümesi okuyucu, puanlayıcı, rapor, arayüzden deney) | 40 (26 küme ve puanlayıcı + 4 bozuk küme + 9 deney hizmeti + 1 atlanan gerçek LLM deneyi) | %97,1 | %91,0 |
-| YB-08 Şema ve Anlam Doğrulayıcı (küme içi gereksiz kural denetimi dahil) | 45 | %98,6 | %88,0 |
+| YB-08 Şema ve Anlam Doğrulayıcı (küme içi gereksiz kural denetimi ve v10 silme eşleştirmesi dahil) | 52 (45 + 7 tarifle silme) | %98,6 | %89,4 |
 | Kural modeli (YB-09/YB-12 altyapısı) | 12 | %96,1 | %88,2 |
-| YB-04 Niyet ve İş Akışı Yöneticisi (düzeltme iste, görevler ayrılığı, kuralların kaynağı, etki özeti, envanter değişikliğinin ağ denetimi ve çağrıların kümeye bağlanması dahil) | 54 (44 + 6 etki özeti + 3 envanter denetimi + 1 çağrı bağlama; geri alma YB-13 satırında) | %99,4 | %94,5 |
-| YB-17 Kalıcılık | 65 (13 küme deposu + 3 kullanıcı deposu + 4 denetim kaydı deposu + 2 envanter sürümü deposu + 1 model ayarı deposu + 1 denetleyici çağrı deposu + 1 doğrulama sonucu deposu + 1 çökme + 39 iş akışı senaryosu veritabanıyla) | %98,4 | %89,7 |
-| YB-02 REST API | 28 (8 küme/ağ + 2 yedek + 6 denetim kaydı + 3 envanter + 4 ayarlar + 2 deney + 1 denetleyici çağrıları + 2 doğrulama ve geri alma) | %98,3 | %87,7 |
+| YB-04 Niyet ve İş Akışı Yöneticisi (düzeltme iste, görevler ayrılığı, kuralların kaynağı, etki özeti, envanter değişikliğinin ağ denetimi, çağrıların kümeye bağlanması ve ağ ekranından kaldırma dahil) | 57 (44 + 6 etki özeti + 3 envanter denetimi + 1 çağrı bağlama + 3 kaldırma; geri alma YB-13 satırında) | %99,4 | %94,2 |
+| YB-17 Kalıcılık | 68 (13 küme deposu + 3 kullanıcı deposu + 4 denetim kaydı deposu + 2 envanter sürümü deposu + 1 model ayarı deposu + 1 denetleyici çağrı deposu + 1 doğrulama sonucu deposu + 1 çökme + 42 iş akışı senaryosu veritabanıyla) | %98,4 | %89,7 |
+| YB-02 REST API | 29 (8 küme/ağ + 2 yedek + 6 denetim kaydı + 3 envanter + 4 ayarlar + 2 deney + 1 denetleyici çağrıları + 2 doğrulama ve geri alma + 1 kaldırma) | %98,3 | %86,9 |
 | YB-03 Kimlik Doğrulama ve Yetkilendirme | 17 (6 kullanıcı hizmeti + 11 uçtan uca güvenlik) | %100 | %95,5 |
 | YB-15 Denetim Kaydı | 7 (deposu YB-17'de, ucu YB-02'de, uçtan uca kaydı YB-03'te sayıldı) | %100 | %100 |
 | YB-18 Yapılandırma (güvenlik yapılandırması dahil) | 23 (20 + 3 doğrulama ayarı) | %97,1 | %83,8 |
@@ -366,14 +366,76 @@ Sonuçlar:
    (qwen) ve %84 → %73 (llama). Fark belirsiz isteklerden (18 cümle) ve silmeden geliyor.
 4. **Silme en zayıf işlem** (iki model ve iki istemde %20–40). Aynı kaynak–hedef çifti için birden çok
    kural varken model doğru kuralı bulup kopyalayamıyor. Bu bir istem sorunu değil, küçük modelin kesin
-   arama ve kopyalama işindeki zayıflığıdır; çözümü eşleştirmenin koda verilmesidir (öneri, yapılmadı).
+   arama ve kopyalama işindeki zayıflığıdır; çözümü eşleştirmenin koda verilmesidir (aynı gün yapıldı: aşağıda, istem v10).
 5. **Doğrulayıcının yakalayamadığı tahmin.** Envanterde olmayan "güvenlik kamerası" için qwen bir cümlede
    `web_server`'ı hedef yazdı. Ad envanterde olduğu için doğrulayıcı geçer; böyle bir kural ancak uzman
    onayında yakalanır.
 
 İstem bundan sonra değiştirilmeyecek: her değişiklik yeni bir sınama kümesi gerektiriyor ve v8 → v9'un
-kazancı ölçülebilir sınırın altında kaldı. Raporlar `datasets/sinama2/sonuclar/` ve
+kazancı ölçülebilir sınırın altında kaldı (silmenin yeniden tasarımı bu karardan bilinçli bir sapmadır, aşağıda). Raporlar `datasets/sinama2/sonuclar/` ve
 `datasets/ceviri/sonuclar/*-istem-v9.*` altında, ayrıntı `datasets/sinama2/OKU.md`'dedir.
+
+### Silmenin yeniden tasarımı ve istem v10 (21.12.2026)
+
+İkinci sınama kümesinde silme iki modelde de %20–40'ta kalmıştı. Hata biçimleri: kural ağda olduğu hâlde
+"listede yok" demek, aynı kaynak–hedef çiftindeki yanlış satırı seçmek, fazladan kural silmek, silmeyi
+ekleme sanmak. Ortak neden, modelden listedeki bir satırı bütün alanlarıyla birebir kopyalamasının
+istenmesiydi. Küçük modeller bu kesin arama ve kopyalama işinde zayıf. Silme iki yoldan yeniden tasarlandı:
+
+1. **LLM'siz kaldırma.** Ağ ekranındaki her kuralın yanında **Kaldır** düğmesi var
+   (`POST /api/change-sets/removal`). Uzman gerekçeyi yazar, sistem kuralın bütün anahtarlardaki
+   kopyalarını silen bir küme oluşturur. Bu küme çakışma denetiminden ve onaydan her küme gibi geçer;
+   görevler ayrılığı da geçerlidir. Denetim kaydına `KALDIRMA_ISTENDI` yazılır.
+2. **Tarifle silme (istem v10).** Model silinecek kuralı kopyalamaz, tarif eder. Kaynak ve hedef zorunlu;
+   eylem, protokol ve port yalnızca kullanıcı söylediyse yazılır, öncelik ve gerekçe hiç gerekmez.
+   Eşleştirmeyi doğrulayıcı yapar (`IrValidator.resolveDeleteTargets`): yazılan her alan tutmalı,
+   yazılmayan alan jokerdir. Uyan kural yoksa ya da birden çok kural uyuyorsa **model yeniden denenmez**;
+   kullanıcıya aday kuralları listeleyen bir soru sorulur. Ara temsil şeması da buna göre değişti: silme
+   kuralında yalnızca `kaynak` ve `hedef` zorunludur.
+
+Bu, "istem bundan sonra değiştirilmeyecek" kararından bilinçli bir sapmadır. Gerekçe: bir istem ayarı
+değil, silmenin tasarım değişikliği. Etkisi, v10 yazıldıktan sonra yazdırılıp ölçümden önce dondurulan
+**üçüncü sınama kümesiyle** (`datasets/sinama3-silme/`, yalnız silme, 20 vaka, 60 cümle) ölçüldü:
+
+| Üçüncü sınama kümesi (60) | qwen v9 | qwen v10 | llama v9 | llama v10 |
+|---|---:|---:|---:|---:|
+| **Toplam** | %38,3 | **%71,7** | %23,3 | **%86,7** |
+| Düzelen / bozulan, McNemar | | 24 / 4, p = 0,0002 | | 40 / 2, p < 0,0001 |
+| Tek kural silme (30) | 6 | 21 | 8 | 28 |
+| Uyan kural yok, soru beklenir (12) | 8 | 11 | 1 | 12 |
+| Birden çok aday, soru beklenir (9) | 5 | 4 | 1 | 7 |
+| Cümle başına deneme / ortanca süre | 1,7 / 4,0 sn | 1,0 / 2,5 sn | 2,0 / 8,1 sn | 1,0 / 1,9 sn |
+
+Silmede fark iki modelde de büyük ve anlamlı. v9'da llama'nın 21 cümlesi hiç çevrilemiyordu (her denemede
+kuralı biraz farklı kopyalıyordu); v10'da bu hata yok. Kalan hatalar `datasets/sinama3-silme/OKU.md`'de
+türlerine göre sayıldı. Riskli olanların ortak noktası, modelin kullanıcının söylemediği bir ayrıntıyı
+(port, eylem) yazmasıdır. Doğrulayıcı yazılanı doğru kabul ettiği için bunu yakalayamaz; uzman onayı ve
+etki özeti son güvencedir. qwen'in bir cümlede "izin veren kuralı sil" isteğini ret kuralı diye okuyup bir
+engeli kaldırmayı önermesi bunun örneğidir.
+
+**Eklemelere yan etkisi.** v10 yalnızca silme maddesini değiştirdi, ama ikinci sınama kümesinde
+eklemeler de oynadı:
+
+| İkinci sınama kümesi (120) | qwen v9 | qwen v10 | llama v9 | llama v10 |
+|---|---:|---:|---:|---:|
+| **Toplam** | %68,3 | %70,8 | %76,7 | %70,8 |
+| Düzelen / bozulan, McNemar | | 14 / 11, p = 0,69 | | 13 / 20, p = 0,30 |
+| Silme (15) | 3 | **12** | 6 | **15** |
+| Tek hizmete izin (24) | 18 | 17 | 22 | **8** |
+| İki yönlü engelleme (9) | 9 | 6 | 6 | 4 |
+
+Toplam farklar anlamlı değil, ama llama'nın "yalnızca X'e izin ver" isteklerinde 22/24'ten 8/24'e düşmesi
+açık bir gerileme. Model ret kuralını yazmayı bırakıyor ya da izin yerine ret yazıyor. Olası neden,
+silme maddesindeki "yazma", "ekleme", "dokunma" yasaklarının eklemelere de uygulanması. Aynı istem ve aynı
+cümlelerle yalnızca envanter büyütülünce (aşağıda) llama'nın bu kalıptaki sonucu 16/24'e çıktı. Yani
+llama'nın bu kalıptaki davranışı istem bağlamına çok duyarlı ve tek ölçüm yanıltıcı olabilir. İstem
+değişikliklerinin yerel olmadığı dersi (aşağıda, "En önemli bulgu") burada yeniden görüldü.
+
+**Envanter büyüyünce.** Aynı 120 cümle, aynı istem v10, şirket ölçeğindeki 58 nesnelik envanterle
+(`datasets/buyuk-envanter/`; istem ortanca 2.282 tokendan 2.839 tokena uzadı): qwen %70,8 → %64,2
+(4 düzelen / 12 bozulan, p = 0,08), llama %70,8 → %72,5 (p = 0,81). qwen'in hataları yeni bir adın
+(`finance_net`) karışması, hedefin `any`'ye genişlemesi ve iki engelleme isteğinin silme sanılmasıydı.
+Ayrıntı: `datasets/buyuk-envanter/OKU.md`.
 
 ### En iyi istemde bile zayıf kalan kalıplar
 
@@ -423,6 +485,9 @@ YB-16'nın doğal bir parçasıdır. Hangisinin daha iyi olduğu **ölçülmeden
 | Uygula–listele–sil | SRS 3.1'deki iki kural uygulandı, denetleyiciden geri okundu, içerik anahtarıyla eşleşti, ters sırada silindi |
 | Olmayan kuralı silme | Hata olarak bildiriliyor (Ryu bu durumda HTTP 200 içinde `result: failure` döner) |
 | 10 kuralın uygulanma süresi | 21.12.2026'da eklendi ve geçti: 10 kurallık küme 155 ms'de uygulandı (NFR-PER-03, 11. bölüm); kurallar sonunda silinir |
+
+Aynı gün 9 anahtarlı ağda da koşuldu (7.8). Sınamalar tek anahtar varsaydığı için ilk koşuda ikisi
+düştü; anahtar sayısını ağdan okuyacak biçimde düzeltildiler ve 4/4 geçti (10 kural, 9 anahtar: en kötü 200 ms).
 
 Çalıştırma: `.\mvnw.cmd -pl backend -am test -Dtest=RyuIntegrationTest "-Dintentacl.ryu.base-url=http://127.0.0.1:8080"`
 
@@ -504,6 +569,49 @@ katılmamıştır.
 
 Bu deneme 10. bölümdeki "YB-13/14 canlı yürütme" eksiğini kapatır. Görülen tek aksaklık ortamdandı:
 Mininet'i temizleyen `sudo mn -c` komutu çalışan Ryu'yu da kapatır; Ryu yeniden başlatıldı.
+
+### 7.8 Çok anahtarlı ağ: 9 anahtar, 30 host (21.12.2026)
+
+Önceki bütün ağ denemeleri tek OVS anahtarlıydı. Bir şirket kampüsüne benzeyen daha büyük bir ağda ne
+değiştiğini görmek için `agent/intentacl_topo_buyuk.py` yazıldı: üç katmanlı ağaç (çekirdek s1; dağıtım
+s2, s3; erişim s4–s9), 30 host. Hostların adresleri ve bağlandıkları anahtarlar
+`agent/buyuk_topoloji_verisi.py`'dedir. Arka uç, şirket ölçeğindeki envanterle (`datasets/buyuk-envanter/`,
+58 nesne), `switch-id=all`, doğrulama ajanı ve görevler ayrılığı kapalı olarak çalıştı. Model
+`qwen2.5:7b-instruct`, istem v10. Bu deneme elle yürütülmüş bir kabul denemesidir; toplama katılmamıştır.
+
+| # | Adım | Gözlenen |
+|---|---|---|
+| 1 | Ajanın `/hosts` ucu; Ryu modül durumu | 30 host; 9 anahtarın 9'u `disable` (rest_firewall yeni anahtarı kapalı başlatır) |
+| 2 | `RyuIntegrationTest` (4 sınama) | İlk koşuda 2 sınama düştü, çünkü sınamalar tek anahtar varsayıyordu: iki kural için 2 yerine 18, on kural için 10 yerine 90 denetleyici kuralı döndü. Sınamalar anahtar sayısını ağdan okuyacak biçimde düzeltildi; 4/4 geçti. Hazırlık 9 anahtarın hepsinde modülü açıp varsayılan izin kuralını yazdı |
+| 3 | NFR-PER-03, 9 anahtarda | 10 kural (90 kopya) **200, 175, 170 ms** (tek anahtarda 131–155 ms). Ekleme tek çağrıdır (`POST /firewall/rules/all`); silme anahtar başına ayrı çağrıdır |
+| 4 | Niyet: "Misafir ağı web sunucusuna HTTPS ile erişemesin", onay | Kural 9 anahtarın hepsine yazıldı (9 satır). Kendiliğinden doğrulama: guest1 (s5) → web 10.0.1.10 (s7) TCP 443 erişimi yok — **Uyumlu** |
+| 5 | Kuralın yalnızca s5'teki kopyası Ryu'dan doğrudan silindi, "Yeniden doğrula" | **Atlandı:** "Anahtarlardaki kurallar bu trafik için farklı sonuç veriyor; paketin hangi anahtardan geçeceği bilinmeden beklenti hesaplanamaz." Ajan erişim görmedi (paket yoldaki s2'de engellendi). Doğrulayıcı tutarsızlığı yakaladı ama hükmü vermedi; aşağıdaki sınırlamaya bakınız |
+| 6 | Kalan 8 kopya da silindi, yeniden doğrulama | **Uyumsuz:** "Eklenen kural ağda yok" |
+| 7 | Bu kümeyi geri alma isteği | 409: "geri alınacak bir şey kalmadı: ağda artık yok". Doğru davranış |
+| 8 | İki kurallı niyet (lab_net → db_server SSH ve MySQL), onay | 18 kopya yazıldı; iki doğrulama da Uyumlu (lab1 s5'te, db s6'da). Onay yanıtı 4,5 sn; bunun çoğu engellenen trafiğin ajanda zaman aşımını beklemesidir |
+| 9 | Geri alma ve onayı | Geri alma kümesinde iki silme, her biri 9 kopya; **18 silme 692 ms'de**. Doğrulama: iki erişim de geri geldi — Uyumlu |
+| 10 | Ağ ekranından **Kaldır** (LLM'siz): s3'teki kopyanın kimliği ve gerekçe | Küme: "Ağdaki kuralı kaldır: guest_net → file_server any/any". LLM çağrısı yok (deneme 0, token 0); **9 kopyanın hepsi** silme listesinde. Onay ve doğrulama Uyumlu. Denetim kaydında `KALDIRMA_ISTENDI` |
+| 11 | LLM ile silme, istem v10: "Personel ağının muhasebe sunucusuna uzak masaüstüyle bağlanmasını engelleyen kuralı kaldırın" | Model kuralı tarif etti; doğrulayıcı aktif kuralla eşleştirdi; tek denemede çevrildi; onayla 9 kopya silindi |
+| 12 | Niyet: "Misafir ağından web sunucusuna HTTP ve SSH engellensin" | İki kez **çevrilemedi**: Ollama "token repeat limit reached" hatası döndürdü (model aynı parçayı yineleyip durdu). Aynı istek "...HTTP ve SSH ile erişemesin" biçiminde yazılınca çevrildi |
+| 13 | O çeviri | Fazladan bir HTTPS kuralı vardı. Uzman "düzeltme iste" ile gerekçeyi yazdı ("HTTPS kuralı olmasın"); yeni çeviri doğru iki kuralı verdi ve onaylandı |
+| 14 | "Misafir ağından web sunucusuna giden engeli kaldırın" (ağda o çift için iki kural) | Model iki kuralı da silmeyi önerdi; tekil "engeli" iki kural diye okundu. Küme reddedildi. Tartışmalı bir okumadır; sistematik ölçümü üçüncü sınama kümesindedir |
+| 15 | Arayüz: Ağ ekranında **Kaldır** düğmesi (tarayıcıda) | Gerekçe boşken "Gerekçe yazın." uyarısı; gerekçeyle "Talep oluştur" kümeyi açtı ve kümenin sayfasına geçti. Bu kümede "Düzeltme iste" önerilmez (çevrilecek niyeti yok; bu denemede fark edilip kapatıldı) |
+| 16 | Son durum | Ryu'da yalnızca 9 anahtarın varsayılan izin kuralı; ağ ekranında 0 kural |
+
+**Büyük ağda görülen sınırlamalar.**
+
+1. **Ağ ekranı anahtar başına satır gösteriyor.** Bir kural 9 satır, başlıkta "9 kural" olarak görünür.
+   Yüzlerce anahtarlı bir ağda bu ekran kullanılamaz; satırlar içerik anahtarına göre (`NetworkSnapshot`
+   zaten gruplar) tek satırda toplanıp "9/9 anahtarda" gibi gösterilmelidir. Yapılmadı.
+2. **Doğrulama yol bilmiyor.** Kopyalar anahtarlar arasında farklıysa doğrulayıcı hüküm vermiyor (adım 5).
+   Topolojinin yol bilgisi (`buyuk_topoloji_verisi.path`) arka uca verilirse yalnızca paketin geçtiği
+   anahtarlar değerlendirilebilir. Bugünkü davranış tutucudur: yanlış "Uyumlu" demiyor.
+3. **Her kural her anahtara yazılıyor.** `switch-id=all` ile kural sayısı anahtar sayısıyla çarpılır
+   (100 kural × 9 anahtar = 900 akış). Kuralın yalnızca kaynağın erişim anahtarına yazılması daha
+   ölçeklidir ama topoloji bilgisi gerektirir.
+4. **Uygulama süresi anahtar sayısıyla az artıyor** (adım 3, 9): ekleme tek çağrı; silme anahtar başına
+   çağrı olduğu için 9 anahtarda 18 silme 0,7 sn sürdü. Yüz anahtarda silmenin birkaç saniyeye çıkması
+   beklenir; ölçülmedi.
 
 7.2 ile 7.3 karşılaştırmalıdır: aynı komutlar, tek değişken kuralın ağda olup olmaması. 7.4'te
 altı hatalı senaryonun hiçbirinde denetleyiciye kural yazılmamıştır.
@@ -611,7 +719,7 @@ değer eşikle karşılaştırılmıştır.
 |---|---|---|---|
 | NFR-PER-01 çakışma denetimi | 500 aktif kurala karşı 10 aday < 1 sn | **ortanca 13 ms, en kötü 22 ms** (365 çakışma bulundu) | `ConflictPerformanceTest` (otomatik, her derlemede) |
 | NFR-PER-02 şema ve anlam doğrulaması | bir küme < 200 ms | **ortanca 9 ms, en kötü 15 ms** (10 kural, biri silme; 500 aktif kural taranır) | `ValidationPerformanceTest` (otomatik, her derlemede) |
-| NFR-PER-03 denetleyiciye uygulama | ≤ 10 kurallık küme < 5 sn | **131, 153, 155 ms** (3 koşu; ağı oku, 10 kuralı yaz, ağı yeniden oku) | `RyuIntegrationTest` 4. sınama, gerçek Ryu'ya karşı |
+| NFR-PER-03 denetleyiciye uygulama | ≤ 10 kurallık küme < 5 sn | **131, 153, 155 ms** (3 koşu; ağı oku, 10 kuralı yaz, ağı yeniden oku); 9 anahtarlı ağda **200, 175, 170 ms** (90 kopya, 7.8) | `RyuIntegrationTest` 4. sınama, gerçek Ryu'ya karşı |
 | NFR-PER-04 çeviri (yeniden denemeler hariç) | yerel 7–9B model ortalaması < 30 sn | **ilk deneme ortalaması: qwen 3,5 sn, llama 4,8 sn** (sınama kümesi); 5,0 ve 4,2 sn (geliştirme kümesi) | Deney raporlarındaki deneme süreleri (istem v8) |
 | NFR-PER-05 sayfa yükleme (LLM'siz) | < 2 sn | **tarayıcıda giriş sayfası 83 ms**; ekran başına istekler sırayla: ortanca 8 ms, en kötü 32 ms | Tarayıcının Navigation Timing değeri ve `tools/sayfa-yuku-olcumu.py` |
 | NFR-PER-06 eşzamanlı kullanıcı | ≥ 5 kullanıcı, başarım kaybı olmadan | **5 kullanıcı: ortanca 9 ms, p95 36 ms, en kötü 70 ms** (tek kullanıcı: 8, 25, 32 ms) | `tools/sayfa-yuku-olcumu.py`, 5 kullanıcı × 20 tur, 900 ekran yüklemesi |
